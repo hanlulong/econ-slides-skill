@@ -3,10 +3,9 @@ name: CI
 # "python" and "validate" need no TeX. "decks" installs TeX Live once and runs
 # the full suite, as bash tests/run-tests.sh does on your computer.
 #
-# "decks" is new and has not run on GitHub yet. Make it a required check of the
-# main branch only after two green runs. Until then a red run does not block a
-# merge, but read it: Ubuntu has an older TeX Live than most computers, so the
-# test may need the fix, not the deck.
+# "decks" is new in 0.4.0 and not yet a required check of the main branch. Read
+# a red run: Ubuntu has an older TeX Live than most computers, so the test may
+# need the fix, not the deck.
 
 on:
   push:

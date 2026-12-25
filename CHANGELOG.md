@@ -181,10 +181,8 @@ The scripts judge an old deck differently:
 ### Not tested
 
 - The paid evals in `evals/` were not run for this version.
-- The new CI job has not run on GitHub yet. It becomes a required check after two green
-  runs.
-- The decks were compiled on macOS with TeX Live 2025. Windows and other TeX Live versions
-  were not tried. The Biber test was skipped because Biber does not run on that computer.
+- The full suite passes on macOS with TeX Live 2025 and on Ubuntu 24.04 with TeX Live
+  2023. Windows was not tried.
 - The sample script was timed by word count, not read aloud.
 - The skill was compared with 0.3.1 on seven requests from real work, one or two runs each,
   by two judges who did not know which was which. It was better on five: updated results, a
