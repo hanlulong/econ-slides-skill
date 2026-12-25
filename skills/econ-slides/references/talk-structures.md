@@ -1,392 +1,234 @@
-# Talk structures: arcs, budgets, and cuts
+# Talk structures: clock, audience, story, path
 
-How to plan a deck for each genre. Slide counts are for *content* slides;
-title, section dividers, and appendix are counted separately, although each
-still consumes some presentation time.
+This file owns the length of a talk, its audience, its story and the order of
+its parts. Slide counts are for content slides; title, dividers and appendix
+are extra.
 
 ## Contents
 
-- Slide budget
-- Choose the author story before the slide list
-- Audience obligations and an adaptable author-talk path
-- Per-role frame anatomy (different sections have different structures)
-- Genre adjustments
-- Retargeting a deck to a new venue
+- Clock and slide budget
+- Audience
+- The story: settle the headline claims first
+- The default path of an author talk
+- Paths by type of paper
+- Formats
+- Changing the length
 
-## Slide budget
+## Clock and slide budget
 
-First distinguish the **total session** from **planned speech**, then set the
-speech share by genre unless the organizer states otherwise:
+First settle what the number means. A **total session** includes questions. A
+**speaking time** does not: the discussant and the question period sit outside
+it. If the request does not say, take a conference, seminar or job talk as a total
+session and a discussion or a slot under 10 minutes as speaking time, and list that as
+an assumption. The two need different checks (`check_script.py --slot-minutes` with
+`--genre conference`, `seminar`, `job-talk` or `discussant`, or `--speaking-minutes`).
 
-- **Conference talk:** plan 75--80% for prepared speech and reserve 20--25%
-  for questions.
-- **Department seminar or job talk:** plan about 60--70% and keep 30--40% for
-  interruptions and questions. Piazzesi: "For a 1 ½ hour presentation, plan to
-  talk for 1 hour and prepare 30 slides." Startz: "You are going to be
-  interrupted. Hopefully, a fair amount. Leave time for that."
-- **Discussion:** see `discussant.md`; the organizer's number is usually a
-  speaking allocation.
-- When the organizer's per-paper number is a **presentation time**, with the
-  discussant and pooled questions outside it, treat it as speaking time
-  (`check_script.py --speaking-minutes`). ASHEcon, for example, asks for
-  presentations of no more than 18 minutes, gives discussants about 7 minutes
-  per paper, and keeps a full 15 minutes for audience questions.
+- **Conference:** prepare speech for 75–80% of a total session.
+- **Seminar or job talk:** 60–70%. Piazzesi: "For a 1 ½ hour presentation, plan to talk for
+  1 hour and prepare 30 slides." In a [study of 2019 economics
+  seminars](https://conference.nber.org/conf_papers/f170736.pdf) (Dupas and coauthors),
+  questions took about a third of a 90-minute slot.
 
-Running a little short is fine ("There's nothing wrong with ending early!",
-Cochrane); Piazzesi's limit is ending no more than 10 minutes early. The
-checker therefore fails only an overrun. Plan roughly 1.5--2 minutes per content
-slide, slower for a load-bearing exhibit or proposition. Verify by rehearsal
-logic, not arithmetic: a key table may take 3 minutes to land; a section
-divider takes 10 seconds. Never plan one slide per minute (Cochrane) -- the
-audience needs time to digest the slide.
+| Total session | Kind of talk | Planned speech | Content slides |
+|---|---|---|---|
+| 5–10 min (usually speaking time) | lightning | 4–8 min | 4–7 |
+| 15 min | conference | 11–12 min | 6–8 |
+| 20 min | conference | 15–16 min | 8–10 |
+| 30 min | conference | 22.5–24 min | 10–14 |
+| 45 min | conference | 34–36 min | 15–20 |
+| 60 min | seminar | 36–42 min | 16–22 |
+| 75 min | seminar, job talk | 45–52.5 min | 20–28 |
+| 90 min | seminar, job talk | 54–63 min | 24–32 |
 
-| Total session | Genre | Planned speech | Questions and interruptions | Content slides | Appendix |
-|---|---|---|---|---|---|
-| 15 min | conference | 11.25--12 min | 3--3.75 min | 6--8 | 5--12 |
-| 20 min | conference | 15--16 min | 4--5 min | 8--10 | 8--15 |
-| 30 min | conference | 22.5--24 min | 6--7.5 min | 10--14 | 10--20 |
-| 45 min | conference | 33.75--36 min | 9--11.25 min | 15--20 | 12--25 |
-| 60 min | seminar | 36--42 min | 18--24 min | 16--22 | 15--30 |
-| 75 min | seminar / job talk | 45--52.5 min | 22.5--30 min | 20--28 | 20--35 |
-| 90 min | seminar / job talk | 54--63 min | 27--36 min | 24--32 | 20--40 |
+These are starting points, not quotas. Count 1.5–2 minutes per content slide, more for the
+main exhibit or a proposition, and add the minutes at the board. Never plan one slide per
+minute in a full talk (Cochrane). A 60–90 minute slot with questions only at the end keeps
+the conference share. Ending a few minutes early is fine; running over is not. The
+organizer's own limit on time or slides wins.
 
-A 60--90 minute slot run as a conference session (questions only at the end)
-keeps the 75--80% conference share; pass `--genre conference`.
+## Audience
 
-These are starting ranges, not fill quotas. Theory talks often hold a hard
-proposition or example longer; empirical talks may move faster through a
-familiar design. The final budget comes from a spoken rehearsal at the
-speaker's own pace (`check_script.py --wpm`, default 135 words per minute), and
-the question reserve is never recovered by padding slides or accelerating
-speech.
+Choose the row at intake, write it in the structure plan, and let it decide
+what the slides carry.
 
-The appendix is the length-and-detail dial (Bellemare's "Magic Appendix
-Trick"): a lean main line plus linked backups lets the same deck absorb
-interruptions, questions, and venue changes.
+| Room | Open with | Equations and terms | Exhibits | Close with |
+|---|---|---|---|---|
+| Field experts | the result and what they believed before | keep the key equation and the mechanism; skip the obvious | real estimates with units and uncertainty | findings and what they change |
+| Economists from other fields (most seminars, job talks) | the question in plain words, then the answer | the equations the main result needs, each symbol said in words; theory and structural talks follow their own path below | one main exhibit per result, measure defined | findings and why they matter outside the field |
+| Policy officials | the question and its answer, then the reason: they decide with the first and need the second to trust it | none; the mechanism as one chain in words | few bars or lines | what the results mean for the decision |
+| General public | the story in one sentence | none; the mechanism as a picture or everyday example; acronyms spelled out | one chart per slide; measure and unit in the subtitle | one message or one question |
 
-## Choose the author story before the slide list
+- Choose the row by what the room will do with the result, not by its employer: a
+  research seminar at a central bank is a room of economists. If economists and officials
+  sit together, keep the technical part in one block that can be skipped.
+- Label a recommendation the analysis did not test. Some speakers may not give advice: ask,
+  then say what the results imply and stop there. Plain language must not strengthen a
+  claim. The last two rows are starting points; ask the organizer what the room expects.
 
-For a paper talk, the default stance is the authors' presentation of their
-work, not a referee report or a discussant intervention. Write down four
-things before outlining:
+## The story: settle the headline claims first
 
-1. the **one primary takeaway** the audience should retain;
-2. up to **two supporting claims** that explain or discipline it;
-3. the paper's strongest credibility argument; and
-4. the **one boundary audit**: the qualification that would most change the
-   headline, whether or not it needs to appear in the main deck.
+Agree on **one primary takeaway and up to two supporting claims** before writing slides
+(`SKILL.md`, step 3); all must pass the headline tests in `slide-rules.md` §Titles and
+headlines. Only new evidence, or the author, reopens the choice.
 
-Every main-deck frame must motivate, establish, explain, support, or conclude
-that story. The boundary keeps the language honest, but appears only when
-omitting it would materially misstate a claim. If shown, it belongs once beside
-the evidence it qualifies, not by default on ``This paper'' or the conclusion.
-It never becomes a third contribution, a subtitle on the title page, or a
-warning repeated throughout the deck. If the source audit invalidates the headline rather than merely
-bounding it, stop before drafting and ask whether the user wants an author talk
-with a weaker headline or a critical presentation.
+If there are two contributions, say in one sentence how they belong together: a listener
+takes home one argument, not a list. If you cannot, lead with the one this room came for.
 
-## Audience obligations and an adaptable author-talk path
+If your result goes against one the room believes, first state that one as its authors would
+(what it assumes, when it holds), then say what differs here.
 
-The audience must learn the question, answer, reason to believe or interpret
-the answer, economic mechanism or intuition, any necessary boundary, and implication. Those
-are obligations, not mandatory frame names or a universal order. Build the
-shortest dependency path that lets this audience understand the paper. The
-numbered path below is a useful default for many new author talks, not a
-template: merge, split, reorder, or omit roles when the paper, request, or an
-existing deck makes another sequence clearer. Never reorder an inherited deck
-merely to match this list.
+Ask what a skeptical expert would say first. It is usually about the most unusual choice
+(the comparison group, the sample, the measure, an assumption, why a model is needed) or how
+this differs from the closest paper. Each answer needs one line on a slide or in the script
+where the question arises.
 
-1. **Title** — `[plain]`, de-counted, the paper's exact title, authors,
-   author-specific affiliations, venue/date, and a small disclaimer if needed.
-   Put each institution directly beneath its author; use one shared affiliation
-   only when it applies to every author. Recover central-bank or public-
-   institution disclaimer wording from the paper or a prior deck. A paper title may
-   break across two balanced lines. Do not replace it with a finding or add an
-   editorial subtitle about what the evidence can or cannot identify.
-2. **Key question, with motivation, 1–2 slides total** — call the object
-   **Key question**, not "The economic question." When the concise question is
-   the frame's main idea, put it directly in the title; use the structural label
-   only when motivation or setup shares the frame, and never relegate the
-   question to a subtitle. Open with one striking fact, anecdote, or policy
-   tension, then state the research question in one plain
-   sentence as a policy counterfactual, parameter, or test of theory. Use an
-   existing source figure when it is the paper's natural hook; otherwise use a
-   clean single-column sequence of claims and evidence. Not "the literature has
-   long...". Antecedents appear as 2–4 gray inline citations (`\graycite`),
-   never as a review slide. A second opener that restates the first is not a
-   second idea: merge it. In a short talk, this often lets the answer arrive
-   within the first few content frames without skipping a prerequisite.
-3. **This paper (the punchline slide)** — author-story anatomy:
-   - a framing line ("We <verb> <object> in <setting>: …") with empirical
-     scope (setting, units, N, period) or theoretical scope (environment,
-     model class, equilibrium object);
-   - the primary takeaway and up to two supporting claims, each with a
-     **bold lead phrase** and a warranted magnitude in words when useful;
-     add a short sub-reading only when it advances the economic logic;
-   - no routine boundary block: if accuracy requires immediate qualification,
-     attach one subordinate phrase to the claim it qualifies; otherwise keep
-     the boundary beside the later evidence or in Q\&A;
-     no standard errors or stars on an empirical punchline, and no proof
-     machinery or condition dump on a theory punchline;
-   - a bold **Implication:** capstone line.
-   Assume the audience is about to leave: after this slide they can state
-   what you found *and why it works*. Each selected claim is supported by
-   its own slide later in the deck.
-   In theory talks, choose the formal payoffs the paper actually earns: a
-   theorem, tractability or reduction, a mechanism or decomposition, a
-   representation result, comparative statics, welfare or policy, and an
-   application are possible roles, not a required list. Order the selected
-   payoffs as one argument and do not force them into a fixed number of
-   contributions.
-4. **Roadmap, when useful** — after the intro, name the next three or four
-   stops in plain language. Empirical examples are setting and data, design,
-   main result, and interpretation; theory examples are environment,
-   mechanism, main proposition, and application. This is a 10--20 second
-   audience contract, not
-   a section divider, miniature literature review, or list of every slide.
-   Use regular-weight entries. On a repeated long-talk roadmap, gray inactive
-   modules instead of bolding the current one.
-5. **Paper-specific setup** — choose the branch; never force one branch's
-   vocabulary onto another.
-   - **Empirical:** Setting/Data states sources and linkage, unit, N, period,
-     consequential restriction, outcome construction, treatment or exposure,
-     nonstandard measures, assignment level, and inference level. Data may
-     share a slide with the experiment or design only when all objects remain
-     clear and legible.
-   - **Theory:** Environment states agents, timing, information, choices and
-     constraints, equilibrium or solution concept, and the load-bearing
-     assumption in words before notation. A pure theory paper has no Data
-     slide unless data, calibration, or estimation is part of the paper.
-   - **Structural/quantitative:** introduce data or calibration targets and
-     the model environment before identification, fit, or counterfactuals.
-6. **Design / mechanism** — empirical papers state the variation, comparison,
-   key identifying condition, assignment and inference levels, and decisive
-   diagnostic. For theory papers, first diagnose whether the mechanism is
-   singular, complementary, or competing. State a singular force directly;
-   show complementary links as one intelligible sequence when possible; give
-   competing forces parallel treatments and synthesize the net effect before
-   the result that depends on it. Define notation at first use. Structural
-   papers explain what variation identifies which parameter. Prefer source exhibits, native
-   equations, or concise text; create a timeline, DAG, or schematic only when
-   the relationship is materially harder to understand without one. If an
-   empirical diagnostic invalidates the identifying condition, the result
-   stays descriptive and that fact appears once in the main line.
-7. **Main result** — match the treatment to the paper.
-   - **Empirical:** one load-bearing exhibit, selected through the source-first
-     hierarchy, plus a bottom reading that translates economic magnitude.
-   - **Theory:** state the proposition in words first; show only the formal
-     statement needed for precision; keep load-bearing conditions on the same
-     frame; end with one intuition line. Put the proof in the appendix unless
-     the proof idea is itself the contribution. Never manufacture a figure or
-     force a table for a theorem.
-   - **Structural/quantitative:** show model fit before the counterfactual; the
-     counterfactual receives the main-result hierarchy and economic scale.
-8. **Supporting results / mechanism** — one idea per frame; robustness is
-   a single bullet or one compressed slide pointing to appendix buttons.
-9. **Conclusion** — a compressed echo, not a duplicate of "This paper." Keep
-   only the answer to the Key question, one useful supporting result, and the
-   **Implication:** line. Recall a boundary only when ending without it would
-   materially misstate the result.
-   Remove sample dates, specification ranges, standard errors, robustness
-   inventory, and new detail. The conclusion carries no `\PlaceNav`,
-   `\hyperlink`, Beamer button, or appendix link. End on the takeaway; no
-   "Thank you / Questions?" slide (thank them with your voice).
-10. **Appendix** — in a new bundled-theme deck, `\AppendixStart` then backups
-    with `\BackButton`s; in an existing deck, preserve its appendix system. Use
-    full
-    tables and robustness for empirical work; proofs, alternative assumptions,
-    and extensions for theory; fit and calibration diagnostics for structural
-    work; a fuller literature slide and anticipated-question slides for any
-    branch.
+## The default path of an author talk
 
-Preview-of-results dispute, resolved: preview the *bottom line* as one crisp
-sentence on the "This paper" slide (Shapiro: "Assume the audience is about to
-leave"; Startz's two-sentence takeaway), but do not pre-run the results
-tables. Cochrane goes further and rejects any preview ("Don't 'preview'
-results. It wastes time"), opening instead with the main result, as in Fama's
-"Look at table 1." The one-sentence compromise is this skill's choice, not
-Cochrane's.
+Merge, split, reorder or drop these roles when the paper is clearer another way. Never
+reorder an inherited deck to match the list.
 
-## Per-role frame anatomy (different sections have different structures)
+1. **Opening, one or two slides.** One fact, puzzle or policy tension, then the question, as
+   the title or on a line of its own in full-size type: who misses it cannot judge what
+   follows. By the second slide the room can picture what is studied: the event, policy, or
+   decision and who takes part in it; for a method, the task it serves. Name only the papers
+   the question depends on.
+2. **This paper.** The findings (`slide-rules.md`), then one line on what is new against the
+   closest one or two papers, if the opening has not said it: now the room can judge it.
+   That takes the place of a literature review. Standard errors and technical conditions
+   wait for the evidence; a condition without which the claim is false stays, in words. If
+   the opening gave the answer, give its size and reason here.
+3. **Roadmap, if the talk has several parts,** so that listeners know where to come back
+   in. Three or four plain lines of equal weight, 10–20 seconds. A long seminar may repeat
+   it with the other parts in gray.
+4. **Setup.** The room needs every object before the first result that uses
+   it. *Empirical:* source and linkage, unit and why it is the right one,
+   period, N and the restriction that matters, outcome, treatment or exposure,
+   nonstandard measures. *Theory:* agents, timing, information, choices and
+   constraints, solution concept, the key assumption, in words before
+   notation. Data and design may share a slide if nothing becomes shorthand.
+5. **Design or mechanism.** *Empirical:* the comparison, what would have happened otherwise,
+   level of assignment and inference. *Mechanism:* one force gets a sentence; links that
+   reinforce each other get one chain; opposing forces get the same form, and then what
+   decides which one wins, before the result that depends on it.
+6. **Results.** One exhibit per slide, the exact comparison in words, and a
+   reading that gives scale or reason (`exhibit-surgery.md`). With several results, say
+   first what they will settle, and keep that order: then listeners know what to look for.
+7. **Support.** Robustness is one line or one slide; the rest is backup.
+8. **Conclusion.** The answer, then what follows from it (`slide-rules.md`). It is the last
+   slide, because it stays on screen during the questions: thank the room aloud, not on a
+   slide.
+9. **Backups.** One per question you expect (`style-guide.md` §Links, backups,
+   and Back buttons). Above about ten, open the appendix with an index of
+   buttons by topic.
 
-These are useful shapes, not fill quotas. Choose the smallest structure that
-communicates the role cleanly, and draft it in one column unless simultaneous
-comparison is the point.
+Previewing the answer is this skill's choice: Shapiro advises it ("Assume the audience is
+about to leave"), Cochrane rejects previews.
 
-- **Key question / opener** — an existing source chart under a claim title, a
-  concise question used directly as the frame title, or a single-column
-  sequence of two claim--evidence blocks closing on the Key question. Do not
-  create an annotated chart merely because the opener lacks one.
-- **Punchline ("This paper")** — the anatomy in the arc above: framing line,
-  one primary takeaway, up to two supports, and the Implication capstone.
-- **Data** — run-in labeled facts naming sources/linkage, unit, period, sample
-  and consequential restriction, outcome, treatment/exposure, and nonstandard
-  heterogeneity measures. Add a short statement of who the sample represents.
-  An existing data exhibit or a native compact table may replace prose when it
-  communicates all of those fields more clearly.
-- **Design** — the comparison, counterfactual condition, assignment and
-  inference levels, and the diagnostic the audience should watch. Data and
-  design may be combined only when neither layer becomes shorthand.
-- **Result** — claim title; `\framesubtitle` = the exact experiment; one
-  exhibit. A load-bearing static exhibit normally gets one normal-body-size
-  `\Takeaway` beneath it, after a bounded visual gap, stating insight, economic scale, intuition,
-  interpretation, or the decisive limitation rather than repeating a cell; a
-  semantic build may use 1–3 color-keyed reading lines revealed with the
-  evidence, the last one the synthesis. Never use both. For a load-bearing theorem, a compact result box
-  may carry the assumptions and numbered result; do not use the same box
-  treatment for ordinary claims or caveats.
-- **Mechanism** — an annotated source equation, a necessary schematic, or a
-  concise verbal chain; define new symbols economically and add an
-  **Intuition:** reading only to the depth the argument requires. Diagnose
-  singular, complementary, or competing forces before choosing the frame
-  count. When competing forces each need a frame, give them the same skeleton
-  (object, current decision, equilibrium effect, sign) and follow with one
-  synthesis that shows what determines the net result.
-- **Conclusion** — the compressed landing: answer, one support, then the
-  Implication capstone. Recall a boundary only when accuracy requires it. No navigation links and no
-  sample or robustness bookkeeping.
-- **Roadmap** — when useful, three or four meaningful section-level stops after
-  the introduction. Use regular weight; in repeated seminar roadmaps, gray
-  inactive modules. Do not add generic explanatory sublines merely to fill the
-  page. Use bounded list spacing or a vertically centered compact group; never
-  distribute ordinary items with repeated `\vfill`.
-- **Dividers** — intentionally sparse and reserved for genuine section breaks.
+## Paths by type of paper
 
-Further idioms (verified across conference, structural, and seminar decks):
-a "This paper" block in long talks may be 2–3 stacked framing-line blocks
-rather than one enumerate (the enumerate is the compressed conference
-form); a data slide may use a two-column source/calibration table only when
-the row-wise comparison is irreducible; a mechanism slide may pair a necessary
-diagram with a worked numeric example whose computations match the diagram's
-arrow colors; on
-result figures the numbers normally live on the exhibit, while the reading
-line uses one primary emphasis treatment for the economic message. Emphasize
-direction, scale, comparison, or a decisive magnitude according to the paper
-and the inherited style; do not mechanically bold every number or ban a
-number when it is the insight. A `\framesubtitle` may be a causal
-arrow-chain ("frictions → choices → prices"); the conclusion is always shorter
-than ``This paper'' and contains only the answer, one support, any necessary
-boundary, and the implication.
+**Reduced-form papers.** The setting and what decides who is treated; the
+comparison; the diagnostic (`design-checks.md`); the main estimate with its size
+against something the room knows; one slide on for whom or why. In a seminar or
+job talk, add one main slide on the strongest other explanation and the evidence
+against it: that is what the room will ask.
 
-Splitting rules: one exhibit per slide; competing mechanisms that cannot be
-understood together get one parallel frame each with identical skeletons and
-a synthesis frame before any result that depends on their net sign; do not
-split a singular force or a legible complementary chain merely for symmetry.
-A figure that gains series is ONE frame with
-overlay builds (one reading bullet per build), not several frames; chain
-consecutive slides assertion → evidence → interpretation; every punchline
-claim is supported by its own later slide; formula and its evidence split
-into two slides only when both are load-bearing; machinery to the appendix
-(main deck carries the interpreted version, appendix the raw one).
+**Econometrics and methods papers.** Where current practice fails, in a familiar
+example; the idea in words; the formula; when it fails; one application. Here the
+tool is the finding.
 
-Whenever a new figure is proposed, record in `structure-plan.md` why no source
-figure, crop, native table, equation, or text can do the job. After generating
-it, inspect that figure individually and again inside every rendered slide
-that uses it; the figure is not accepted on the strength of a deck-level
-contact sheet alone.
+**Descriptive and measurement papers.** What could not be seen before; how it
+is now measured, with one example of the raw object; why the measure can be
+trusted; the main fact with its size; what the fact changes. Validation takes
+the place of identification and is never the first cut. No causal verbs.
 
-## Genre adjustments
+**Theory.** Get to the model fast: within about 3 minutes of a 20-minute talk,
+7 of 45, 10 of 75, with no literature before it
+([Li](https://sangmino.github.io/Documents/r45.pdf)).
 
-### Conference session (15--45 min total)
+- Give a simple example before the general result, taken from the paper or marked for the
+  author to confirm: one that a listener with the wrong idea of the result would get wrong.
+  Its numbers must add up, because people will check them.
+- Proposition: in words, then the formal statement with its conditions, then the intuition.
+  The algebra of the proof goes to a backup; in a room of theorists the step that carries
+  the idea stays, on a slide or at the board. What is written by hand needs its statement on
+  screen beside it. Unproved statements are "informal result" or "conjecture".
+- What is new shows only against what the room knows. Start from the familiar case and
+  change one thing at a time, until only your mechanism explains the difference.
 
-- There is no hidden 20-minute default. A 15-minute total session carries
-  11.25--12 minutes of speech; a 30-minute session carries 22.5--24. Merge or
-  expand whole argumentative units to fit the prepared-speech budget. Keep a
-  quick Roadmap only when it materially helps the audience track distinct
-  modules.
-- In an empirical short talk, Data and design may share one complete frame only
-  when every required data object survives. In a pure theory short talk,
-  Environment and Mechanism may share one frame only when every primitive and
-  the load-bearing assumption remains clear.
-- For an empirical or structural paper with a separate model, choose which of
-  model detail or auxiliary results receives depth; summarize the other. A
-  pure theory paper's proposition is its result and cannot be cut as optional
-  "theory."
-- Cut in this order when over budget: literature, data minutiae or secondary
-  assumptions, summary statistics or proof steps, robustness or extensions,
-  then maps/photos. Never cut the punchline, required setup, or main result.
-- Prefer the paper's existing legible result figure when it carries the
-  finding. Otherwise use the smallest faithful native table or text treatment;
-  do not create a chart merely to replace a serviceable table.
-- Assume zero protected time. As a planning test, ask whether the punchline can
-  land by about minute 3 in a short session or minute 5 in a 30--45 minute
-  session without omitting information needed to understand it.
+**Structural and quantitative.** The question, what the model must be able to do, what in
+the data pins it down, fit, experiment, what drives the result.
 
-### Department seminar (60–90 min)
+1. One overview slide in words: what the model has in it, why each part is there, and
+   what it is matched to, because the room forgives an assumption when it knows its
+   purpose. Standard blocks get one line.
+2. One slide per equation that a shown result uses. Give no parameter values before the room
+   knows what the parameters do.
+3. Which feature of the data pins down which key parameter, then fit in one
+   exhibit with a word on the moments it misses.
+4. The experiment in words, and what it will settle.
+5. Results in that order, then what drives them: shut one channel at a time.
+   To compare two models: `design-checks.md` §Models and scenarios.
 
-- The Sargent rule: reach the setup/model inside 10 minutes (Piazzesi).
-- Expect combat: know which slides you will skip if behind and which
-  appendix slides to deploy if ahead. Mark them while drafting.
-- Orient at every transition ("model's on the table; now identification").
-  Seminars may repeat roadmap slides with completed sections grayed; a short
-  talk uses at most one quick Roadmap after the intro, and only when useful.
-- Design the opening to exploit the 10–15-minute protected window where it
-  exists: question, contribution, preview land before hands go up.
+Solution method, parameter tables, functional forms and accuracy checks are
+backups unless they are the contribution.
 
-### Job market talk (75–90 min)
+**Mixed papers.** Write down which part establishes the mechanism, which
+disciplines or identifies it, and which quantifies or applies it. Order the
+talk by that dependency, not by the manuscript, and switch between model and
+evidence only when the next result needs it. One headline, one argument: in a short talk,
+give depth to the part that carries it and one slide to the other.
 
-- The talk's job is the job: engineer the **two-sentence takeaway** —
-  (a) the exciting thing they learned, (b) the clever thing you did
-  (Startz) — and land both in the first five minutes.
-- Pitch to smart generalists ("Think Journal of Economic Perspectives not
-  Econometrica", Tabarrok as quoted by Startz, who adds that the advice
-  "might not apply" to an Econometrica-type paper): most of the room has not
-  read past your abstract.
-- Three-act structure: accessible opening → one controlled technical dive
-  that proves mastery → resurface to implications everyone follows.
-- If a boundary is needed to prevent overreading, state it credibly and
-  briefly; keep secondary vulnerabilities in a richer appendix than any other
-  genre (the five people who read the paper will ask).
+## Formats
 
-### Theory and structural talks (corpus is thin here; skill defaults)
+- **Under 15 minutes.** One message and one main exhibit: question and answer, why it
+  matters, design or model on one slide, exhibit, one support, takeaway. No roadmap,
+  literature or data detail. The [AEA lightning
+  rounds](https://www.aeaweb.org/news/assa-2027-lightning-rounds) give 7 minutes.
+- **Conference, 15–45 minutes.** The headline should land by minute 3 in a short slot and
+  minute 5 in a longer one.
+- **Seminar, 60–90 minutes.** Question, answer and contribution on screen by
+  about minute 5; setup by minute 10 (Piazzesi's Sargent rule). Do not count on a quiet
+  start: in the study above the first question came after about 7 minutes; seminars had 26
+  questions, job talks 35. Mark the slides you will skip if late, and say at each turn where
+  the talk stands.
+- **Job talk.** Within five minutes: the exciting thing they learn and the
+  clever approach you took (after Startz). Pitch to smart generalists:
+  accessible start, one technical dive, back to what everyone can use. Before
+  the extensions, place one synthesis slide on which the talk could end
+  (Zwick). Prepare the 20–30 likeliest questions. A closing slide on future
+  research uses only the author's own plans.
+- **Working or expert meeting.** If the room has seen the work, open with what has
+  changed since. If you came for advice, end on the questions you want answered.
+- **Remote or hybrid.** Agree on question breaks and who watches the chat, and send the PDF
+  ahead. Point by highlighting on the slide; nobody sees a laser pointer.
 
-- Replace the Data slide with **Environment** (agents, timing, information,
-  in plain English before any math) and identification with **Mechanism**.
-  Diagnose whether the result comes from one force, reinforcing links, or
-  competing forces. Competing forces get parallel explanations and a net-
-  effect synthesis; a singular or compact complementary mechanism should not
-  be inflated into several slides. Use an existing source
-  picture, an annotated equation, or concise text; create a schematic only
-  when the relation is materially harder to understand without one.
-- Propositions: statement in words → formal statement → intuition; proof
-  sketch only if it *is* the contribution; full proof to appendix.
-- Structural: model fit gets one exhibit ("Data | Model" table); the
-  counterfactual is the punchline and gets the main-result treatment.
-- A worked toy example may be built progressively across overlays when it is
-  necessary to make a hard theoretical mechanism concrete. In long formats,
-  budget 2–3 slides only when that example is genuinely load-bearing.
+## Changing the length
 
-### Mixed papers
+"A 30 minute talk is not a 90 minute talk where you talk three times faster"
+(Shapiro, crediting Matthew Rabin).
 
-- Draw the paper's dependency map before naming slides: which component
-  establishes the mechanism, which disciplines or identifies it, and which
-  quantifies, tests, or applies it.
-- Order by that dependency rather than alternating model and evidence because
-  the manuscript does. Each switch must answer a live audience question or
-  supply an object the next result requires.
-- Choose one headline contribution for the talk. A model result and an
-  empirical result may both be load-bearing, but they should form one argument
-  rather than two compressed talks competing for emphasis.
-- In a short talk, compress the component that supplies validation or scope;
-  never cut the primitive, data object, identifying comparison, or model
-  condition needed to interpret the headline.
-
-## Retargeting a deck to a new venue
-
-Never fork by commenting out frames (unmaintainable — the graveyard master
-anti-pattern). Procedure:
-
-1. Treat the richest existing deck as source of truth.
-2. Rebuild the target as a **fresh file** that `\input`s shared frame
-   modules or copies frames forward; drop whole frames per the cut order
-   above rather than thinning every frame.
-3. Anything cut from the main line moves to the appendix before it is
-   deleted outright — questions follow the paper, not the venue.
-4. Update `\date`, venue line, and the slide budget; recompile and re-run
-   the checks; visually re-inspect (cuts orphan `\hyperlink` targets —
-   `check_deck` and the compile log catch dead references).
-5. Same paper, shorter clock ⇒ re-choose emphasis (Shapiro, crediting
-   Matthew Rabin: "A 30 minute talk is not a 90 minute talk where you talk
-   three times faster"):
-   a 15-minute cut is a different talk about the same paper, not the
-   90-minute deck played fast.
+1. Work out the target number of main slides from the new clock. Show the
+   author a keep, merge, backup or cut table that reaches it. A new order
+   without cuts is not a plan for a shorter slot.
+2. **Shorten by moving whole slides below `\appendix`, unchanged,** in a copy or in the
+   author's master deck. Thinning every slide keeps the topics and loses the reasons.
+   Name every slide that goes. A moved slide works better without clicks; propose that.
+3. Ask which steps the main claim can stand without. Usual first cuts: background and
+   literature, summaries that repeat a slide, side results, data and calibration detail,
+   proofs and robustness. Merge several versions of one result. Keep the headline, the setup
+   it needs, the main result, the one check it rests on, and the sentence that says why the
+   next slide follows.
+4. In the same step, give each moved slide a Back button and a button on the
+   slide it supports, and repair the links that pointed to it.
+5. Read each kept slide as if the cut ones did not exist. Is every name, color,
+   symbol and scenario introduced before it is used? Does anything point to what is gone:
+   "Case 1" without a second, "as we saw", a color or symbol nobody uses again? Keep the
+   paper's central exhibit in the main talk. The slide total must not count backups.
+6. To lengthen, first deepen the main result: how the comparison works or which step carries
+   the proof, the strongest other explanation and the evidence on it, the mechanism. Then
+   add the steps a newcomer lacks: the question, a small example. Bring in the backups this
+   room would ask for. More words on the same slides are not a longer talk.
+7. For another kind of room (another row of the audience table), or when the slides that are
+   left no longer make one argument, plan a new path and take over the slides that serve it:
+   a 15-minute version is another talk about the same paper. Another venue of the same kind
+   and length keeps the path.

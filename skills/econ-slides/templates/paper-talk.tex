@@ -1,230 +1,237 @@
 % econ-slides empirical author-talk starter, not a mandatory sequence.
-% Order, merge, split, or delete frame roles according to the paper's audience
-% dependencies and the user's request. Preserve the claim status in the plan.
+% If the author has an earlier deck on this paper, start from that deck instead.
+% Order, merge, split, or delete frames to fit the paper and the request.
 % Compile: python3 <skill-dir>/scripts/compile_deck.py this-file.tex
+% On Overleaf, upload econ-slides-house.sty and results.tex beside this file.
+%
+% An index of backup slides is commented out. To use it, delete the prefix "%idx "
+% from every line. If a message is how parts make up a total, see the example at
+% the top of econ-slides-charts.sty.
 \documentclass[11pt, aspectratio=169]{beamer}
 \usepackage{econ-slides-house}
-\input{results.tex} % shared title and result phrases; keep beside deck + script
+\input{results.tex} % title, headline claims and numbers, shared with the script
 
-% COLOR LEDGER (replace with this paper's recurring objects and use the aliases
-% everywhere the objects recur; familiar/baseline objects normally stay black):
-%   treatment or new exposure = cTreatment   key outcome = cOutcome
+% One color per recurring concept, for its words, symbols, bars and lines. For
+% words use cAccentA or a color whose name ends in Text. Benchmarks and
+% comparison cases stay black or gray.
 \colorlet{cTreatment}{cAccentA}
-\colorlet{cOutcome}{cAccentC}
+\colorlet{cOutcome}{cAccentBText}
 
-\newcommand{\TODO}[1]{\textcolor{cAccentB}{\textbf{TODO: #1}}}
-\newcommand{\SourceExhibitPlaceholder}[2][0.36\textheight]{%
-  \fbox{\parbox[c][#1][c]{0.84\textwidth}{\centering
-    \textbf{#2}\par\smallskip
-    \footnotesize Reuse or crop the paper's load-bearing exhibit. Rebuild it
-    only from exact source inputs when readability requires it.}}}
+% A red note for what is still open while you work: \TODO{number from the authors}.
+% None is left in the PDF you hand over; ask for the number in your message.
+\providecommand{\TODO}[1]{\textcolor{red}{TODO: #1}}
 
-% Keep the paper's exact title. Do not invent an editorial or results subtitle.
-% If the published title contains a subtitle, include it inside \PaperTitle.
+% Fills the text width, as the finished exhibit should.
+\newcommand{\SourceExhibitPlaceholder}[2][0.56\textheight]{%
+  \fbox{\parbox[c][#1][c]{0.94\textwidth}{\centering\textbf{[Placeholder: #2]}}}}
+
 \title[\PaperShortTitle]{\PaperTitle}
 \author[\AuthorShort]{\TitleAuthorBlock}
-\institute{\TitleAffiliationBlock}
+\institute[]{\TitleAffiliationBlock} % [] keeps it out of the footer of a stock theme
 \date[\VenueShort]{\VenueDate}
 
 \begin{document}
 
-% Metadata only: exact paper title, authors, affiliations, venue, and date.
 \begin{frame}[plain]
   \titlepage
-  % If a disclaimer is required, uncomment this single quiet bottom line:
   % \vfill\centering\scriptsize\textit{\TitleDisclaimer}
 \end{frame}
 \addtocounter{framenumber}{-1}
 
-% ---- 1. Key question: motivation and question in one audience-facing frame. ----
-% A source-native motivation figure may precede this when the audience needs
-% it. A concise question belongs in the title. If it cannot be made concise,
-% use {Key question} and place \KeyQuestion in the body instead. Give the
-% answer as soon as it is intelligible; do not force a fixed slot.
-\begin{frame}[t]{\KeyQuestion}
-  \medskip
-  \RunIn{Why this matters:}
-  \begin{itemize}\setlength{\itemsep}{0.55em}
-    \item {[One source-supported fact establishing scale or importance]}
-    \item {[How this margin changes behavior, welfare, or policy]}
+% ---- Opening. A concise question is the title; a long one goes on a line of
+% its own in the body. "We study how X changes Y" is equally good. A figure
+% from the paper may come first when it makes the case faster than words. ----
+\begin{frame}{\KeyQuestion}
+  \hypertarget{main:question}{}%
+  \textbf{[Why the answer matters, as one full sentence]}
+  \begin{itemize}
+    \item {[One fact that shows the scale of the problem]}
+    \item {[What people, firms or policy would do differently]}
   \end{itemize}
 
-  \medskip
-  \RunIn{What makes it hard:}
-  \begin{itemize}\setlength{\itemsep}{0.55em}
-    \item {[The central selection, equilibrium, or measurement problem]}
-    \item {[The comparison a convincing answer must defend]}
+  \bigskip
+  \textbf{[Why it is hard to answer, as one full sentence]}
+  \begin{itemize}
+    \item {[The selection, equilibrium or measurement problem]}
+    \item {[What earlier work compares, and what that leaves open]}
+      \graycite{[Two or three closest papers]}
   \end{itemize}
-  \medskip
-  \graycite{[Two to four verified closest antecedents, inline.]}
+  \PlaceNav{\hyperlink{app:literature}{\beamergotobutton{Literature}}}
 \end{frame}
 
-% ---- 3. Punchline: positive author framing; no SEs or stars here. ----
+% ---- The answer: what we do in one line, then each claim with its number.
+% (Do not start a frame body with a brace: Beamer reads it as the subtitle.) ----
 \begin{frame}{This paper}
-  \medskip
-  [One framing line: setting, sample, units, and period.]
+  [We do what, with which data or model, for which period]
+
   \bigskip
-  \begin{enumerate}\setlength{\itemsep}{1.0em}
-    \item \KeyIdea{[Main result.]} \ResultHeadlineSlide
-      \vspace{0.14em}
-      \begin{itemize}\setlength{\itemsep}{0.38em}
-        \item {[Economic meaning in one plain-language line]}
+  \begin{enumerate}\setlength{\itemsep}{1.1em}
+    \item \KeyIdea{\ResultHeadlineSlide}
+      \begin{itemize}
+        \item \ResultHeadlineNumber
+        \item {[The economic reason, in one line]}
       \end{itemize}
-    \item \textbf{[Supporting pattern.]} \ResultSupportSlide
-      \vspace{0.14em}
-      \begin{itemize}\setlength{\itemsep}{0.38em}
-        \item {[Why this pattern sharpens the interpretation]}
+    \item \textbf{\ResultSupportSlide}
+      \begin{itemize}
+        \item \ResultSupportNumber
+        \item {[What it adds: why, for whom, or what follows]}
       \end{itemize}
-    % Add a third item only when the emphasis ledger contains a genuinely
-    % distinct second support. Do not create an equal-weight contribution slot.
   \end{enumerate}
-  \bigskip
-  \textbf{Implication:} \ResultImplicationSlide
 \end{frame}
 
-% ---- 3. Quick roadmap: a 10--20 second audience contract. ----
-\begin{frame}{Roadmap}
+% ---- Tells listeners where to come back in. Ten to twenty seconds; not needed
+% in a talk with one or two parts. No number: the total counts what is still to come. ----
+\begin{frame}[plain,noframenumbering]{Roadmap}
   \begin{enumerate}\setlength{\itemsep}{1.1em}
     \item Setting and data
     \item Design and main result
-    \item Supporting evidence and interpretation
+    \item {[What the second result adds]}
   \end{enumerate}
 \end{frame}
 
-% ---- 4. Data: every empirical object needed to read later results. ----
+% ---- Only what the audience needs to read the later exhibits. ----
 \begin{frame}{Data}
-  \framesubtitle{[Sources and linkage; who or what is observed; sample period]}
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.62em}
-    \item \RunIn{Sample:} [Who or what is observed, period, N, and consequential restriction]
-      \begin{itemize}
-        \item {[Who the resulting comparison represents]}
-      \end{itemize}
-    \item \RunIn{Outcome:} [Construction, units, timing, and source]
-      \begin{itemize}
-        \item {[The economic object captured by the measure]}
-      \end{itemize}
-    \item \RunIn{Treatment or exposure:}
-      \textcolor{cTreatment}{[Measured object and assignment level]}
-      \begin{itemize}
-        \item {[What is observed, and what is not observed]}
-      \end{itemize}
-    \item \RunIn{Key measure:} [How any nonstandard comparison measure is constructed]
-  \end{itemize}
   \hypertarget{main:sumstats}{}%
-  \PlaceNav{\hyperlink{app:sumstats}{\beamergotobutton{Sample details}}}
+  \framesubtitle{[Sources and linkage; who is observed; years]}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \RunIn{Sample:} [Who is in the data, N, and the restriction that matters]
+    \item \RunIn{Outcome:} \textcolor{cOutcome}{[What is measured, in which units]}
+    \item \RunIn{Treatment:} \textcolor{cTreatment}{[What changes, for whom, and when]}
+    \item \RunIn{Key measure:} [How any nonstandard variable is built]
+  \end{itemize}
+  \PlaceNav{\hyperlink{app:sumstats}{\beamergotobutton{Sample}}}
 \end{frame}
 
-% ---- 5. Design: comparison, assumption, and diagnostic; no stock diagram. ----
-\begin{frame}[t]{[The design creates the comparison of interest]}
-  \framesubtitle{[Assignment or model logic, stated precisely]}
-  \medskip
-  \RunIn{Comparison:}
-  \begin{itemize}\setlength{\itemsep}{0.52em}
-    \item {[Explain the identifying or model comparison in plain language]}
+% ---- Design: the equation, then what it compares in words. Color only the
+% terms that return on later slides. A model paper puts its mechanism here
+% (see theory-talk.tex). ----
+\begin{frame}{[We compare whom with whom, when]}
+  \framesubtitle{[What decides who is treated]}
+  \[
+    \begin{gathered}
+      \textcolor{cOutcome}{y_{it}} = \alpha_i + \lambda_t
+        + \textcolor{cTreatment}{\beta\,D_{it}} + \varepsilon_{it} \\
+      \text{\small[Placeholder: the paper's own equation]}
+    \end{gathered}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \textcolor{cTreatment}{$\beta$} {[compares which units, before and after what]}
+    \item {[What the two groups would have in common without the treatment]}
+    \item {[Where treatment varies, and how standard errors are clustered]}
   \end{itemize}
-
-  \medskip
-  \RunIn{What must be true:}
-  \begin{itemize}\setlength{\itemsep}{0.52em}
-    \item {[State in words what the comparison groups would otherwise do]}
-    \item {[Name the source evidence that supports or tests it]}
-  \end{itemize}
-
-  \medskip
-  \RunIn{How it is estimated:}
-  \begin{itemize}\setlength{\itemsep}{0.52em}
-    \item {[Preferred specification, where treatment varies, and how uncertainty is measured]}
-    \item {[The one diagnostic the audience should watch]}
-  \end{itemize}
-
-  % If a source-native equation is essential, place it here and define every
-  % nonstandard object on this slide. Otherwise leave the design in words.
 \end{frame}
 
-% ---- 6. Main result: one load-bearing source exhibit and one reading. ----
-\begin{frame}{[The main result in warranted language]}
-  \framesubtitle{[Outcome, specification, sample, and uncertainty]}
+% ---- The diagnostic of this design: event study, first stage, density at the
+% cutoff, or balance. design-checks.md says what each one can and cannot show. ----
+\begin{frame}{[What the diagnostic shows, as a finding]}
+  \framesubtitle{[Which test; sample; what the intervals show]}
   \centering
-  \SourceExhibitPlaceholder{Main source figure or surgically rebuilt table}
-  % If the final render has extra room, use the optional local gap below;
-  % do not enlarge \ExhibitReadingGap globally for one sparse frame.
-  \TakeawayWithNav[\ExhibitReadingGapRoomy]{[Translate the load-bearing estimate into economic language.]}
+  \SourceExhibitPlaceholder{event study, first stage, density at the cutoff, or balance}
+  \Takeaway{[What this tells us about the comparison]}
+\end{frame}
+
+% ---- Main result: size the exhibit first, then add one reading. ----
+\begin{frame}{[The main result as a finding]}
   \hypertarget{main:robust}{}%
-  \PlaceNav{\hyperlink{app:robust}{\beamergotobutton{Robustness}}\;\hyperlink{app:literature}{\beamergotobutton{Literature}}}
-\end{frame}
-
-% ---- 7. Supporting result: evidence first, channel language second. ----
-\begin{frame}{[The supporting result sharpens the interpretation]}
-  \framesubtitle{[Heterogeneity, mechanism evidence, or model implication]}
+  \framesubtitle{[Outcome and units; sample; what the intervals show]}
   \centering
-  \SourceExhibitPlaceholder[0.42\textheight]{Supporting source exhibit, native table, or exact-input rebuild}
-  \Takeaway{[Direct reading first; then the warranted channel interpretation.]}
+  \SourceExhibitPlaceholder{the main figure, or a table cut to the cells you discuss}
+  \Takeaway{[What the estimate means for a person, firm or price]}
+  \PlaceNav{\hyperlink{app:robust}{\beamergotobutton{Robustness}}}
 \end{frame}
 
-% ---- 8. Conclusion: a shorter landing, never a duplicate or link hub. ----
+% ---- The second result: a mechanism, a group, or a consequence. Estimates keep
+% their standard errors or intervals; do not draw them as plain bars. ----
+\begin{frame}{[The second result as a finding]}
+  \hypertarget{main:second}{}%
+  \framesubtitle{[Outcome and units; which cases are compared]}
+  \centering
+  \SourceExhibitPlaceholder{a small table with standard errors, or a figure with intervals}
+  \Takeaway{[What it adds to the first result]}
+  \PlaceNav{\hyperlink{app:second}{\beamergotobutton{Full table}}}
+\end{frame}
+
+% ---- Not a copy of "This paper": the claims under the same names, without what stood
+% below them, then what follows for people who have now seen the evidence. It
+% stays on screen during the questions, so it brings no new evidence. ----
 \begin{frame}{Conclusion}
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{1.0em}
-    \item \KeyIdea{[Answer to the Key question in one sentence.]}
-    \item \textbf{[Who, when, or where:]}
-      [One supporting result in plain language.]
-  \end{itemize}
+  \begin{enumerate}\setlength{\itemsep}{1.1em}
+    \item \KeyIdea{\ResultHeadlineSlide}
+    \item \textbf{\ResultSupportSlide}
+  \end{enumerate}
+
   \bigskip
-  \textbf{Implication:} \ResultImplicationSlide
-  % Deliberately no navigation on the final slide.
+  % Write this line first: what do the findings change?
+  $\Rightarrow$ \ResultImplicationSlide
 \end{frame}
 
 % ================= Appendix =================
+% One backup per likely question, in the order of the main slides, with everything
+% visible at once: somebody has just asked. A problem you find in the paper goes to
+% the authors in your message, never onto a backup slide.
 \AppendixStart
 
-\begin{frame}[t]{Summary statistics and sample construction}
+% An index for a long appendix (talk-structures.md says when):
+%idx \begin{frame}[plain,noframenumbering]{Backup slides}
+%idx   \begin{itemize}\setlength{\itemsep}{0.9em}
+%idx     \item \RunIn{Literature:} \hyperlink{app:literature}{\beamergotobutton{Closest papers}}
+%idx     \item \RunIn{Data:} \hyperlink{app:sumstats}{\beamergotobutton{Sample}}
+%idx     \item \RunIn{Results:} \hyperlink{app:robust}{\beamergotobutton{Robustness}}
+%idx       \hyperlink{app:second}{\beamergotobutton{Second result}}
+%idx   \end{itemize}
+%idx \end{frame}
+
+\begin{frame}{Related literature}
+  \hypertarget{app:literature}{}%
+  \centering
+  \begin{tabular}{@{}p{0.27\textwidth}p{0.30\textwidth}p{0.33\textwidth}@{}}
+    \toprule
+    Paper & Shows & We add \\
+    \midrule
+    {[Closest design]}    & {[Their finding]} & {[The difference, in one line]} \\[0.7em]
+    {[Closest setting]}   & {[Their finding]} & {[The difference, in one line]} \\[0.7em]
+    {[Closest mechanism]} & {[Their finding]} & {[The difference, in one line]} \\
+    \bottomrule
+  \end{tabular}
+  \BackButton{main:question}
+\end{frame}
+
+\begin{frame}{Sample and definitions}
   \hypertarget{app:sumstats}{}%
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.62em}
-    \item \RunIn{Population:} [Original population and source]
-      \begin{itemize}
-        \item {[Coverage of the source data and unit of observation]}
-        \item {[Which target population the raw data represent]}
-      \end{itemize}
-    \item \RunIn{Restrictions:} [Consequential inclusion and exclusion rules]
-      \begin{itemize}
-        \item {[The restriction most likely to change selection]}
-        \item {[Who is removed and why that matters]}
-      \end{itemize}
-    \item \RunIn{Delivered sample:} [Units, years, and observations]
-      \begin{itemize}
-        \item {[Confirm the observation count from units times periods]}
-      \end{itemize}
-    \item \RunIn{Sensitivity:} [What changes when the key restriction is relaxed]
-      \begin{itemize}
-        \item {[How the estimand or result moves]}
-      \end{itemize}
+  \centering
+  \renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{12pt}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+      & Mean & Std.\ dev. & N \\
+    \midrule
+    {[Outcome, units]}   & [0.00] & [0.00] & [0] \\
+    {[Treatment, units]} & [0.00] & [0.00] & [0] \\
+    {[Key measure]}      & [0.00] & [0.00] & [0] \\
+    \bottomrule
+  \end{tabular}
+
+  \bigskip
+  \begin{itemize}
+    \item {[Who is left out by the main restriction]}
+    \item {[How the result moves when it is relaxed]}
   \end{itemize}
   \BackButton{main:sumstats}
 \end{frame}
 
-\begin{frame}{Robustness and unresolved design checks}
+\begin{frame}{Robustness}
   \hypertarget{app:robust}{}%
   \centering
-  \SourceExhibitPlaceholder[0.45\textheight]{Source robustness exhibit or exact-input rebuild}
-  \Takeaway{[What remains stable, and which design question remains open.]}
+  \SourceExhibitPlaceholder[0.60\textheight]{the paper's robustness table or figure}
+  \Takeaway{[What the checks change, and what they leave unchanged]}
   \BackButton{main:robust}
 \end{frame}
 
-\begin{frame}{Related literature}
-  \hypertarget{app:literature}{}%
-  \begin{itemize}\setlength{\itemsep}{0.65em}
-    \item \RunIn{[Antecedent 1]:} [Closest design or mechanism]
-      \begin{itemize}\item {[The narrow distinction this paper adds]}\end{itemize}
-    \item \RunIn{[Antecedent 2]:} [Closest setting or result]
-      \begin{itemize}\item {[Why the present evidence is complementary]}\end{itemize}
-    \item \RunIn{[Antecedent 3]:} [Closest policy or theory application]
-      \begin{itemize}\item {[Which margin remains distinct]}\end{itemize}
-  \end{itemize}
-  \bigskip
-  \textbf{Positioning:} [One narrow contribution; no unverified ``first.'']
-  \BackButton{main:robust}
+\begin{frame}{[The second result: full table]}
+  \hypertarget{app:second}{}%
+  \centering
+  \SourceExhibitPlaceholder[0.60\textheight]{every column of the source table}
+  \Takeaway{[What the other columns add]}
+  \BackButton{main:second}
 \end{frame}
 
 \end{document}

@@ -1,6 +1,4 @@
-# Internal design-phase material — NEVER publish.
-# research/ contains analysis of private, unpublished slide decks;
-# DESIGN.md references the same material.
+# Local notes, not part of the package
 research/
 DESIGN.md
 
@@ -27,7 +25,7 @@ tmp/
 __pycache__/
 *.pyc
 
-# Private diagnostic benchmarks, local demo runs, and handoff (never publish)
+# Local runs and notes
 internal-tests/
 demo-runs/
 HANDOFF.md

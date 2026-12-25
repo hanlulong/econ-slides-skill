@@ -1,8 +1,32 @@
-% econ-slides discussant starter — adapt the number and depth of comments to
-% the requested total session; keep the presentation static.
-% See references/discussant.md for timing, tone, and evidence rules.
+% econ-slides discussant starter: about six content slides for 10 minutes.
+% In 5 to 7 minutes, keep what the strongest comment needs and drop the weakest one.
+% Two comments are enough when the third is weak. See references/discussant.md.
+% The three comment slides show three layouts, not three topics: facts from the
+% paper, an example, and an implication. Any comment can use any of them.
+%
+% Slides may be static. To unfold a frame, wrap each block after the first in
+% \uncover<2->{...}, \uncover<3->{...}, so that nothing moves; few clicks near the
+% end, where time runs out.
+%
+% Before you suggest an analysis, search the whole paper, appendix included,
+% and note in a comment where it is, or "not found".
+% On Overleaf, upload econ-slides-house.sty beside this file.
 \documentclass[11pt, aspectratio=169]{beamer}
-\usepackage{econ-slides-boxed}
+\usepackage{econ-slides-house} % econ-slides-boxed gives a title bar
+
+% One color per concept, the same in text, table and figure.
+\colorlet{cFirst}{cAccentA}
+\colorlet{cSecond}{cAccentBText}
+
+% Bold label flush left, one level of bullets under it. On a full slide, make
+% the gap above the labels smaller for that frame.
+\newlength{\BlockGap}
+\setlength{\BlockGap}{1em}
+\newcommand{\Block}[1]{\par\vspace{\BlockGap}\noindent\textbf{#1}}
+
+% A red note for what is still open while you work: \TODO{number from the authors}.
+% None is left in the PDF you hand over; ask for the number in your message.
+\providecommand{\TODO}[1]{\textcolor{red}{TODO: #1}}
 
 \title[Paper title]{[The paper's title]}
 \author[Discussant surname]{by [Paper's authors]\\[1.0em]
@@ -13,98 +37,149 @@
 
 \begin{frame}[plain]
   \titlepage
-  % \vfill\centering\scriptsize\textit{Disclaimer: views are my own.}
+  % \vfill\centering\scriptsize\textit{Disclaimer: the views are my own}
 \end{frame}
 \addtocounter{framenumber}{-1}
 
-\begin{frame}{The paper in one slide}
-  \begin{itemize}\setlength{\itemsep}{0.7em}
-    \item[] \RunIn{Question:} [The authors' question, stated in their favor]
-      \begin{itemize}\item {[Why the answer matters]}\end{itemize}
-    \item[] \RunIn{Design:} [Data plus identification or model]
-      \begin{itemize}\item {[The comparison or discipline doing the work]}\end{itemize}
-    \item[] \RunIn{Finding:} [Headline pattern and magnitude]  % p._, Table _
-      \begin{itemize}\item {[Authors' preferred interpretation]}\end{itemize}
-  \end{itemize}
-  \bigskip
-  \textbf{If the authors are right:} [What readers should believe or do differently.]
-\end{frame}
+% ---- Under a minute, told the way the authors would tell it. ----
+\begin{frame}[t]{The paper in one slide}
+  \Block{Question:} [The authors' question, in one line]
 
-\begin{frame}{What the paper does well}
-  \begin{itemize}\setlength{\itemsep}{0.7em}
-    \item \textbf{[Specific strength in the question or setting]}
-      \begin{itemize}\item {[Why it changes what we can learn]}\end{itemize}
-    \item \textbf{[Specific strength in data, model, or design]}
-      \begin{itemize}\item {[What the paper can show that prior work cannot]}\end{itemize}
-    \item \textbf{[Specific strength in execution]}
-      \begin{itemize}\item {[The exhibit or analysis that earns this claim]}\end{itemize}
-  \end{itemize}
-  \bigskip
-  \textbf{My comments share one goal:} [One theme connecting them.]
-  \par\medskip
-  \textbf{Opportunity:} [An improvement that preserves the strongest contribution.]
-\end{frame}
-
-% Duplicate this anatomy for a third comment only when it is equally strong.
-\begin{frame}[t]{[State the first actionable comment]}
-  \medskip
+  \Block{This paper:} [What they do]
   \begin{itemize}
-    \item \RunIn{The paper:} [What it currently assumes or shows]  % Section _, p._
-      \begin{itemize}\item {[The authors' logic, stated fairly]}\end{itemize}
-    \item \RunIn{Concern:} [Why the present evidence leaves an ambiguity]
-      \begin{itemize}\item {[One concrete implication, example, or own calculation]}\end{itemize}
-    \item \RunIn{Evidence needed:} [The observation that separates the two readings]
+    \item {[Data: what is observed, and how much of it]}
+    \item {[Design or model: the comparison that does the work]}
   \end{itemize}
-  \begin{ResultBox}[Concrete revision]
-    [One feasible analysis, rewrite, or exhibit the authors can add.]
-  \end{ResultBox}
-  \smallskip
-  \textbf{Payoff:} [What we could conclude after that revision.]
-\end{frame}
 
-\begin{frame}[t]{[State the second actionable comment]}
-  \medskip
+  \Block{Findings:} [The main pattern, in one line]
   \begin{itemize}
-    \item \RunIn{The paper:} [What it currently assumes or shows]
-      \begin{itemize}\item {[The strongest case for the current choice]}\end{itemize}
-    \item \RunIn{Concern:} [The unresolved interpretation or design issue]
-      \begin{itemize}\item {[Why it matters for the paper's main claim]}\end{itemize}
-    \item \RunIn{Evidence needed:} [The falsification or comparison that would decide]
+    \item {[Main result with its number]} % p._, Table _
+    \item {[The result you find most interesting]} % p._, Table _
   \end{itemize}
-  \begin{ResultBox}[Concrete revision]
-    [The smallest change that would separate the competing explanations.]
-  \end{ResultBox}
-  \smallskip
-  \textbf{Payoff:} [How the change sharpens the paper's main contribution.]
+
+  \bigskip
+  \KeyIdea{Contribution: [what we know now that we did not know before]}
 \end{frame}
 
+% ---- Setup, optional: the one thing Comment 1 needs. A chain with a table of cases
+% is one layout; a timeline, an identity, or what two explanations predict are others.
+% End on the question that Comment 1 takes up. ----
+\begin{frame}[t]{[The question behind Comment 1]}
+  \setlength{\BlockGap}{0.55em}%
+  \Block{[The logic in one line, in everyday words]}
+
+  \medskip
+  \begin{center}
+  \begin{tikzpicture}[
+      box/.style={draw=black!60, rounded corners=2pt, minimum height=8mm,
+                  inner xsep=6pt, font=\small},
+      to/.style={-{Latex[length=2mm]}, line width=1pt, black!50}]
+    \node[box] (a) at (0,0)   {[Cause]};
+    \node[box] (b) at (4.0,0) {[What it changes]};
+    \node[box] (c) at (8.0,0) {[Outcome]};
+    \draw[to] (a) -- (b); \draw[to] (b) -- (c);
+  \end{tikzpicture}
+  \end{center}
+
+  \Block{What the paper finds}
+  \begin{center}
+  \begin{tabular}{lll}
+    \toprule
+    Case & [What we would expect] & [What the paper finds] \\
+    \midrule
+    {[First case]}  & {[...]} & {[...]} \\
+    {[Second case]} & {[...]} & \textcolor{cSecond}{\textbf{[...]}} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+
+  \medskip
+  \noindent [The question that Comment 1 takes up]
+\end{frame}
+
+% ---- First the comment that would change the main result most. One concern each. ----
+\begin{frame}[t]{Comment 1: [the comment as a question]}
+  \Block{[What the paper finds or assumes, stated fairly]} % Section _, p._
+  \begin{itemize}
+    \item {[The fact in the paper that raises the question]}
+    \item {[Why it matters for the main result]}
+  \end{itemize}
+
+  \Block{[Your concern as one full sentence]}
+  \begin{itemize}
+    \item {[One or two facts, from the paper or your own calculation]}
+    \item {[What the main result would mean if the concern is right]}
+  \end{itemize}
+
+  \Block{Suggestion:} [one or two analyses, and the question they would answer]
+\end{frame}
+
+% ---- The table is for an example that the room can check in its head, when the same
+% number in the paper can mean two things. Without such an example, use the layout of
+% Comment 1. An invented one: hourly wages of three workers are 10, 20 and 30, average
+% 20. If all get a raise of a quarter, they earn 12.5, 25 and 37.5, average 25. If the
+% lowest-paid worker leaves instead, the others earn 20 and 30, average 25 again. ----
+\begin{frame}[t]{Comment 2: [the comment as a question]}
+  \setlength{\BlockGap}{0.55em}%
+  \Block{[What the paper finds or assumes, stated fairly]} % Section _, p._
+  \begin{itemize}
+    \item {[The result or the assumption that you ask about]}
+    \item {[What makes you ask]}
+  \end{itemize}
+
+  \Block{[Your concern as one full sentence, shown in this example]}
+  \begin{center}
+  \begin{tabular}{lccc}
+    \toprule
+    {[What we count, unit]} & [Start] & \textcolor{cFirst}{[First reading]} & \textcolor{cSecond}{[Second reading]} \\
+    \midrule
+    {[One person or firm]} & [0] & [0] & [0] \\
+    {[Another]} & [0] & [0] & [0] \\
+    {[A third]} & [0] & [0] & [0] \\
+    \midrule
+    {[What the paper reports]} & [0] & [0] & [0] \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+
+  \Block{Suggestion:} [one or two analyses, and the question they would answer]
+\end{frame}
+
+\begin{frame}[t]{Comment 3: [the comment as a question]}
+  \Block{[What the paper finds, and what it does not yet tell us]}
+  \begin{itemize}
+    \item {[The number, magnitude or horizon in question]}
+    \item {[What the paper can already say about it]}
+  \end{itemize}
+
+  \Block{[Why the answer matters beyond this paper]}
+  \begin{itemize}
+    \item {[Two readings of the result]}
+    \item {[What policy or theory would do under each]}
+  \end{itemize}
+
+  \Block{Suggestion:} [one or two analyses, and the question they would answer]
+\end{frame}
+
+% ---- On screen while the authors answer: the comments as you titled them. Do not read
+% them out. ----
 \begin{frame}[t]{Summary}
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.8em}
-    \item \textbf{[Restate the paper's contribution generously.]}
-      \begin{itemize}\item {[The evidence that makes it worth reading]}\end{itemize}
-    \item \RunIn{First:} [First actionable comment and its concrete revision]
-      \begin{itemize}\item {[What the revision would clarify]}\end{itemize}
-    \item \RunIn{Second:} [Second actionable comment and its concrete revision]
-      \begin{itemize}\item {[What the revision would unlock]}\end{itemize}
-  \end{itemize}
-  \smallskip
-  [One warm closing line about the paper's promise.]
-  \par\medskip
-  \textbf{Revision path:} [Resolve the first comment before the second.]
-\end{frame}
-
-\begin{frame}[noframenumbering]{Other comments}
   \begin{itemize}
-    \item \RunIn{Specification:} [A useful but secondary check]
-      \begin{itemize}\item {[Why it is secondary]}\end{itemize}
-    \item \RunIn{Presentation:} [A concrete exhibit or exposition improvement]
-      \begin{itemize}\item {[Typos still go privately to the authors]}\end{itemize}
-    \item \RunIn{Interpretation:} [One claim whose wording should be narrowed]
-      \begin{itemize}\item {[The evidence-supported replacement]}\end{itemize}
+    \item {[What the paper contributes, in one generous line]}
+    \item {[What makes the evidence or the model convincing]}
   \end{itemize}
+
+  \Block{My comments:}
+  \begin{enumerate}\setlength{\itemsep}{0.7em}
+    \item {[Title of Comment 1]}\\ {\small\color{black!60}[Its suggestion in a few words]}
+    \item {[Title of Comment 2]}\\ {\small\color{black!60}[Its suggestion in a few words]}
+    \item {[Title of Comment 3]}\\ {\small\color{black!60}[Its suggestion in a few words]}
+  \end{enumerate}
+
   \bigskip
-  \textbf{Priority:} [Pursue these only after the two main comments are resolved.]
+  \KeyIdea{[The paper's larger message, in one line]}
 \end{frame}
 
+% Small points and typos go to the authors in a message, not on a slide.
+% Prepared answers go in the script (discussion-script.tex), not on backups.
 \end{document}

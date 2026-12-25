@@ -9,11 +9,16 @@ The full suite, which compiles decks, is tests/run-tests.sh.
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILL = ROOT / "skills" / "econ-slides"
@@ -40,7 +45,13 @@ class PackagingTest(unittest.TestCase):
         self.assertIn(f"## {version} ", (ROOT / "CHANGELOG.md").read_text())
         prompts = codex["interface"]["defaultPrompt"]
         self.assertTrue(1 <= len(prompts) <= 3)
-        self.assertTrue(all(len(p) <= 128 for p in prompts))
+        self.assertTrue(all(len(p) <= 128 and "econ-slides" in p for p in prompts))
+        self.assertEqual(claude["name"], "econ-slides")
+        self.assertRegex(front, r"(?m)^name: econ-slides$")
+        self.assertEqual((claude["skills"], claude["license"]), ("./skills/", "MIT"))
+        # One copy of the skill: no SKILL.md or themes/ at the top, one below skills/.
+        self.assertFalse((ROOT / "SKILL.md").exists() or (ROOT / "themes").exists())
+        self.assertEqual([p.parent.name for p in ROOT.glob("skills/*/SKILL.md")], ["econ-slides"])
 
     def test_description_follows_the_frontmatter_limits(self):
         front = (SKILL / "SKILL.md").read_text().split("---", 2)[1]
@@ -56,6 +67,97 @@ class PackagingTest(unittest.TestCase):
             text = path.read_text()
             if text.count("\n") > 100:
                 self.assertIn("## Contents", text, path.name)
+
+
+@unittest.skipUnless(shutil.which("bash"), "bash is not installed")
+class RunnerTest(unittest.TestCase):
+    """run-tests.sh with short sections in place of its own must notice every loss."""
+
+    LISTED = "one:2 two-words:2"
+    GOOD = {"one": "ok a; ok b", "two-words": "ok c; skip 'no such tool'"}
+    CRASH = """count_lines python3 -c 'print("  PASS  a"); print("  PASS  b"); raise SystemExit(1)'"""
+    CASES = {   # name: (SECTIONS, changed sections, exit status, text in the output)
+        "good": (LISTED, {}, 0, "3 passed, 0 failed, 1 skipped in 2 sections"),
+        "a skip is named": (LISTED, {}, 0, "not run here:\n  two-words: no such tool"),
+        "a check fails": (LISTED, {"one": "ok a; bad b"}, 1, "2 passed, 1 failed"),
+        "a section stops": (LISTED, {"one": "ok a; ok b; exit 0"}, 1, "section one"),
+        "a check is lost": (LISTED, {"one": "ok a"}, 1, "reported 1 checks, SECTIONS says 2"),
+        "a check is not listed": (LISTED, {"one": "ok a; ok b; ok c"}, 1, "SECTIONS says 2"),
+        "a section runs twice": (LISTED, {"one": 'ok a; ok b; echo "one 2 0 0 0" >> "$TALLY"'},
+                                 1, "section one ran 2 times"),
+        "a Python check crashes": (LISTED, {"one": CRASH}, 1, "stopped with status 1"),
+        "a section is not listed": ("one:2", {}, 2, "sec_ functions differ"),
+        "a listed section is gone": (LISTED + " three:1", {}, 2, "sec_ functions differ"),
+    }
+
+    def run_stub(self, case: str, jobs: str) -> tuple[int, str]:
+        listed, changed, _, _ = self.CASES[case]
+        head, rest = (ROOT / "tests/run-tests.sh").read_text(encoding="utf-8").split("# ---- sections", 1)
+        head, found = re.subn(r'^SECTIONS="[^"]*"', f'SECTIONS="{listed}"', head, flags=re.M)
+        self.assertEqual(found, 1)
+        body = "".join(f"\nsec_{name.replace('-', '_')}() {{\n{code}\n}}\n"
+                       for name, code in {**self.GOOD, **changed}.items())
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp, "repo", "tests", "run-tests.sh")
+            script.parent.mkdir(parents=True)
+            script.write_text(head + body + "# ---- run" + rest.split("# ---- run", 1)[1], encoding="utf-8")
+            Path(tmp, "work").mkdir()
+            path = os.path.dirname(sys.executable) + os.pathsep + os.environ.get("PATH", "")
+            done = subprocess.run(["bash", str(script), "--jobs", jobs], stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                                  env={**os.environ, "PATH": path, "TMPDIR": str(Path(tmp, "work"))})
+        return done.returncode, done.stdout
+
+    def test_every_loss_fails_the_run(self):
+        runs = [(case, jobs) for case in self.CASES for jobs in ("1", "2")]
+        with ThreadPoolExecutor(4) as pool:
+            results = list(pool.map(lambda run: self.run_stub(*run), runs))
+        for (case, jobs), (status, output) in zip(runs, results):
+            with self.subTest(case=case, jobs=jobs):
+                self.assertEqual(status, self.CASES[case][2], output)
+                self.assertIn(self.CASES[case][3], output)
+
+
+class DeckCasesTest(unittest.TestCase):
+    """deck_cases.py reports a deck that does not do what its comments say."""
+
+    def problems(self, *cases: str, expect: str = "clean", findings: tuple = ()) -> list[str]:
+        import deck_cases
+        import pymupdf
+
+        def tool(script, *_):
+            blockers = sorted({f["check"] for f in findings} & {"dead-link"})
+            return (int(bool(blockers)) if script == "check_deck.py" else 0,
+                    {"ok": True, "findings": list(findings), "blockers": blockers})
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tex, build = Path(tmp, "deck.tex"), Path(tmp, "deck-xelatex")
+            tex.write_text("".join(f"% case: {c}\n" for c in cases)
+                           + f"\\begin{{frame}}{{Rents rise}}\n  % expect: {expect}\n\\end{{frame}}\n")
+            build.mkdir()
+            doc = pymupdf.open()
+            doc.new_page().insert_text((50, 50), "Rents rise", color=(0, 0, 1))
+            doc.save(build / "deck.pdf")
+            doc.close()
+            with mock.patch.multiple(deck_cases, BUILD=Path(tmp), run_json=tool):
+                return deck_cases.check_deck(tex, "xelatex")
+
+    def test_each_comment_can_fail(self):
+        link = {"check": "dead-link", "page": 1, "detail": "no target 'x'"}
+        good = ("blockers none", "pages 1", "colors 0000FF", "silent density", "max-findings 0")
+        self.assertEqual(self.problems(*good), [])
+        for case in ("blockers dead-link", "pages 2", "colors 0000FF 009E73", "finds density x",
+                     "colour 0000FF"):
+            with self.subTest(case=case):
+                self.assertEqual(len(self.problems(case)), 1 + (case == "blockers dead-link"))
+        for case in good[:1] + good[3:]:
+            case = case.replace("density", "dead-link")
+            with self.subTest(case=case):
+                self.assertTrue(self.problems(case, expect="dead-link", findings=(link,)))
+        self.assertTrue(self.problems(expect="clean", findings=(link,)))
+        self.assertTrue(self.problems(expect="unseen", findings=(link,)))
+        self.assertTrue(self.problems(expect="overfull"))
+        self.assertEqual(self.problems("blockers dead-link", expect="dead-link", findings=(link,)), [])
 
 
 class ScriptTimingTest(unittest.TestCase):
@@ -75,11 +177,16 @@ class ScriptTimingTest(unittest.TestCase):
         readme = (SAMPLE / "README.md").read_text(encoding="utf-8")
         self.assertIn(f"{result['planned_words']:,} prepared words", readme)
         self.assertIn(f"about {result['talking_minutes']} minutes", readme)
+        self.assertIn(f"about {round(result['talking_minutes'])} minutes",
+                      (ROOT / "README.md").read_text(encoding="utf-8"))
 
     def test_only_an_overrun_fails(self):
-        under, _ = self.timing("--slot-minutes", "34")
-        over, _ = self.timing("--slot-minutes", "28")
-        seminar, _ = self.timing("--slot-minutes", "34", "--genre", "seminar")
+        # A conference session leaves at least 20% for questions, a seminar 30%.
+        spoken = self.timing("--slot-minutes", "30")[1]["talking_minutes"]
+        full = spoken / 0.80
+        under, _ = self.timing("--slot-minutes", str(round(full) + 5))
+        over, _ = self.timing("--slot-minutes", str(int(0.85 * full)))
+        seminar, _ = self.timing("--slot-minutes", str(round(spoken / 0.65)), "--genre", "seminar")
         self.assertEqual((under, over, seminar), (0, 1, 0))
 
 
@@ -87,38 +194,25 @@ class BannedPhraseTest(unittest.TestCase):
     def test_documented_list_matches_the_checker(self):
         from check_script import BANNED
         text = (SKILL / "references/speaker-script.md").read_text(encoding="utf-8")
-        # The parenthetical list ends at its ';' (or at the next bullet).
-        rule = text.split("blocklist still applies fully", 1)[1]
-        rule = re.split(r";|\n- ", rule, maxsplit=1)[0]
-        documented = set()
-        for phrase in re.findall(r'"([^"]+)"', rule):
-            if phrase.endswith("(ly)"):
-                documented.update({phrase[:-4], phrase[:-4] + "ly"})
-            else:
-                documented.add(phrase)
-        self.assertEqual(documented, set(BANNED))
+        rule = re.split(r"\n- |\n\n", text.split("**No stock phrases**", 1)[1], maxsplit=1)[0]
+        documented = set(re.findall(r'"([^"]+)"', rule))
+        self.assertTrue(documented)
+        self.assertLessEqual(documented, set(BANNED))
 
-    def test_technical_pivotal_is_not_filler(self):
+    def test_ordinary_words_are_not_flagged(self):
         from check_script import banned_phrases
-        for text in ("In the median-voter benchmark the pivotal voter sets "
-                     "the tax rate.", "a pivotal-voter model",
-                     "the pivotal voter's ideal point",
-                     "a pivotal mechanism", "Pivotal players decide."):
+        for text in ("the pivotal voter sets the tax rate", "the crucial assumption",
+                     "the landscape around the city", "most notably in winter"):
             self.assertEqual(banned_phrases(text), [], text)
-        self.assertEqual(banned_phrases("This was a pivotal moment."),
-                         ["pivotal"])
-        self.assertEqual(banned_phrases("a groundbreaking result"),
-                         ["groundbreaking"])
-        self.assertEqual(banned_phrases("Crucially, we delve."),
-                         ["delve", "crucially"])
+        self.assertEqual(banned_phrases("a groundbreaking result"), ["groundbreaking"])
+        self.assertEqual(banned_phrases("Now we delve."), ["delve"])
 
 
 class CheckerUnitTest(unittest.TestCase):
     def test_source_checks_fire_without_a_pdf(self):
         from check_deck import check_tex
         found = {f["check"] for f in check_tex(ROOT / "tests/violations-test.tex")}
-        for check in ("dead-link", "arrow-bullet", "question-label",
-                      "conclusion-link", "pause-chain"):
+        for check in ("arrow-bullet", "exhibit-reading", "pause-chain"):
             self.assertIn(check, found)
 
     def test_literal_marker_allowance_is_validated(self):
@@ -146,15 +240,17 @@ class CheckerUnitTest(unittest.TestCase):
             self.assertIn("Missing file figs/plot.png", find_error(log)[1])
 
     def test_log_must_belong_to_the_pdf(self):
-        import tempfile
         from check_deck import compile_errors, read_log
+        import pymupdf
         pdf = SAMPLE / "conference-30min.pdf"
+        with pymupdf.open(pdf) as doc:
+            pages = doc.page_count
         banner = "This is XeTeX, Version 3.141592653-2.6-0.999997 (TeX Live 2025)\n"
         cases = {
-            "good": banner + "Output written on build/conference-30min.pdf (23 pages).\n",
+            "good": banner + f"Output written on build/conference-30min.pdf ({pages} pages).\n",
             "empty": "",
-            "pages": banner + "Output written on conference-30min.pdf (22 pages).\n",
-            "other": banner + "Output written on talk.pdf (23 pages).\n",
+            "pages": banner + f"Output written on conference-30min.pdf ({pages - 1} pages).\n",
+            "other": banner + f"Output written on talk.pdf ({pages} pages).\n",
             "none": banner + "! Emergency stop.\nNo pages of output.\n",
         }
         with tempfile.TemporaryDirectory() as tmp:
@@ -162,10 +258,10 @@ class CheckerUnitTest(unittest.TestCase):
                 log = Path(tmp) / f"{name}.log"
                 log.write_text(text)
                 if name == "good":
-                    self.assertEqual(read_log(log, pdf, 23)[0], text)
+                    self.assertEqual(read_log(log, pdf, pages)[0], text)
                 else:
                     with self.assertRaises(ValueError, msg=name):
-                        read_log(log, pdf, 23)
+                        read_log(log, pdf, pages)
         errors = compile_errors(banner + "! Undefined control sequence.\n"
                                 "l.19 \\undefinedmacro\n"
                                 "!  ==> Fatal error occurred, no output PDF file produced!\n")
@@ -180,14 +276,12 @@ class CheckerUnitTest(unittest.TestCase):
         # No log in the repository, so the run is partial and never "ship".
         self.assertEqual(result["verdict"], "incomplete")
         self.assertEqual(result["blockers"], [])
-        self.assertEqual(result["pages"], 23)
         self.assertNotIn("todo-placeholder",
                          {f["check"] for f in result["findings"]})
 
 
 def source_checks(body: str) -> set[str]:
     """Run check_tex on a one-off deck written to a temporary folder."""
-    import tempfile
     from check_deck import check_tex
     deck = ("\\documentclass{beamer}\n\\begin{document}\n" + body
             + "\n\\end{document}\n")
@@ -204,30 +298,11 @@ class HouseRuleTitleTest(unittest.TestCase):
     def frame(self, title: str, inner: str) -> str:
         return f"\\begin{{frame}}{{{title}}}\n{inner}"
 
-    def test_conclusion_variants_fire(self):
-        for title in ("Conclusion", "Conclusions", "Concluding remarks",
-                      "Conclusions.", "Conclusion and next steps"):
-            self.assertIn("conclusion-link",
-                          source_checks(self.frame(title, self.BUTTON)), title)
-        found = source_checks("\\begin{frame}{Concluding remarks}\n"
-                              "\\beamergotobutton{More}\n\\end{frame}")
-        self.assertIn("conclusion-link", found)
-
-    def test_other_titles_do_not_fire(self):
-        for title in ("Summary", "Conclusions and extensions"):
-            self.assertNotIn("conclusion-link",
-                             source_checks(self.frame(title, self.BUTTON)), title)
-
-    def test_roadmap_variants(self):
-        for title in ("Roadmap", "Outline", "Agenda", "Plan of the talk"):
-            found = source_checks(f"\\begin{{frame}}{{{title}}}\n"
-                                  "\\textbf{x}\n\\end{frame}")
-            self.assertIn("roadmap-emphasis", found, title)
-        self.assertNotIn("roadmap-emphasis", source_checks(
-            "\\begin{frame}{Outline of the model}\n\\textbf{x}\n\\end{frame}"))
+    def test_a_button_on_the_conclusion_is_the_authors_choice(self):
+        for title in ("Conclusion", "Concluding remarks", "Summary"):
+            self.assertEqual(source_checks(self.frame(title, self.BUTTON)), set(), title)
 
     def test_todo_placeholder_is_listed_without_a_deduction(self):
-        import tempfile
         from check_deck import check_tex, score_findings
         deck = ("\\documentclass{beamer}\n"
                 "\\newcommand{\\TODO}[1]{\\textbf{TODO: #1}}\n"
@@ -252,8 +327,14 @@ class HouseRuleTitleTest(unittest.TestCase):
     def test_violations_fixture_still_fires(self):
         from check_deck import check_tex
         found = {f["check"] for f in check_tex(ROOT / "tests/violations-test.tex")}
-        self.assertIn("conclusion-link", found)
-        self.assertIn("roadmap-emphasis", found)
+        self.assertIn("prose-columns", found)
+
+    def test_one_box_does_not_make_two_columns_of_text_right(self):
+        column = "\\begin{column}{.48\\textwidth}%s\\end{column}\n"
+        box = "\\begin{block}{A case}Shops close at noon on Sundays\\end{block}"
+        for left, right, asked in (("Shops close early", box, True), (box, box, False)):
+            body = "\\begin{columns}\n" + column % left + column % right + "\\end{columns}"
+            self.assertEqual("prose-columns" in source_checks(self.frame("Two kinds of shops", body)), asked)
 
 
 class OverlayBuildTest(unittest.TestCase):
@@ -355,26 +436,24 @@ class CropFigureTest(unittest.TestCase):
     PDF = str(SAMPLE / "conference-30min.pdf")
 
     def test_list_and_crop(self):
-        import tempfile
-        self.assertEqual(run("crop_figure.py", self.PDF, "--page", "8",
+        self.assertEqual(run("crop_figure.py", self.PDF, "--page", "2",
                              "--list").returncode, 0)
         with tempfile.TemporaryDirectory() as tmp:
             for name in ("a.png", "b.JPG"):
                 out = Path(tmp) / "c" / name
-                proc = run("crop_figure.py", self.PDF, "--page", "8",
+                proc = run("crop_figure.py", self.PDF, "--page", "2",
                            "--bbox", "50,60,400,200", "--out", str(out))
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 self.assertGreater(out.stat().st_size, 0)
 
     def test_usage_errors_exit_2_without_a_traceback(self):
-        import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp) / "d"
             cases = (
-                ("--page", "8", "--bbox", "50,60,400,200",
+                ("--page", "2", "--bbox", "50,60,400,200",
                  "--out", str(folder / "a.pdf")),
                 ("--page", "99", "--list"),
-                ("--page", "8"),
+                ("--page", "2"),
             )
             for args in cases:
                 proc = run("crop_figure.py", self.PDF, *args)

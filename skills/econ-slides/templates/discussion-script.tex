@@ -1,0 +1,81 @@
+% econ-slides speaker-script starter for discussion.tex: about 1,200 words for 10
+% minutes of speech. Speak to the room, not only to the authors, and replace the
+% ready phrases by your own.
+%   python3 <skill-dir>/scripts/check_script.py discussion-script.tex \
+%       --deck discussion.tex --genre discussant --speaking-minutes MINUTES
+% (--slot-minutes TOTAL instead if the time includes questions)
+% On Overleaf, upload econ-slides-script.sty beside this file.
+\documentclass[11pt]{article}
+\usepackage{econ-slides-script}
+\newcommand{\PaperShortTitle}{[Short paper title]}
+
+% A red note for what is still open while you work: \TODO{number from the authors}.
+% None is left in the PDF you hand over; ask for the number in your message.
+\providecommand{\TODO}[1]{\textcolor{red}{TODO: #1}}
+
+\title{Discussion script\\[0.25em]\large [The paper's title]}
+\author{[Discussant]}
+\date{[Conference], [Month Year]\quad [slot] minutes}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+% 20 to 45 words. The room already knows the authors and the occasion. A one-line
+% preview of the comments fits after the summary of the paper, if you want one.
+\scriptopening{0.2 min}{%
+  Thank you for inviting me to discuss this paper. [One honest sentence that says
+  what you liked in it.]
+}
+
+\scriptframe{The paper in one slide}{1 min}{%
+  The paper asks [the question, in one plain sentence]. This is hard to answer
+  because [one reason]. The authors [what they do]. [One sentence of praise for
+  the data or the design, said here, where you describe it.] They find [main
+  result]. [The contribution, in one sentence.]
+}
+
+\scriptframe{[The question behind Comment 1]}{1.5 min}{%
+  Before my comments, a word on [the one thing Comment 1 needs]. [Explain it with one
+  example.] [Say what it leads us to expect or to ask.] \Pause\ [End on the question
+  that Comment 1 takes up.]
+  \Watch{[Where to point; pause]}
+}
+
+% A comment says what you ask, why the answer matters, what makes you ask, and what
+% the authors could do. The order may change from one comment to the next.
+\scriptframe{Comment 1: [the comment as a question]}{2 min}{%
+  My first comment asks: [the title question]. [Why the answer matters for the main
+  result.] [What makes you ask: a fact in the paper, or what you had expected and
+  why.] [Your concern, in one sentence.] Could you [suggestion]? If it shows
+  [answer], [what this adds to the paper]. If not, [what we learn].
+}
+
+\scriptframe{Comment 2: [the comment as a question]}{1.8 min}{%
+  The second comment is about [topic]: [the title question]. [Why it matters for
+  the main result.] [With an example: walk through the table one column at a time,
+  then say what is the same in both readings and what differs.] One way to check is
+  [suggestion]. If that is not possible, [a simpler version] would already help.
+}
+
+\scriptframe{Comment 3: [the comment as a question]}{1.3 min}{%
+  The third comment is about [topic]: [the title question]. [Why the answer
+  matters beyond this paper.] [What the paper can already say.] Perhaps the
+  authors could show [suggestion].
+}
+
+% 50 to 70 words. Do not read the list of comments.
+\scriptframe{Summary}{0.5 min}{%
+  In short, the paper shows [the main point]. [One specific thing it does well.]
+  [Its larger message, in one sentence.] Thank you.
+}
+
+% ---- Answers to what the authors may say. Speak to them directly. ----
+\ScriptAppendix
+\Question{We already test that in the paper.}{[Thank them, say what that test
+  shows, and what your question adds to it.]}
+\Question{[If you use an example: it is too simple.]}{[Agree that it is an
+  illustration, and give the version with the paper's own numbers.]}
+\Question{We cannot do that.}{[Offer the simpler version.]}
+
+\end{document}

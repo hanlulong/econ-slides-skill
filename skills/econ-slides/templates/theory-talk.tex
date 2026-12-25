@@ -1,234 +1,224 @@
 % econ-slides pure-theory author-talk starter, not a mandatory sequence.
-% Reorder, merge, split, or delete frame roles to match the paper's dependency
-% graph and the user's request.  In particular, keep the Roadmap and
-% application frame only when they help this audience understand the result.
-% A pure theory paper has no Data slide unless data enter the actual paper.
-% Before drafting, classify the mechanism as singular, complementary, or
-% competing.  A singular force may need one frame; a legible complementary
-% chain may share one frame; competing forces normally need parallel frames
-% with the same skeleton plus a synthesis.  Do not force any branch.
+% If the author has an earlier deck on this paper, start from that deck instead.
+% Reorder, merge, split, or delete frames to match the paper. The roadmap and
+% the application frame are optional. A pure theory talk has no Data slide.
+% Before drafting, decide whether the mechanism is one force, a chain of
+% links, or forces that compete, and shape the mechanism frame after that.
 % Compile: python3 <skill-dir>/scripts/compile_deck.py this-file.tex
+% On Overleaf, upload econ-slides-house.sty and results.tex beside this file.
 \documentclass[11pt, aspectratio=169]{beamer}
 \usepackage{econ-slides-house}
-\input{results.tex} % shared title and result phrases; keep beside deck + script
+\input{results.tex} % title and headline claims, shared with the script
 
-% COLOR LEDGER (replace with the paper's recurring objects and use the aliases
-% everywhere they return; standard/old benchmark objects stay neutral):
-%   paper's new object = cAccentB   channel A = cAccentC   channel B = cAccentD
-\colorlet{cNewObject}{cAccentB}
-\colorlet{cChannelA}{cAccentC}
-\colorlet{cChannelB}{cAccentD}
+% One color per recurring concept, for its words and its symbols. Standard
+% objects stay black.
+\colorlet{cNewObject}{cAccentCText}
+\colorlet{cChannelA}{cAccentA}
+\colorlet{cChannelB}{cAccentBText}
 
-\newcommand{\TODO}[1]{\textcolor{cAccentB}{\textbf{TODO: #1}}}
+% A red note for what is still open while you work: \TODO{number from the authors}.
+% None is left in the PDF you hand over; ask for the number in your message.
+\providecommand{\TODO}[1]{\textcolor{red}{TODO: #1}}
 
-% Keep the paper's exact title.  Do not add a results subtitle.
 \title[\PaperShortTitle]{\PaperTitle}
 \author[\AuthorShort]{\TitleAuthorBlock}
-\institute{\TitleAffiliationBlock}
+\institute[]{\TitleAffiliationBlock} % [] keeps it out of the footer of a stock theme
 \date[\VenueShort]{\VenueDate}
 
 \begin{document}
 
-% Metadata only: exact title, authors, affiliations, venue, and date.
 \begin{frame}[plain]
   \titlepage
-  % If required, uncomment this single quiet bottom line:
   % \vfill\centering\scriptsize\textit{\TitleDisclaimer}
 \end{frame}
 \addtocounter{framenumber}{-1}
 
-% ---- Opening: state the economic object and the tension that makes it hard. ----
-% A concise question belongs in the title. If it cannot be made concise, use
-% {Key question} and place \KeyQuestion in the body.
-\begin{frame}[t]{\KeyQuestion}
-  \medskip
-  \RunIn{Why this matters:}
-  \begin{itemize}\setlength{\itemsep}{0.55em}
-    \item {[The behavior, allocation, or policy margin at stake]}
-    \item {[Why the answer is not immediate]}
+% ---- Opening. A long question goes on a line of its own in the body. ----
+\begin{frame}{\KeyQuestion}
+  \textbf{[The decision, allocation or policy at stake, as one full sentence]}
+  \begin{itemize}
+    \item {[A familiar case in which the question arises]}
+    \item {[What is known about it, and the argument behind it]}
+      \graycite{[Two or three closest papers]}
   \end{itemize}
 
-  \medskip
-  \RunIn{The theoretical tension:}
-  \begin{itemize}\setlength{\itemsep}{0.55em}
-    \item {[The two economic forces that point in different directions]}
-    \item {[The equilibrium object or comparative static the paper resolves]}
+  \bigskip
+  \textbf{[What is not known, as one full sentence]}
+  \begin{itemize}
+    \item {[Why the known argument does not settle it]}
+    \item {[What an answer lets us do or say]}
   \end{itemize}
-  \medskip
-  \graycite{[Two to four verified closest antecedents, inline.]}
 \end{frame}
 
-% ---- Punchline: select the paper's actual formal payoffs. ----
-% Possible roles include theorem, tractability/reduction, mechanism,
-% representation, comparative static, welfare/policy, and application.  Keep
-% only the roles that form the paper's argument; add, delete, or reorder lines
-% rather than forcing a fixed number of contributions.
+% ---- The answer: the formal payoff in words, then what it changes. ----
 \begin{frame}{This paper}
-  \medskip
-  [One framing line: model class, central friction, and equilibrium object.]
-  \bigskip
-  \begin{itemize}\setlength{\itemsep}{1.0em}
-    \item \KeyIdea{[Primary formal payoff.]} \ResultHeadlineSlide
-      \vspace{0.14em}
-      \begin{itemize}\setlength{\itemsep}{0.38em}
-        \item {[Why this payoff changes what the audience can learn or do]}
-      \end{itemize}
-    \item \textbf{[Optional second payoff.]} \ResultSupportSlide
-      \vspace{0.14em}
-      \begin{itemize}\setlength{\itemsep}{0.38em}
-        \item {[How it advances the same argument rather than starting another]}
-      \end{itemize}
-  \end{itemize}
-  % If a condition must be disclosed before the formal result, add one quiet
-  % Scope line here.  Do not repeat it on every later frame.
+  [We study which problem, in which class of models, and what we add to it]
 
   \bigskip
-  \textbf{Implication:} \ResultImplicationSlide
-\end{frame}
-
-% ---- Optional: use only for a talk with several genuine modules. ----
-\begin{frame}{Roadmap}
   \begin{enumerate}\setlength{\itemsep}{1.1em}
-    \item Environment and economic tension
-    \item Mechanism and main proposition
-    \item Comparative static or application
+    \item \KeyIdea{\ResultHeadlineSlide}
+      \begin{itemize}
+        \item {[For which cases it holds, in words]}
+        \item {[The economic reason, in one line]}
+      \end{itemize}
+    \item \textbf{\ResultSupportSlide}
+      \begin{itemize}
+        \item {[The condition it needs, in words]}
+        \item {[What it adds: why, for whom, or what follows]}
+      \end{itemize}
   \end{enumerate}
 \end{frame}
 
-% ---- Required primitives before the first proposition; labels may change. ----
+% ---- Optional: tells listeners where to come back in. No number: the total counts what
+% is still to come. ----
+\begin{frame}[plain,noframenumbering]{Roadmap}
+  \begin{enumerate}\setlength{\itemsep}{1.1em}
+    \item Environment and mechanism
+    \item Main result
+    \item What the result changes
+  \end{enumerate}
+\end{frame}
+
+% ---- On screen early: in the first 3 minutes of 20, 7 of 45, 10 of 75.
+% Introduce a symbol only if a later slide needs it: each one must be remembered. ----
 \begin{frame}{Environment}
-  \framesubtitle{[Economic setting and equilibrium or solution concept]}
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.64em}
-    \item \RunIn{Agents:} [Decision makers and payoff-relevant state]
-    \item \RunIn{Timing and information:} [What is known before each move]
-    \item \RunIn{Choices and constraints:} [Actions, resources, and feasibility]
-    \item \RunIn{Solution:} [Equilibrium or optimization object]
-    \item \RunIn{New object:} \textcolor{cNewObject}{[The paper's new state, friction, or wedge]}
-  \end{itemize}
-
-  \bigskip
-  \KeyIdea{Key assumption:} [State it in words and explain its role.]
   \hypertarget{main:assumption}{}%
-  \PlaceNav{\hyperlink{app:assumption}{\beamergotobutton{Alternative assumption}}}
-\end{frame}
-
-% ---- Mechanism: words first; retain the equation only when it clarifies. ----
-% This active frame is the singular/default case.  For competing mechanisms,
-% duplicate its object/current-decision/equilibrium-effect/sign skeleton for
-% each force, then add one synthesis frame that resolves the net effect before
-% the proposition.  For complementary links, keep one causal sequence when it
-% remains legible.
-\begin{frame}{Mechanism}
-  \framesubtitle{[The force, or one branch of the mechanism]}
-  \medskip
-  % Replace this with one source-native condition, or omit it if words are clearer.
-  \[
-    \text{[One source-native condition that isolates the mechanism]}
-  \]
-  \begin{itemize}\setlength{\itemsep}{0.58em}
-    \item \textcolor{cChannelA}{\RunIn{Direct force:}} [How the primitive changes the private choice]
-    \item \textcolor{cChannelB}{\RunIn{Equilibrium feedback:}} [How other agents or prices respond]
-    \item \RunIn{Sign:} [Why one force dominates under the key assumption]
-  \end{itemize}
-
-  \medskip
-  \textbf{Intuition:} [Explain the result without reading the equation.]
-\end{frame}
-
-% ---- Proposition: words first; formal statement only to the needed precision. ----
-\begin{frame}{Main proposition}
-  \framesubtitle{[Result object, relevant equilibrium, and scope]}
-  \begin{ResultBox}[Main proposition]
-    \textbf{In words.} \ResultHeadlineSlide
-
-    \smallskip
-    \textbf{Conditions.} [Only the assumptions that change the result's scope.]
-
-    \smallskip
-    {\small [Optional concise formal statement; define new notation here.]}
-  \end{ResultBox}
-  \hypertarget{main:proof}{}%
-  \TakeawayWithNav{\textbf{Intuition:} [The economic reason the proposition is true.]}
-  \PlaceNav{\hyperlink{app:proof}{\beamergotobutton{Proof logic}}}
-\end{frame}
-
-% ---- Optional: choose the paper's decisive implication, not a generic filler. ----
-\begin{frame}{Economic interpretation}
-  \framesubtitle{[Comparative static, welfare result, or application]}
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.75em}
-    \item \RunIn{Comparative static:} \ResultSupportSlide
-    \item \RunIn{Economic meaning:} [Who changes which choice, and why]
-    \item \RunIn{Application:} [What the result changes in the relevant setting]
-  \end{itemize}
-
-  % Add one short Boundary line only when it changes the interpretation and
-  % has not already been established on the proposition frame.
-  \hypertarget{main:extension}{}%
-  \PlaceNav{\hyperlink{app:extension}{\beamergotobutton{Extension}}}
-\end{frame}
-
-% ---- Conclusion: a compressed landing with no navigation. ----
-\begin{frame}{Conclusion}
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.95em}
-    \item \KeyIdea{[Answer the Key question in one sentence.]}
-    \item \textbf{Mechanism:} [The economic force that delivers the result.]
-    % Add one short Scope item only when omitting it invites overreading.
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \RunIn{Agents:} [Who decides, and what they care about]
+    \item \RunIn{Timing and information:} [Who knows what before each move]
+    \item \RunIn{Choices:} [What they choose, subject to what]
+    \item \RunIn{Equilibrium:} [The solution concept, in words]
   \end{itemize}
 
   \bigskip
-  \textbf{Implication:} \ResultImplicationSlide
-  % Deliberately no appendix links on the final slide.
+  \textcolor{cNewObject}{\textbf{New here:}} [What this paper adds or relaxes, in words]
+  \PlaceNav{\hyperlink{app:assumption}{\beamergotobutton{Other assumptions}}}
+\end{frame}
+
+% ---- A case the room can compute, before anything general. Take it from the
+% paper, or ask the author to confirm it. The numbers must add up. ----
+\begin{frame}{[A small example]}
+  \framesubtitle{[What is held fixed, and the one thing that changes]}
+  \centering
+  \renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{12pt}
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+      & [Case 1] & [Case 2] & [Choice] \\
+    \midrule
+    {[The known case]} & [0] & [0] & [0] \\
+    \textcolor{cNewObject}{[The case of this paper]} & [0] & [0] & [0] \\
+    \bottomrule
+  \end{tabular}
+
+  \bigskip
+  \begin{itemize}
+    \item {[Whose decision changes, and in which direction]}
+    \item {[What the room can see here before any algebra]}
+  \end{itemize}
+\end{frame}
+
+% ---- The one condition that carries the idea: a first-order condition, an
+% incentive constraint, an inequality, or a comparative static. Show only the
+% terms that decide the result and name each by what it does; the full expression
+% goes to a backup, because the room follows one line of algebra, not a page.
+% With two opposing terms, give each its sign: \underbrace{...}_{\text{...}\,>\,0}. ----
+\begin{frame}{[What the mechanism does: who changes what, and when]}
+  \framesubtitle{[Which condition this is, for whom it holds, and what is left out]}
+  \[
+    \textcolor{cChannelA}{\underbrace{\text{[term]}}_{\text{[what it does]}}}
+    \;\ge\;
+    \textcolor{cChannelB}{\underbrace{\text{[term]}}_{\text{[what it does]}}}
+  \]
+
+  \medskip
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \textcolor{cChannelA}{\textbf{[First term]}} {[who changes what, and why]}
+    \item \textcolor{cChannelB}{\textbf{[Second term]}} {[who changes what, and why]}
+  \end{itemize}
+
+  \bigskip
+  $\Rightarrow$ [What follows, and under which condition]
+\end{frame}
+
+% ---- Call it a proposition only if it is stated and proved in the paper;
+% otherwise the box title is "Informal result" or "Conjecture". In a room of
+% theorists, bring the step with the idea from the proof backup to a slide after
+% this one, or to the board. ----
+\begin{frame}{[The proposition in words, as the title]}
+  \hypertarget{main:proof}{}%
+  \begin{ResultBox}[Proposition 1]
+    Suppose [only the assumptions that limit the result]. Then
+    \[
+      \text{[the statement, with every symbol already introduced]}
+    \]
+  \end{ResultBox}
+
+  \medskip
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item {[Why it is true, without reading the formula]}
+    \item {[What it says in a case the room knows]}
+  \end{itemize}
+  \PlaceNav{\hyperlink{app:proof}{\beamergotobutton{Proof}}}
+\end{frame}
+
+% ---- Optional: the paper's most important use of the result. ----
+\begin{frame}{[What the result changes in an application]}
+  \textbf{[The setting, with one familiar example]}
+  \begin{itemize}
+    \item {[What one would do or predict without the result]}
+    \item {[What one does or predicts with it]}
+  \end{itemize}
+
+  \bigskip
+  \textbf{[Where the result matters most, as one full sentence]}
+  \begin{itemize}
+    \item {[A case in which it changes much]}
+    \item {[A case in which it changes little]}
+  \end{itemize}
+\end{frame}
+
+% ---- Not a copy of "This paper": the claims under the same names, without the reasons
+% that stood below them, then what follows for people who have now seen the argument. It
+% stays on screen during the questions, so it brings nothing that needs a proof. ----
+\begin{frame}{Conclusion}
+  \begin{enumerate}\setlength{\itemsep}{1.1em}
+    \item \KeyIdea{\ResultHeadlineSlide}
+    \item \textbf{\ResultSupportSlide}
+  \end{enumerate}
+
+  \bigskip
+  % Write this line first: what do the findings change?
+  $\Rightarrow$ \ResultImplicationSlide
 \end{frame}
 
 % ================= Appendix =================
+% One backup per likely question, in the order of the main slides. Each has
+% one Back button to the slide that raises the question.
 \AppendixStart
 
-% Navigation is paired one-to-one below: each main origin has one matching
-% backup and that backup returns to the same origin.  A genuinely shared backup
-% needs explicit labeled return choices or separate copies, never one generic
-% Back target for several origins.
-
-\begin{frame}{Proof logic}
-  \hypertarget{app:proof}{}%
-  \medskip
-  \begin{enumerate}\setlength{\itemsep}{0.7em}
-    \item {[Characterize the relevant best response or value function.]}
-    \item {[Show how the equilibrium feedback changes the key margin.]}
-    \item {[Apply the key condition to sign the result.]}
-  \end{enumerate}
-
-  \bigskip
-  \textbf{What does the work:} [Name the step that contains the economic idea.]
-  \BackButton{main:proof}
-\end{frame}
-
-\begin{frame}{Alternative assumption}
+\begin{frame}{Other assumptions}
   \hypertarget{app:assumption}{}%
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.68em}
-    \item \RunIn{Baseline:} [The maintained assumption and its role]
-    \item \RunIn{Alternative:} [A weaker or different assumption]
-    \item \RunIn{What survives:} [The result that remains unchanged]
-    \item \RunIn{What changes:} [The comparative static or scope that moves]
-  \end{itemize}
+  \centering
+  \begin{tabular}{@{}p{0.30\textwidth}p{0.30\textwidth}p{0.30\textwidth}@{}}
+    \toprule
+    If instead & What survives & What changes \\
+    \midrule
+    {[Weaker assumption]} & {[Part of the result]} & {[Sign, size or scope]} \\[0.7em]
+    {[Other timing]}      & {[Part of the result]} & {[Sign, size or scope]} \\[0.7em]
+    {[An extension]}      & {[Part of the result]} & {[Sign, size or scope]} \\
+    \bottomrule
+  \end{tabular}
   \BackButton{main:assumption}
 \end{frame}
 
-\begin{frame}{Extension or benchmark}
-  \hypertarget{app:extension}{}%
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.72em}
-    \item \RunIn{Extension:} [New agent, state, friction, or policy instrument]
-    \item \RunIn{Benchmark:} [The closest special case or existing result]
-    \item \RunIn{New implication:} [What changes economically and why]
-  \end{itemize}
-
-  \bigskip
-  \textbf{Reading:} [State whether the mechanism is preserved or overturned.]
-  \BackButton{main:extension}
+\begin{frame}{Idea of the proof}
+  \hypertarget{app:proof}{}%
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item {[What you solve for or bound]}
+    \item {[Where the key assumption is used]}
+    \item \textbf{[The step with the economic idea]}
+  \end{enumerate}
+  \BackButton{main:proof}
 \end{frame}
 
 \end{document}

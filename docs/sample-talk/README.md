@@ -1,70 +1,55 @@
 # Sample talk
 
-A complete 30-minute author presentation:
+A complete author talk for a 30-minute conference session, made with this skill:
 
-- [`conference-30min.pdf`](conference-30min.pdf) and its [LaTeX source](conference-30min.tex)
-- [`script.pdf`](script.pdf) and its synchronized [rehearsal-script source](script.tex)
-- the shared [result and metadata macros](results.tex)
-- the [claim, emphasis, and asset plan](structure-plan.md) written before drafting
+- the deck: [`conference-30min.pdf`](conference-30min.pdf), [source](conference-30min.tex)
+- the speaker script: [`script.pdf`](script.pdf), [source](script.tex)
+- [`results.tex`](results.tex): title, headline claims and numbers, shared by both
+- [`structure-plan.md`](structure-plan.md): decisions, claims with their sources, slides
+- [`handover.md`](handover.md): the note to the authors, with the problems found in
+  their paper
 
-The main deck has eleven content frames and ten backup frames. Eight backups are
-linked from the main deck; the robustness and policy backups remain available
-while browsing the appendix. It uses one
-column throughout, native slide tables and equations, and three tight crops of
-the manuscript's own figures. No demonstration figure was generated or
-redrawn.
+The deck has ten numbered slides, a roadmap and five backups. The three figures are
+the paper's, with the axis text set again in the slide font; the tables are cut to the
+numbers the talk uses.
 
-## Provenance and stance
+The script has 2,871 prepared words, about 21.3 minutes at 135 words a minute, pauses
+included. That is a little under the 22.5 to 24 minutes that the skill plans for such a
+session; questions fill the rest.
 
-The only substantive input was the fictional demonstration manuscript
-*Broadband Expansion and Small-Firm Productivity*, published as the sample for
+## The paper is fictional
+
+The input was the demonstration paper *Broadband Expansion and Small-Firm Productivity*
+from
 [econ-paper-review-skill](https://github.com/hanlulong/econ-paper-review-skill/tree/main/docs/sample-review).
-Its country, program, authors, and data are fictional, and the manuscript
-contains deliberate inconsistencies.
-
-The three figure crops in `figures-slides/` and the paper metadata and
-source-traced results in `results.tex` derive from that manuscript, which
-econ-paper-review-skill distributes under the
+Its country, program, authors and data are invented, and it contains errors on purpose.
+The figures and the numbers come from that paper, which is distributed under the
 [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0);
-both repositories have the same author.
+both repositories have the same author. The works in "Related literature" are real.
 
-This is still an **author talk**, not a disguised referee report. The positive
-result appears on `This paper` and is supported by the cohort comparisons and
-the heterogeneity evidence.
+## What to look at
 
-The rollout is staggered, so the main evidence is the paper's cohort-by-cohort
-comparison (Figure 3): each 2011–2015 cohort against municipalities connected
-at least three years later. Those are clean-control comparisons if the event
-window ends before the controls connect; the paper does not state the window,
-and the slide says so. The pooled two-way coefficient (0.034 log points,
-Table 2) sits, by eye, at the low end of those comparisons and below every post-arrival event-study
-coefficient, the pattern a pooled estimate shows when effects grow over time
-(Goodman-Bacon 2021). It is reported as a summary and kept in backup, not
-headlined; the plan's ledger marks it `conflicted (estimator)`. A short `Roadmap` follows the introduction, and a
-dedicated `Data` slide defines the sample, outcome, exposure, and
-communication-intensity measure before the design. The visible pretrend sets
-the interpretation once, beside the event-study evidence that reveals it. It
-is not repeated on the punchline or conclusion, so those frames retain the
-author-talk hierarchy. The concise conclusion has no navigation links and ends
-on the economic implication. Secondary source conflicts are documented in the
-plan and linked appendix rather than promoted into equal-weight contributions.
+- **Slides 2 and 10** use the same macros for the claims, so the two slides cannot drift
+  apart. Slide 10 leaves out the numbers and adds one line on what the findings change.
+- **Slide 6** is the main result: each group of places against places connected at least
+  three years later. The usual single regression is a backup, because with staggered
+  timing it also uses connected places as controls (Goodman-Bacon 2021). The slide says
+  nothing about the intervals in the figure, because the paper does not state their
+  level; `handover.md` asks the authors for it.
+- **Slide 7** shows that productivity was rising before broadband arrived. The title says
+  so, once, and the talk does not call the estimates causal.
+- **Slide 9** is a table cut to three estimates with their standard errors, and one line
+  that says what they mean for two typical firms.
+- **The script** follows one invented firm with ten people from the question to the last
+  sentence. Gray passages can be skipped when time is short.
 
-Every displayed magnitude is traced in `results.tex` or a nearby source
-comment. Where prose and tables disagree, the deck uses the exact table cell,
-states the conflict in backup, and avoids causal or fiscal language the source
-cannot support.
+## Build it
 
-## Verification
+From this folder:
 
-- Deck: 23 physical PDF pages; 11 numbered main frames; checker score **100**;
-  no blockers and no overfull boxes. Its one whitespace prompt is reviewed and
-  intentional on the concise conclusion.
-- Script: 9 letter-size pages; 3,123 prepared words; 9 selected Q&A blocks;
-  synchronized title order, no checker findings or warnings, and no overfull
-  boxes.
-- Visual QA: every deck page, every script page, and all three source crops
-  were inspected at rendered size.
-
-The prepared script is about 23.1 minutes at the 135-word-per-minute audit
-pace, leaving about 7 minutes for questions. A slower rehearsal should lead
-to trimming—not borrowing from the question period.
+```bash
+python3 ../../skills/econ-slides/scripts/compile_deck.py conference-30min.tex
+python3 ../../skills/econ-slides/scripts/compile_deck.py script.tex
+python3 ../../skills/econ-slides/scripts/check_script.py script.tex \
+    --deck conference-30min.tex --slot-minutes 30
+```

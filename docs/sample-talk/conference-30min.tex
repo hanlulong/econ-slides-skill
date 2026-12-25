@@ -1,23 +1,44 @@
-% Broadband Expansion and Small-Firm Productivity — 30-minute author talk.
-% Source: the fictional demonstration manuscript linked from README.md.
-\documentclass[11pt,aspectratio=169]{beamer}
+% Broadband Expansion and Small-Firm Productivity: author talk, 30-minute session.
+% Source: the fictional demonstration paper linked from README.md.
+% Compile: python3 ../../skills/econ-slides/scripts/compile_deck.py conference-30min.tex
+% On Overleaf, upload econ-slides-house.sty, results.tex and figures-slides/ too.
+\documentclass[11pt, aspectratio=169]{beamer}
 \usepackage{econ-slides-house}
-\input{results.tex}
+\input{results.tex} % title, headline claims and numbers, shared with the script
 
-% COLOR MAP (held throughout):
-%   broadband availability = teal, matching the source rollout figure
-%   communication intensity = blue
-\colorlet{cBroadband}{cAccentC}
+% broadband = teal, as in the paper's figures; communication intensity = blue
+\colorlet{cBroadband}{cAccentCText}
 \colorlet{cTasks}{cAccentA}
+
+% A term of an equation with its meaning below it; the label takes no width.
+\newcommand{\Named}[2]{\underbrace{\vphantom{B_{m(i)t}}#1}_{\hbox to 0pt{\hss\footnotesize\strut #2\hss}}}
+
+% A figure of the paper. The image holds the plot, its axes and tick marks; the
+% axis text is set here again, in the slide font. A tick is position/text, where
+% the position is the share of the image's width or height at the tick mark.
+% #1 file, #2 vertical axis, #3 its ticks, #4 horizontal axis, #5 its ticks
+\newcommand{\PaperPlot}[5]{%
+  \begin{tikzpicture}[inner sep=0pt,font=\small]
+    \node[anchor=south west] (plot) at (0,0) {\includegraphics[height=0.53\textheight]{#1}};
+    \path (0,0) -- ([yshift=6pt]plot.north); % room under the subtitle
+    \begin{scope}[x={(plot.south east)},y={(plot.north west)}]
+      \foreach \at/\tick in {#3} \node[anchor=east,xshift=-3pt] at (0,\at) {\tick};
+      \foreach \at/\tick in {#5} \node[anchor=north,yshift=-3pt] at (\at,0) {\strut\tick};
+      \node[rotate=90,anchor=south] at ([xshift=-30pt]0,0.5) {#2};
+      \node[anchor=north,yshift=-17pt] at (0.5,0) {\strut#4};
+    \end{scope}
+  \end{tikzpicture}}
+
+% A table column of text, ragged right.
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 
 \title[\PaperShortTitle]{\PaperTitle:\texorpdfstring{\\[0.25em]}{ }\PaperSubtitle}
 \author[\AuthorShort]{\PaperAuthors}
-\institute{}
+\institute[]{}
 \date{\VenueDate}
 
 \begin{document}
 
-% Exact paper title/subtitle and metadata only, plus the source's disclaimer.
 \begin{frame}[plain]
   \titlepage
   \vfill
@@ -25,435 +46,291 @@
 \end{frame}
 \addtocounter{framenumber}{-1}
 
-% ---- 1. Key question ----
-\begin{frame}{Key question}
+% ---- 1. Key question. Facts: paper p. 1; rollout rule: p. 4. ----
+\begin{frame}{\KeyQuestion}
   \hypertarget{main:question}{}%
-  \medskip
-  \KeyIdea{Can \textcolor{cBroadband}{municipal broadband availability} raise small-firm productivity?}
-
-  \bigskip
-  \RunIn{Why this matters:}
-  \begin{itemize}\setlength{\itemsep}{0.56em}
-    \item Small firms adopt new technologies later and less completely
-    \item Distance can limit access to specialized providers and inputs
+  \textbf{Small firms hold most jobs, and they lag behind in technology}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item They adopt it later and less completely than large firms
+      \graycite{Syverson 2011; Bloom et al.\ 2012}
+    \item Broadband could change how they work: a distant specialist is suddenly close
   \end{itemize}
 
-  \bigskip
-  \RunIn{Empirical test:}
-  \begin{itemize}\setlength{\itemsep}{0.56em}
-    \item Is labor productivity higher after \textcolor{cBroadband}{municipal service} arrives?
-    \item Is the difference larger for \textcolor{cTasks}{communication-intensive firms}?
+  \bigskip\bigskip
+  \textbf{What they gain is hard to measure, because places are not connected at random}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item The places that come first may be growing faster anyway
+    \item Earlier work looks at national growth, at skills and at jobs, not at small firms \\[0.15em]
+      \graycite{Czernich et al.\ 2011; Akerman et al.\ 2015; Hjort and Poulsen 2019}
   \end{itemize}
-
-  \bigskip
-  \textbf{Policy relevance:} whether universal infrastructure changes small-firm production.
+  \PlaceNav{\hyperlink{app:literature}{\beamergotobutton{Literature}}}
 \end{frame}
 
-% ---- 2. Punchline ----
+% ---- 2. The answer ----
 \begin{frame}{This paper}
-  \hypertarget{main:punchline}{}%
-  \medskip
-  We link \ResFirms\ firms in \ResYears\ to broadband rollout across
-  \ResMunicipalities\ municipalities.
-  \bigskip
-  \begin{enumerate}\setlength{\itemsep}{1.0em}
+  We follow \ResFirms\ small firms in 2008--2019 as broadband reaches
+  \ResMunicipalities\ municipalities
+
+  \bigskip\medskip
+  \begin{enumerate}\setlength{\itemsep}{1.4em}
     \item \KeyIdea{\ResultHeadlineSlide}
-      \vspace{0.16em}
-      \begin{itemize}\setlength{\itemsep}{0.42em}
-        \item Pooled two-way estimate: \ResBaseline\ log points, a weighted summary (backup)
+      \begin{itemize}
+        \item \ResultHeadlineNumber
+        \item The largest step comes in the year of arrival
       \end{itemize}
-    \item \textbf{\textcolor{cTasks}{Communication-intensive firms} show a larger difference.}
-      \vspace{0.16em}
-      \begin{itemize}\setlength{\itemsep}{0.42em}
-        \item One SD adds \ResCommSDGap\ log points, about one-fifth of the pooled difference
-        \item The model links this pattern to the value of remote coordination
+    \item \textbf{\ResultSupportSlide}
+      \begin{itemize}
+        \item \ResultSupportNumber
+        \item As in our model, where broadband lets firms hand these tasks to specialists
       \end{itemize}
-  \end{enumerate}
-
-  \bigskip
-  \textbf{Implication:} \ResultImplicationSlide
-\end{frame}
-
-% ---- 3. Quick roadmap ----
-\begin{frame}{Roadmap}
-  \begin{enumerate}\setlength{\itemsep}{1.1em}
-    \item Setting and data
-    \item Design and main evidence
-    \item Model and interpretation
   \end{enumerate}
 \end{frame}
 
-% ---- 4. Program setting ----
-\begin{frame}{Broadband reached every municipality in eight waves}
+% ---- Roadmap: ten seconds, not counted ----
+\begin{frame}[plain,noframenumbering]{Roadmap}
+  \begin{enumerate}\setlength{\itemsep}{1.4em}
+    \item The rollout and the firm data
+    \item Productivity before and after broadband arrives
+    \item For which firms the difference is larger, in the model and in the data
+  \end{enumerate}
+\end{frame}
+
+% ---- 3. Setting ----
+\begin{frame}{Broadband reached all \ResMunicipalities\ municipalities between 2011 and 2018}
   \hypertarget{main:rollout}{}%
-  \framesubtitle{All \ResMunicipalities\ municipalities connected between \ResRolloutYears}
+  \framesubtitle{Share of municipalities connected}
   \centering
-  % Exact crop of paper Figure 1, p. 5; reused without redrawing.
-  \includegraphics[height=0.62\textheight,keepaspectratio]{figures-slides/fig1_rollout.png}
-  \Takeaway{\textbf{Measurement:} exposure begins with municipal service; firm adoption is unobserved.}
+  % Paper Figure 1, p. 5.
+  \PaperPlot{figures-slides/fig1_rollout.png}
+    {}{0.063/0.0, 0.239/0.2, 0.415/0.4, 0.592/0.6, 0.768/0.8, 0.944/1.0}
+    {Year}{0.055/2008, 0.217/2010, 0.380/2012, 0.542/2014, 0.705/2016, 0.867/2018}
+  \Takeaway{Each year adds a cohort: by 2014, half had broadband and half were waiting}
+  \PlaceNav{\hyperlink{app:assignment}{\beamergotobutton{Rollout order}}}
 \end{frame}
 
-% ---- 5. Data ----
+% ---- 4. Data ----
 \begin{frame}{Data}
   \hypertarget{main:data}{}%
-  \framesubtitle{Business Register, audited accounts, and employer--employee records, \ResYears}
-  \begin{itemize}\setlength{\itemsep}{0.78em}
-    \item \RunIn{Sample:} \ResFirms\ firms and \ResFirmYears\ firm-years, \ResYears
-      \begin{itemize}
-        \item 3--49 employees in 2008, positive sales, balanced survivor panel
-      \end{itemize}
-    \item \RunIn{Outcome:} real value added per worker
-      \begin{itemize}
-        \item audited accounts deflated by industry prices, divided by FTE employment
-      \end{itemize}
-    \item \textcolor{cBroadband}{\RunIn{Broadband:}} first commercial-service year in the headquarters municipality
-    \item \textcolor{cTasks}{\RunIn{Communication intensity:}} 2008 wage-bill share in communication-intensive jobs
+  \framesubtitle{Business register, audited accounts and employer--employee records, 2008--2019}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \RunIn{Sample:} \ResFirms\ firms with 3--49 employees in 2008, observed in every year
+    \item \RunIn{Outcome:} real value added per full-time worker, in logs
+    \item \textcolor{cBroadband}{\RunIn{Broadband:}} first year of commercial service in the firm's municipality
+    \item \textcolor{cTasks}{\RunIn{Communication intensity:}} share of the 2008 wage bill in jobs heavy in
+      client contact, supplier coordination or remote support \\[0.25em]
+      {\small Average \ResCommMean, standard deviation \ResCommSD}
   \end{itemize}
-  \PlaceNav{\hyperlink{app:sample}{\beamergotobutton{Sample details}}}
+  \PlaceNav{\hyperlink{app:sample}{\beamergotobutton{Sample}}}
 \end{frame}
 
-% ---- 6. Design ----
-\begin{frame}{The design follows firms as local backbone service arrives}
+% ---- 5. Design. Paper equation (6), p. 6, without controls, as in Table 2, col. (1). ----
+\begin{frame}{We compare connected firms with firms that are still waiting}
   \hypertarget{main:design}{}%
-  \framesubtitle{Within-firm comparison across different municipal arrival dates}
-  \medskip
-  % Baseline specification: paper equation (6), p. 6.
   \[
-    y_{it}=\alpha_i+\lambda_t
-      +\textcolor{cBroadband}{\beta B_{m(i)t}}
-      +X_{it}'\delta+\varepsilon_{it}
+    \Named{y_{it}}{log productivity}
+      \quad=\quad\Named{\alpha_i}{firm}\;+\;\Named{\lambda_t}{year}
+      \;+\;\textcolor{cBroadband}{\beta}\quad
+        \Named{\textcolor{cBroadband}{B_{m(i)t}}}{1 once connected}
+      \quad+\;\varepsilon_{it}
   \]
-  \begin{itemize}\setlength{\itemsep}{0.68em}
-    \item \RunIn{Equation:} pools all timing comparisons, including already-connected controls
-    \item \RunIn{Main evidence:} each \ResCohortYears\ wave versus places connected 3+ years later
-    \item \RunIn{Counterfactual:} municipalities served at different dates would follow similar paths
-    \item \RunIn{Diagnostic:} pre-arrival coefficients check for diverging trends before arrival
+
+  \bigskip
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \textcolor{cBroadband}{$\beta$} is the difference that opens when a firm's municipality is connected
+    \item \RunIn{By cohort:} each one against places connected at least three years later
+    \item \RunIn{By year:} from four years before arrival to five years after
   \end{itemize}
 \end{frame}
 
-% ---- 7. Main evidence: cohort comparisons with later-connected controls ----
-\begin{frame}{Each \ResCohortYears\ cohort is more productive after arrival}
-  \hypertarget{main:estimates}{}%
-  \framesubtitle{Paper Figure 3; versus places connected 3+ years later (event window not stated)}
+% ---- 6. Main result ----
+\begin{frame}{Productivity is higher in every cohort we can compare}
+  \hypertarget{main:cohorts}{}%
+  \framesubtitle{Difference in log labor productivity, against places connected at least three years later}
   \centering
-  % Exact crop of paper Figure 3, p. 8; reused without redrawing. Signs only;
-  % no bar value is read from pixels.
-  \includegraphics[height=0.58\textheight,keepaspectratio]{figures-slides/fig3_cohorts.png}
-  \TakeawayWithNav{\textbf{Reading:} every wave shown is higher after arrival; no single wave drives the sign.}
-  \PlaceNav{\hyperlink{app:pooled}{\beamergotobutton{Pooled estimate}}\;\hyperlink{app:sourceconflicts}{\beamergotobutton{Source notes}}\;\hyperlink{app:inference}{\beamergotobutton{Inference}}}
+  % Paper Figure 3, p. 8.
+  \PaperPlot{figures-slides/fig3_cohorts.png}
+    {Log points}{0.017/0.00, 0.214/0.02, 0.411/0.04, 0.608/0.06, 0.805/0.08}
+    {Year in which the cohort was connected}
+    {0.129/2011, 0.315/2012, 0.501/2013, 0.688/2014, 0.874/2015}
+  \Takeaway{3 to 7 percent more value added per worker, in all five cohorts}
+  \PlaceNav{\hyperlink{app:pooled}{\beamergotobutton{One regression}}}
 \end{frame}
 
-% ---- 8. Dynamic evidence and the one main caveat ----
-\begin{frame}{Productivity rises before and after broadband arrives}
+% ---- 7. Timing ----
+\begin{frame}{Productivity rises before broadband arrives, and jumps when it does}
   \hypertarget{main:eventstudy}{}%
-  \framesubtitle{Paper Figure 2; two-way event study; $t=-1$ omitted; firm-clustered 95\% intervals}
+  \framesubtitle{Difference in log labor productivity from the year before arrival; 95\% intervals}
   \centering
-  % Exact crop of paper Figure 2, p. 7; no coefficient is read from pixels.
-  \includegraphics[height=0.60\textheight,keepaspectratio]{figures-slides/fig2_event_study.png}
-  \TakeawayWithNav{\textbf{Limitation:} The visible pretrend limits the estimates to a descriptive reading.}
-  \PlaceNav{\hyperlink{app:assignment}{\beamergotobutton{Assignment}}\;\hyperlink{app:placebo}{\beamergotobutton{Placebo}}}
+  % Paper Figure 2, p. 7; projected growth: p. 4.
+  \PaperPlot{figures-slides/fig2_event_study.png}
+    {Log points}{0.226/0.00, 0.471/0.05, 0.715/0.10, 0.960/0.15}
+    {Years since broadband arrived}
+    {0.055/$-$4, 0.253/$-$2, 0.452/0, 0.651/2, 0.849/4}
+  \Takeaway{Places with strong projected growth came first, which fits the early rise}
+  \PlaceNav{\hyperlink{app:assignment}{\beamergotobutton{Rollout order}}}
 \end{frame}
 
-% ---- 9. Model prediction ----
-\begin{frame}[t]{The model predicts larger gains for communication-intensive firms}
+% ---- 8. Model. Paper eq. (2) and Proposition 1, pp. 2-3, for firms that switch. ----
+\begin{frame}{In the model, firms with more communication tasks gain more}
   \hypertarget{main:model}{}%
-  \framesubtitle{Broadband can make specialized remote providers worthwhile}
-  \medskip
-  \RunIn{Switching case:}
+  \framesubtitle{Each task goes to the cheaper provider: in-house at wage $w$, or a remote specialist at price $p$}
   \[
-    \kappa_1 p\leq \phi w<\kappa_0 p,
-    \qquad
-    G(\theta_i)=\eta\ln\!\left[1+(\phi-1)\theta_i\right]
+    \begin{array}{@{}l@{\qquad}c@{\quad}c@{\quad}c@{\quad}l@{}}
+      & \text{\footnotesize specialist} & & \text{\footnotesize in-house, same quality} & \\[0.35em]
+      \text{Before broadband} & \kappa_0\,p & > & \phi\,w & \text{the firm does the task itself} \\[0.6em]
+      \text{With \textcolor{cBroadband}{broadband}} & \textcolor{cBroadband}{\kappa_1}\,p & \leq & \phi\,w
+        & \text{a specialist does it}
+    \end{array}
   \]
-  \[
-    \textcolor{cTasks}{G'(\theta_i)}
-      =\frac{\eta(\phi-1)}{1+(\phi-1)\theta_i}>0
-  \]
-  \begin{itemize}\setlength{\itemsep}{0.52em}
-    \item \textcolor{cTasks}{$\theta_i$} is firm $i$'s pre-program communication intensity
-    \item $\kappa$ is the cost of coordinating with remote providers
-    \item $\phi>1$ is the quality advantage of specialized remote providers
+
+  \bigskip
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item Broadband lowers the cost $\kappa$ of working at a distance, so tasks move
+    \item Specialists do them better ($\phi>1$): this is the productivity gain
+    \item The gain rises with \textcolor{cTasks}{$\theta_i$, the firm's share of communication tasks}
   \end{itemize}
-  \smallskip
-  \RunIn{Prediction:} communication-intensive firms can shift more tasks to remote providers.
-  \PlaceNav{\hyperlink{app:modelderivation}{\beamergotobutton{Derivation}}}
+  \PlaceNav{\hyperlink{app:derivation}{\beamergotobutton{Derivation}}}
 \end{frame}
 
-% ---- 10. Heterogeneity ----
-\begin{frame}{The broadband association is larger for communication-intensive firms}
+% ---- 9. By communication intensity. Paper Table 4, p. 9; predictions: results.tex. ----
+\begin{frame}{In the data, communication-intensive firms show a larger difference}
   \hypertarget{main:heterogeneity}{}%
-  \framesubtitle{Communication intensity is fixed at its 2008 value}
+  \framesubtitle{Log labor productivity; firm and year effects; standard errors clustered by firm}
   \centering
-  % Exact cells from Table 4, p. 9; SD from Table 1, p. 5.
-  {\small
-  \begin{tabular}{lcc}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}l@{\hspace{2.2em}}c@{\hspace{2.2em}}c@{}}
     \toprule
-      & With interaction & Average only \\
+      & All firms & By communication intensity \\
     \midrule
-    \textcolor{cBroadband}{Broadband}
-      & \textcolor{cBroadband}{\ResInteractionIntercept***}
-      & \textcolor{cBroadband}{\ResBaseline***} \\
-      & \textcolor{cBroadband}{(\ResInteractionInterceptSE)}
-      & \textcolor{cBroadband}{(\ResBaselineSE)} \\
-    \textcolor{cTasks}{Broadband $\times$ communication intensity}
-      & \textcolor{cTasks}{\textbf{\ResInteraction***}}
-      & \\
-      & \textcolor{cTasks}{(\ResInteractionSE)}
-      & \\
-    Firm and year effects & Yes & Yes \\
-    Observations & \ResFirmYears & \ResFirmYears \\
-    \midrule
-    \multicolumn{3}{c}{\textcolor{cTasks}{One SD: $\ResInteraction\times\ResCommSD=\mathbf{\ResCommSDGap}$ log points}} \\
+    \textcolor{cBroadband}{Broadband} & \ResPooled & \ResLevel \\
+      & (\ResPooledSE) & (\ResLevelSE) \\[0.4em]
+    \textcolor{cBroadband}{Broadband} $\times$ \textcolor{cTasks}{communication intensity $\theta_i$}
+      & & \textbf{\ResInteraction} \\
+      & & (\ResInteractionSE) \\
     \bottomrule
-  \end{tabular}}
-  \smallskip
+  \end{tabular}
 
-  {\footnotesize Firm-clustered SEs; *** $p<0.01$ as in the source; communication-intensity SD = \ResCommSD\ (Table 1).\par}
-  \TakeawayWithNav[\ExhibitReadingGapRoomy]{The larger gap for communication-intensive firms matches the model.}
-  \PlaceNav{\hyperlink{app:mechanism}{\beamergotobutton{Interpretation}}}
+  \bigskip
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Predicted: \textbf{\PredLow\ percent} at low communication intensity,
+      \textbf{\PredHigh\ percent} at high
+    \item Low and high: one standard deviation below and above the average firm
+  \end{itemize}
 \end{frame}
 
-% ---- 11. Conclusion ----
+% ---- 10. Conclusion ----
 \begin{frame}{Conclusion}
-  \hypertarget{main:conclusion}{}%
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{1.45em}
-    \item \KeyIdea{Each \ResCohortYears\ cohort is more productive after \textcolor{cBroadband}{broadband} arrives.}
-    \item The difference is larger for \textcolor{cTasks}{communication-intensive firms}.
-  \end{itemize}
+  \begin{enumerate}\setlength{\itemsep}{1.3em}
+    \item \KeyIdea{\ResultHeadlineSlide}
+    \item \textbf{\ResultSupportSlide}
+  \end{enumerate}
 
-  \vspace{1.65em}
-  \textbf{Implication:} \ResultImplicationSlide
+  \bigskip\bigskip
+  $\Rightarrow$ \ResultImplicationSlide
 \end{frame}
 
 % ================= Appendix =================
 \AppendixStart
 
-% ---- A1. Sample ----
-\begin{frame}[t]{The balanced panel describes surviving small firms}
-  \hypertarget{app:sample}{}%
-  \framesubtitle{Paper Section 4.2 and Table 1, p. 5}
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.58em}
-    \item \RunIn{Population:} registered firms linked to audited accounts and worker records
-    \item \RunIn{Initial screen:} 3--49 employees in 2008; positive sales; at least four consecutive years
-    \item \RunIn{Final restriction:} a balanced 2008--2019 panel
-    \item \RunIn{Delivered sample:} \ResFirms\ firms and \ResFirmYears\ firm-years
-    \item \RunIn{Scope:} the comparison applies to selected survivors; entry and exit are excluded
+% Paper Section 3, p. 4.
+\begin{frame}{Related literature}
+  \hypertarget{app:literature}{}%
+  \centering
+  \begin{tabular}{@{}L{0.29\textwidth}L{0.38\textwidth}L{0.24\textwidth}@{}}
+    \toprule
+    Paper & Shows & We add \\
+    \midrule
+    Czernich, Falck, Kretschmer and Woessmann 2011
+      & More broadband, faster growth in OECD countries
+      & Firms instead of countries \\ \addlinespace[0.9em]
+    Akerman, Gaarder and Mogstad 2015
+      & In Norwegian firms, broadband makes skilled workers more productive
+      & Small firms, by the kind of work they do \\ \addlinespace[0.9em]
+    Hjort and Poulsen 2019
+      & Fast internet raises employment in Africa
+      & A small advanced economy \\
+    \bottomrule
+  \end{tabular}
+  \BackButton{main:question}
+\end{frame}
+
+% Paper Section 4.1, p. 4.
+\begin{frame}{Rollout order}
+  \hypertarget{app:assignment}{}%
+  \framesubtitle{A 2010 law promised a connection to every municipality by 2018}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item A published score decided who came first
+    \item High priority: productivity below the median, but projected growth above it
+    \item Distance to the existing network and terrain also shaped construction
+    \item Among firms with more than five employees, over 90 percent sign up within two years
   \end{itemize}
+  \PlaceNav{\hyperlink{main:rollout}{\beamerreturnbutton{Back to rollout}}\;
+    \hyperlink{main:eventstudy}{\beamerreturnbutton{Back to timing}}}
+\end{frame}
+
+% Paper Section 4.2 and Table 1, pp. 4-5.
+\begin{frame}{Sample}
+  \hypertarget{app:sample}{}%
+  \centering
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}l@{\hspace{2.5em}}r@{\hspace{2.5em}}r@{}}
+    \toprule
+      & Mean & Std.\ dev. \\
+    \midrule
+    Log labor productivity & \ResProdMean & \ResProdSD \\
+    Communication intensity, 2008 & \ResCommMean & \ResCommSD \\
+    Firm age, years & \ResAgeMean & \ResAgeSD \\
+    \bottomrule
+  \end{tabular}
+
   \bigskip
-  {\small\color{gray}\textbf{Source issues:} balance rule unexplained; reported employment mean 23.4 exceeds maximum 19.}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \ResFirms\ firms in each of twelve years: \ResFirmYears\ firm-years
+    \item Only firms with positive sales throughout, so no entry and no exit
+    \item Broadband is dated by the municipality of the firm's headquarters
+  \end{itemize}
   \BackButton{main:data}
 \end{frame}
 
-% ---- A2. Assignment ----
-\begin{frame}{Projected growth helped determine rollout order}
-  \hypertarget{app:assignment}{}%
-  \framesubtitle{Published RDDF priority rule, paper Section 4.1}
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.66em}
-    \item \RunIn{Coverage commitment:} the 2010 Act promised universal connection by 2018
-    \item \RunIn{Priority rule:} earlier service for low-productivity, high-growth municipalities
-      \begin{itemize}
-        \item below-median productivity levels
-        \item above-median projected growth in internal assessments
-      \end{itemize}
-    \item \RunIn{Engineering constraints:} distance and terrain also affected construction
-    \item \RunIn{Unresolved:} the paper does not isolate this variation from the growth score
-  \end{itemize}
-  \bigskip
-  \textbf{Identification requires:} arrival timing unrelated to counterfactual productivity trends.
-  \BackButton{main:eventstudy}
-\end{frame}
-
-% ---- A3. Pooled two-way estimate ----
-\begin{frame}{The pooled two-way estimate sits at the low end}
+% Paper Table 2, p. 7, and Table 5, col. (3), p. 9.
+\begin{frame}{One regression for all cohorts gives about 3 percent}
   \hypertarget{app:pooled}{}%
-  \framesubtitle{Paper Table 2, p. 7; log labor productivity, firm and year fixed effects}
+  \framesubtitle{Log labor productivity; firm and year effects; \ResFirmYears\ firm-years}
   \centering
-  % Exact cells from paper Table 2, p. 7. No paper-table paste.
-  {\small\renewcommand{\arraystretch}{1.10}
-  \begin{tabular}{lcccc}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}l@{\hspace{2.5em}}c@{\hspace{2em}}c@{}}
     \toprule
-      & Baseline & Firm controls & Region trends & Municipal SEs \\
+      & \textcolor{cBroadband}{Broadband} & Std.\ error \\
     \midrule
-    \textcolor{cBroadband}{Broadband}
-      & \textcolor{cBroadband}{\textbf{\ResBaseline***}}
-      & \ResControls***
-      & \ResTrends***
-      & \ResMunicipalCluster*** \\
-      & \textcolor{cBroadband}{(\ResBaselineSE)}
-      & (\ResControlsSE)
-      & (\ResTrendsSE)
-      & (\ResMunicipalClusterSE) \\
-    Firm and year effects & Yes & Yes & Yes & Yes \\
-    Observations & \ResFirmYears & \ResFirmYears & \ResFirmYears & \ResFirmYears \\
+    Baseline & \textbf{\ResPooled} & (\ResPooledSE) \\
+    Standard errors clustered by municipality & \ResByMunicipality & (\ResByMunicipalitySE) \\
+    With firm controls & \ResControls & (\ResControlsSE) \\
+    With region trends & \ResTrends & (\ResTrendsSE) \\
+    Without the 2011 and 2012 cohorts & \ResDropEarly & (\ResDropEarlySE) \\
     \bottomrule
-  \end{tabular}}
-  \smallskip
-
-  {\footnotesize SEs are firm-clustered except the final column
-  (municipality-clustered); *** $p<0.01$, as in the source.\par}
-  \TakeawayWithNav[\ExhibitReadingGapRoomy]{\textbf{Estimator:} a weighted mix of all timing comparisons, it can understate rising effects.}
-  \BackButton{main:estimates}
+  \end{tabular}
+  \Takeaway[\ExhibitReadingGapRoomy]{Connected places also serve as controls here, which can pull the estimate down}
+  \BackButton{main:cohorts}
 \end{frame}
 
-% ---- A4. Placebo ----
-\begin{frame}{Rounded placebo entries cannot confirm the prose}
-  \hypertarget{app:placebo}{}%
-  \framesubtitle{Pre-treatment sample; rollout years permuted across municipalities}
-  % Exact Table 3 cells, p. 8.
-  {\centering\large
-  \begin{tabular}{lc}
-    \toprule
-      & Pre-period placebo \\
-    \midrule
-    Permuted broadband & \ResPlacebo \\
-                       & (\ResPlaceboSE) \\
-    \bottomrule
-  \end{tabular}\par}
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.50em}
-    \item The coefficient-to-SE ratio is about $-2$; rounding allows $-1.4$ to $-3$
-    \item The prose calls the estimate statistically indistinguishable from zero
-    \item The source provides no exact $p$-value or confidence interval
-  \end{itemize}
-  \TakeawayWithNav{\textbf{Unresolved:} the rounded entries fit both a zero and a nonzero reading.}
-  \BackButton{main:eventstudy}
-\end{frame}
-
-% ---- A5. Headline source conflicts ----
-\begin{frame}{Two numerical inconsistencies require correction}
-  \hypertarget{app:sourceconflicts}{}%
-  \framesubtitle{Narrative prose versus exact table cells}
-  {\centering\small
-  \begin{tabular}{lll}
-    \toprule
-    Quantity & Narrative source & Exact table source \\
-    \midrule
-    Headline magnitude & Abstract: 34\%; text: 3.4\% & Table 2: \ResBaseline\ log points \\
-    Region-trend estimate & Section 6.1: 0.024 & Table 2: \ResTrends \\
-    \bottomrule
-  \end{tabular}\par}
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.54em}
-    \item The talk reports the coefficient's table unit: log points
-    \item The pooled-estimate backup uses exact Table 2 cells in every specification
-    \item A 0.034 log-point difference is approximately 3.4\%, not 34\%
-  \end{itemize}
-  \TakeawayWithNav{\textbf{Correction:} the exact cell is 0.034 log points; both narrative values need revision.}
-  \BackButton{main:estimates}
-\end{frame}
-
-% ---- A6. Robustness ----
-\begin{frame}{Table 5 is stable but not self-consistent}
-  \hypertarget{app:robustness}{}%
-  \framesubtitle{Exact reported cells, paper p. 9}
-  {\centering\small
-  \begin{tabular}{lccc}
-    \toprule
-      & Region trends & No controls & Drop 2011--12 \\
-    \midrule
-    Broadband & \ResTrends*** & \ResBaseline*** & \ResDropEarly*** \\
-              & (\ResTrendsSE) & (\ResBaselineSE) & (\ResDropEarlySE) \\
-    \bottomrule
-  \end{tabular}\par}
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.54em}
-    \item \RunIn{Stable pattern:} reported coefficients range from \ResTrends\ to \ResDropEarly
-    \item \RunIn{Header--note conflict:} ``No controls'' versus ``full control set''
-    \item \RunIn{Prose--table conflict:} 0.024 versus \ResTrends\ for region trends
-  \end{itemize}
-  \TakeawayWithNav{\textbf{Reading:} the coefficient range is narrow, but the source labels need correction.}
-  \BackButton{main:estimates}
-\end{frame}
-
-% ---- A7. Inference ----
-\begin{frame}{Municipal assignment calls for municipal-level inference}
-  \hypertarget{app:inference}{}%
-  \framesubtitle{Treatment timing varies across \ResMunicipalities\ municipalities}
-  {\centering\large
-  \begin{tabular}{lcc}
-    \toprule
-      & Firm-clustered & Municipality-clustered \\
-    \midrule
-    Broadband & \ResBaseline & \ResMunicipalCluster \\
-              & (\ResBaselineSE) & (\ResMunicipalClusterSE) \\
-    \bottomrule
-  \end{tabular}\par}
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.56em}
-    \item The baseline clusters by firm, below the municipal assignment level
-    \item Table 2 column (4) reports the assignment-aligned alternative
-    \item The point estimate is unchanged and the reported SE rises to \ResMunicipalClusterSE
-  \end{itemize}
-  \TakeawayWithNav{\textbf{Inference:} clustering changes uncertainty, not the concern about selected timing.}
-  \BackButton{main:estimates}
-\end{frame}
-
-% ---- A8. Model derivation ----
-\begin{frame}[t]{Larger gains require tasks to switch providers}
-  \hypertarget{app:modelderivation}{}%
-  \framesubtitle{Paper Proposition 1 and proof, pp. 2--3}
-  \medskip
+% Paper Proposition 1 and its proof, pp. 2-3.
+\begin{frame}{Derivation}
+  \hypertarget{app:derivation}{}%
+  \framesubtitle{Firms that switch to specialists: $\kappa_1 p\leq\phi w<\kappa_0 p$}
   \[
-    \underbrace{\kappa_1p}_{\text{remote cost after}}
-      \leq
-    \underbrace{\phi w}_{\text{quality-adjusted in-house cost}}
-      <
-    \underbrace{\kappa_0p}_{\text{remote cost before}}
-  \]
-  \[
-    G(\theta_i)=\eta\ln[1+(\phi-1)\theta_i],
+    \Named{G(\theta_i)}{log productivity gain}
+      \;=\;\eta\ln\!\left[1+(\phi-1)\theta_i\right],
     \qquad
     G'(\theta_i)=\frac{\eta(\phi-1)}{1+(\phi-1)\theta_i}>0
   \]
-  \begin{itemize}\setlength{\itemsep}{0.58em}
-    \item Before arrival, communication-intensive tasks remain in-house
-    \item After arrival, the same tasks switch to specialized remote providers
-    \item The derivative is positive because $\eta>0$ and $\phi>1$
-    \item \RunIn{Scope:} the heterogeneity prediction is conditional on this switch
+
+  \medskip
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item $\eta$ is the weight of tasks in output; $\phi>1$ says that specialists do them better
+    \item The gain rises with \textcolor{cTasks}{$\theta_i$}: more tasks move to someone who does them better
+    \item A firm that would use specialists in both periods, or in neither, gains nothing
   \end{itemize}
   \BackButton{main:model}
-\end{frame}
-
-% ---- A9. Mechanism interpretation ----
-\begin{frame}{The interaction is consistent with, not unique to, outsourcing}
-  \hypertarget{app:mechanism}{}%
-  \framesubtitle{What Table 4 observes and what it leaves unmeasured}
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.68em}
-    \item \RunIn{Observed:} a positive interaction with 2008 communication intensity
-      \begin{itemize}
-        \item one SD adds \ResCommSDGap\ log points
-      \end{itemize}
-    \item \RunIn{Predicted:} the task model gives the same positive sign
-      \begin{itemize}
-        \item the switching case makes $G'(\theta_i)>0$
-      \end{itemize}
-    \item \RunIn{Unobserved:} remote procurement, task reorganization, and channel-specific inputs
-    \item \RunIn{Alternative:} other firm traits can generate the same pattern
-  \end{itemize}
-  \bigskip
-  \textbf{Discriminating evidence:} direct measures of sourcing before and after arrival.
-  \BackButton{main:heterogeneity}
-\end{frame}
-
-% ---- A10. Policy arithmetic ----
-\begin{frame}{The six-year payback is not traceable from the reported inputs}
-  \hypertarget{app:policy}{}%
-  \framesubtitle{Paper Section 7, pp. 8--9}
-  \medskip
-  \begin{itemize}\setlength{\itemsep}{0.68em}
-    \item \RunIn{Claimed flow:} \ResPolicyValue\ per year against \ResPolicyCost\ in construction
-    \item \RunIn{Estimate:} a productivity association among sample survivors
-    \item \RunIn{Missing inputs:} firm value added, program coverage, and maintenance costs
-    \item \RunIn{Missing assumptions:} causality, persistence, discounting, and incidence
-    \item \RunIn{Unit problem:} gross output is not a fiscal return
-  \end{itemize}
-  \bigskip
-  \textbf{Conclusion for this talk:} the payback and cost-effectiveness claims are excluded.
-  \BackButton{main:conclusion}
 \end{frame}
 
 \end{document}

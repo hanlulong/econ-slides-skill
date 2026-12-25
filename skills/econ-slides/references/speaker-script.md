@@ -1,295 +1,195 @@
-# Speaker scripts: the voice layer
+# Speaker scripts
 
-A deck says what is true; the script says how to *tell* it. The skill
-generates a speaker script alongside any deck on request (and offers it by
-default for conference talks and job talks). Everything here is
-audience-oriented and written for the ear, not the eye.
+A script is for rehearsal and safety, not for reading aloud. For a discussion, use the
+spoken part of `discussant.md`; the sections on timing, cues and sync here still apply.
 
 ## Contents
 
-- The deliverable
-- Timing and budgets
-- Slide ↔ voice division of labor
-- Oral language rules
-- Sync with the deck (mechanical rules)
-- Genre and venue variants
-- What the script is for
+- Start from the speaker's words
+- One block per slide
+- Speaking style
+- Opening, answer slide and conclusion
+- Delivery cues
+- Time and cuts
+- Sync with the deck
+- Q&A
+- Rehearsal loop
+- Revising a script the speaker already uses
 
-## The deliverable
+## Start from the speaker's words
 
-`script.tex` — a standalone `article` that compiles to a printable
-rehearsal script — with this structure:
+Under pressure people recall what they have said before; a sentence by somebody else has
+to be learned first.
 
-1. **Opening block** (over the title slide): fully scripted, about 40–70
-   words. Greet the room, name the paper and coauthors, identify the occasion,
-   and give a one-line disclaimer when required. Do not turn the title slide
-   into a second motivation or results slide; the substantive takeaway lands
-   on the deck's first intelligible answer frame within the opening minutes.
-2. **One block per content frame**, keyed to the **exact frame title**
-   (never the slide number — numbers drift when frames move; titles are
-   stable). Each block carries: the title, a time budget, and the spoken
-   text.
-   If the deck has a **Key question** or **Roadmap** frame, preserve that exact
-   title and its actual location; do not invent, rename, or reorder frames to
-   satisfy a script template. Never call the research object "the economic
-   question" in a heading or transition.
-3. **Conclusion block**: tight, near-verbatim, and shorter than the deck's
-   main answer frame. State the answer to the central question, one useful supporting result, and the
-   one proportionate boundary only when needed to prevent overreading. Do not
-   recite the sample, specification range, robustness inventory, or appendix
-   links. End on the economic implication, not a new caveat or "thank you".
-   Finish within the approved speaking window; running over is never the plan.
-4. **Q&A appendix**: 40–90-word conditional answers for selected
-   high-probability backup slides ("if someone asks about clustering — jump
-   to A2, say: …"),
-   plus the standing Q&A stance: listen to the whole question, count to
-   three, explain rather than capitulate, concede gracefully, first the
-   bad news then the good news. A large appendix does not require a scripted
-   answer for every slide.
-5. **Live cue layer**: frame title plus first sentence and real click marks,
-   as one compact, ragged-right list in slide order. Single-column scanning is
-   the default; use two columns only when the user explicitly needs a one-page
-   physical cue sheet and the rendered result has been inspected. Use the
-   largest comfortably readable font that fits, then tune bounded item spacing
-   after rendering; do not leave a tiny `\footnotesize` list at the top of an
-   otherwise empty page.
+1. Settle the slides first, except the opening (below).
+2. Look for earlier scripts, transcripts and notes, and ask in your first message for a
+   recording of a free run-through; go on meanwhile. Transcribe on the user's machine; ask
+   before sending audio anywhere.
+3. Draft each block from these sources, in this order: what the speaker said;
+   their earlier scripts; the paper's wording; new prose. Take their sentences and
+   change what the deck has outdated. `check_script.py script.tex --own transcript.txt`
+   counts the sentences that are theirs and lists the others: each of those needs a reason.
+   Report the count. Say "I" or "we" as the speaker does.
+4. Remove fillers, restarts and slips. Name every point and number the new version drops;
+   `--own` lists the numbers. A recording is a source of wording, not of facts: correct
+   wrong numbers and units.
+5. If nothing exists, write the full draft in plain spoken words of the talk's language, and
+   offer to adapt it to two slides that the speaker says in their own words.
+6. If the speaker already works from short notes, fix errors, gaps and numbers
+   in place and keep the form. Offer full prose as a separate file.
 
-Block skeleton:
+## One block per slide
+
+Start from `templates/script.tex` (`theory-script.tex`, `discussion-script.tex`), or
+keep the format of the speaker's earlier script. Key each block to the exact frame
+title. The usual order is:
+
+1. **Link.** One sentence: what we just learned and what this slide adds, or
+   the question it answers. Say so when the talk changes part.
+2. **Message.** The point of the slide, in the slide's own key words.
+3. **Exhibit.** What it measures, axes and units, where to look, then the
+   lines or cells that matter, one at a time. "Same axes as before" is enough
+   for a repeated layout. If it helps, say what one would expect, then reveal.
+4. **Reason.** Who does what, or what in the data or the formula produces the result: one
+   short chain of things the talk has shown. If the paper gives no reason, ask the author.
+5. **Consequence.** What it means for the question. The next link follows.
 
 ```latex
-\scriptframe{Gains concentrate where the model predicts}{2.0 min}{%
-  So why does this happen? [Click 2] Look first at the interaction row —
-  the extra gain for a communication-intensive firm. It's about a fifth
-  of the main difference. That is the direction predicted by the
-  task-outsourcing model, so the pattern is consistent with that channel: ...
+\scriptframe{Hiring rises after broadband arrives}{1.5 min}{%
+  So firms did connect. Did it change what they do? It did: hiring rises,
+  and it keeps rising. This figure shows employment relative to the year
+  before the line arrives. \Memo{Look at year three: firms are about a
+  tenth larger.} \Click{1} Now split the firms by how they used to recruit.
+  The rise is larger where jobs were filled through a notice in the window.
+  That fits a simple idea: online, the notice reaches people who never pass
+  the door.
+  \Watch{Point at zero first. Pause before year three. Percent, not points.}
 }
 ```
 
-## Timing and budgets
+(Invented example.) A simple slide can skip steps. Before you show a block, read it after
+the previous one, with its slide open: does it follow, does it say what the slide shows, has
+the listener met every term, is each phrase the speaker approved still there? A wish about
+one block, such as a linking sentence, holds for all blocks you have not shown yet. Also:
 
-- Treat the clock as the **total session** unless the user explicitly gives
-  speaking time. The prepared-speech share depends on the genre
-  (`talk-structures.md` §Slide budget): **75--80%** for a conference talk,
-  about **60--70%** for a department seminar or job talk, where interruptions
-  are expected, and at most 80% for a discussion. A 30-minute conference
-  session therefore carries 22.5--24 minutes of prepared speech. Planned time
-  is the opening plus main-deck blocks; conditional Q\&A is reported
-  separately and never pads the talk. Check it with `--slot-minutes` and
-  `--genre conference|seminar|job-talk|discussant`; only an overrun fails.
-- When the user explicitly gives a **speaking-time allocation**, honor that
-  number directly; do not apply the conversion again. Check it with
-  `--speaking-minutes`, which treats the allocation as a ceiling and keeps any
-  separately managed question period outside the clock.
-- Minutes come from words at **135 words per minute** unless you pass
-  `--wpm`. Ask for the speaker's pace, or have them read one block aloud
-  against a clock, and pass that rate; a slower speaker needs fewer words for
-  the same slot.
-- Substantive blocks commonly fall near **80--280 spoken words**, but that is a
-  descriptive range, not a ceiling. A load-bearing exhibit or proposition may
-  need more when its declared minutes and source-supported reasoning warrant
-  it. The checker evaluates each timed main block against that block's own
-  minute label, then prints block counts and a cumulative clock. The Roadmap
-  often needs only 25--45 words. All ranges are diagnostics, never invitations
-  to add filler.
-- Appendix answers often need **40–90 words**. The checker reports unusually
-  short or long answers for review; it does not ask the writer to pad a simple
-  answer or truncate a genuinely technical one mechanically.
-- Budget by role, not uniformly: opening, punchline, and conclusion are
-  tight and near-verbatim; result exhibits are click-synced and get the
-  most time; orientation frames are lighter; a Roadmap, when present, is 25--45 spoken
-  words; appendix blocks are
-  conditional only.
-- Mechanical frames may use short director's cues rather than padded prose.
-  Do not add words merely to reach a minute or word target. If the substantive
-  script is short, deepen only motivation, exhibit orientation, economic
-  intuition, transparent reasoning, meaningful benchmarks, evidence-supported
-  interpretation, or transitions the audience actually needs. For a total
-  session, a script materially below the genre's prepared-speech window calls
-  for a scope decision or user input, not filler; the checker only warns, and
-  finishing a little early is fine. For an explicit speaking-time ceiling, a shorter script
-  may be appropriate when the requested content is complete.
-- Over budget ⇒ cut content, never plan to talk faster.
+- Use the slide's nouns, not its sentences. Follow the order of the bullets and add what
+  they leave out.
+- Every number and finding that is spoken is on the slide or announced ("in the paper"),
+  because listeners look for it. For a line the speaker will neither say nor point at,
+  propose a cut; sources, units and formal conditions stay.
+- After a click, name the thing again instead of "this". Say what a mark, a sign or a
+  share stands for before you use it.
+- *Equation:* say what each symbol means as it comes up, not the algebra.
+- *Data:* source, unit, period, sample, outcome, treatment, unusual measures, in ordinary
+  words.
+- *Model or proposition:* who decides what, when and knowing what; the result in words; the
+  force behind it. A formal statement is read as it stands, or in silence, then explained.
+  Before you name an abstract effect, compare two concrete cases that differ in one thing.
 
-## Slide ↔ voice division of labor
+## Speaking style
 
-- The slide carries the **claim and the precise number**; the voice
-  carries the **reading**, on a gradient:
-  - headline numbers are spoken rounded ("about one percentage point");
-  - comparisons beat levels ("roughly twice as important");
-  - numbers too small to say cleanly become qualitative words — a 0.07%
-    effect is spoken as "moves only modestly", never as a smaller decimal;
-  - numbers that live on a figure's axis are read as **shape**, not value
-    ("jumps sharply, then plateaus") — the axis already shows the level.
-  Every spoken number is provenance-linked to the same source as the
-  slide's. When deck and script are generated together, **share a
-  `results.tex` of number macros** used by both — separately maintained
-  decks and papers drift (a real deck in the reference corpus quotes a
-  15 pp effect where the current paper says 24 pp; shared macros make
-  that impossible).
-- The voice cannot upgrade the evidence. A descriptive slide cannot become a
-  causal sentence; "consistent with" cannot become "confirms"; conditional
-  gross-output arithmetic cannot become fiscal payback. Audit first sentences
-  against the claim--evidence ledger in `source-integrity.md`.
-- In an author talk, evidence discipline changes verbs, not genre. The script
-  should still teach the paper's primary takeaway, up to two supports, and one
-  boundary. Do not make every transition lead into another objection or repeat
-  the boundary after it has been established.
-- **Introduce every exhibit before interpreting it**: say what the axes
-  are and where to look first, then read the pattern. Never talk over an
-  unexplained figure.
-- **Equations are never read as algebra.** Each symbol is glossed by its
-  economic meaning ("a rise in $q_t$ — a real depreciation — ..."), with
-  a marked pause before the walk-through. If the deck's notation isn't
-  aurally distinct, flag it back to the deck (a design bug).
-- Don't read the slide and don't recite bullets — the voice adds what the
-  slide cannot: intuition, story, comparisons, the "why you should care".
-- On the Data block, name the source/linkage, unit, period, sample and key
-  restriction, outcome construction, treatment/exposure, and nonstandard
-  heterogeneity measure in ordinary language. If Data and design share a
-  frame, the script still covers both layers explicitly before moving to the
-  first result.
-- On a theory Environment or Mechanism block, name agents, timing,
-  information, choices, constraints, equilibrium object, and the load-bearing
-  assumption in spoken economic language. State a proposition in words before
-  formal notation, explain the mechanism that makes it true, and leave proof
-  steps to Q\&A unless the proof idea is the contribution. When a Jensen term,
-  volatility shock, or other higher-order expectation is load-bearing, give a
-  concrete two-state or limiting-case comparison before the algebra: hold
-  today's state and the relevant mean fixed, change the dispersion, then say
-  whose current decision changes and why the nonlinear expectation changes it.
+- **Few numbers.** Say a number only if the sentence is empty without it (the headline, both
+  sides of a comparison, the values that define an experiment), with the unit and
+  rounding on the slide. Turn the rest into words: "about half", "it jumps, then levels
+  off". Read a coefficient as a change the room can picture (treated or not, a typical
+  difference in x) and what y does.
+- **Talk to the room.** "I", "you", "let me", "look here". "This figure shows"
+  is fine if the sentence goes on to say what is measured or where to look.
+- **Plain statements,** with the verb that `source-integrity.md` allows and the limit once:
+  a hedge in every sentence tells the room that the authors doubt the result.
+- **Sell with the result, not with adjectives.** "First", "new" and "surprising" ask
+  listeners to take your word; the size and what it changes let them judge.
+- **One running example** with round numbers can carry the puzzle, the
+  mechanism and the result. Say that it is an example, and drop it where the
+  setting differs.
+- **Sentences this speaker can say:** about 15 words on average, none over 35; words they
+  already use, no idioms, and another word for one they find hard to pronounce.
+- **No stock phrases** that nobody says aloud: a room hears them as a text being read.
+  `check_script.py` lists the common ones, such as "delve" and "it is worth noting".
+  Keep any word the speaker really uses.
 
-## Oral language rules
+## Opening, answer slide and conclusion
 
-- **Speak as an author, not as a report on the paper.** Prefer ``We link the
-  rollout to firm records'' and ``We find'' to ``The paper displays'' or
-  ``Across the paper's specifications.'' A ``This paper'' block should make
-  the paper attractive: what we do, what we find, the economic mechanism or
-  interpretation, and why the result matters. It is not the place for a
-  specification inventory or a list of qualifications.
-- **Define the result positively before guarding against a misreading.** Say
-  what a number means in one concrete sentence. Add at most one contrast when
-  the room is genuinely likely to confuse the units or object. Do not stack
-  defensive clauses such as ``not growth, not adoption, not TFP,'' and do not
-  explain a result by listing everything it is not.
-- **Translate paper language into speech.** Words such as ``estimand,''
-  ``displayed specifications,'' ``descriptive reading,'' ``robustness
-  envelope,'' and ``counterfactual'' belong only when the audience needs the
-  technical term. In ordinary exposition, say ``the comparison answers,''
-  ``the estimates are similar,'' ``we read this as a pattern,'' or ``what
-  would have happened otherwise.'' Never say ``the paper's displayed
-  specifications'' aloud.
-- **Keep disclosure proportionate.** State the one interpretation-changing
-  boundary on the first design or result slide where the audience can
-  understand it. Do not preview the full limitation in ``This paper,'' repeat
-  it on every result, and then end on it again. A conclusion normally returns
-  to the answer, mechanism, and implication; recall the boundary only when
-  omitting it would make the final claim false.
-- Prefer to open each frame's block with a short declarative, then explain
-  (the title-slide opening block is the exception — it is a short scripted
-  greeting, not a frame block).
-  Spoken sentences run ~15–20 words; front-load the shortest.
-- Bridge a slide change when the audience needs the logical connection; skip
-  mechanical narration such as “this slide shows.” Signpost and repeat only
-  when it helps listeners recover the argument. Verbal callbacks and
-  forward-pointers are useful when they name the substantive connection, not
-  as routine scaffolding.
-- Contractions, "So/Now" beats, and the occasional rhetorical question
-  are correct oral style. The anti-AI-tell blocklist still applies fully
-  (no "delve", "crucial(ly)", "notably", "landscape", "multifaceted",
-  "novel insights", "shed light on", "it is worth noting", "groundbreaking",
-  or "pivotal"; technical terms such as the pivotal voter or a pivotal
-  mechanism are fine).
-- Enthusiasm without spin: sell the question's importance with energy,
-  but teach the results like an honest teacher — script the excitement,
-  never overclaim beyond what the deck's numbers support.
-- Every sentence must establish stakes, orient attention, reason, interpret,
-  qualify, or connect. Interest comes from the economic tension, surprising
-  contrast, mechanism, benchmark, or implication, not from hype adjectives or
-  duration padding. Read aloud and replace abstract labels, noun stacks, and
-  phrases a leading economist would not naturally say. As a final mouth test,
-  ask whether the presenter would use the sentence while explaining the paper
-  to a respected colleague without notes. If not, rewrite it before timing the
-  block.
+**Title slide:** under half a minute, while the room settles: thanks, coauthors, a
+disclaimer if one is required.
 
-### Oral edit procedure
+**Up to the main answer:** write slide text and speech together, with the same first point
+on both: the room understands all the rest through these slides. Offer the opening in a form
+that the speaker can try aloud as a whole. Test it on someone who does not know the paper;
+then change it only for a reason.
 
-Use these passes after the source-faithful draft; they are judgment steps, not
-word-substitution rules.
+**Conclusion:** return to the questions asked earlier and say what the answers mean; do not
+read the slide. No new claim. End on the implication; a short "thank you" after it is fine.
 
-1. **First-sentence pass.** Read only the opening and the first sentence of
-   every main block. They should recover the question, what the paper does, the
-   answer, the evidence, and the implication in a coherent spoken sequence. If
-   they sound like file labels (``the table reports,'' ``the specification
-   adds''), rewrite them around the economic object.
-2. **Colleague pass.** Read every block aloud without looking at the slide.
-   Replace sentences one would write in a referee report but not say to a
-   colleague: provenance narration, stacked exclusions, abstract noun chains,
-   and specification bookkeeping. Keep technical vocabulary when it saves a
-   longer explanation for the actual audience.
-3. **Explanation pass.** For each result, check the order: orient the exhibit;
-   point to the comparison; state the result; explain the intuition or economic
-   scale; connect it to the question. A claim with no ``why'' or ``so what'' is
-   incomplete even when it is correct. For higher-order mechanisms, require
-   the state comparison and current-decision sentence to work without the
-   equation; terms such as ``Jensen effect'' or ``third order'' name the object
-   but do not explain it.
-4. **Author-story pass.** Read ``This paper'' and the conclusion together. They
-   should sell the same contribution in the same language. Move a necessary
-   boundary to the first design or result block where it changes the reading;
-   remove repeated boundary language elsewhere. Never repair a timing shortfall
-   by adding another caveat or specification.
-5. **Cue pass.** Verify that each live cue reproduces the block's actual first
-   spoken sentence and that the cue sequence alone still carries the argument.
+## Delivery cues
 
-## Sync with the deck (mechanical rules)
+Put each cue beside the words it belongs to: at the lectern there is time to look in one
+place only.
 
-- **`[Click n]` markers only where a build gates the narrative** (a figure
-  gaining a series, a term being spotlighted) — derived from the deck's
-  actual overlay specs, never hand-counted. Bullet reveals are not
-  click-tracked: when bullets unfold one by one, write the script
-  paragraphs **in the same order as the bullets**, so reaching the next
-  paragraph *is* the click. The voice then speaks the connective tissue —
-  the "because", the intuition — while the audience reads the revealed
-  claim; the script never reads a bullet aloud.
-  For a semantic frame with builds 1 through N, mark each transition exactly
-  once and in order: `[Click 2]`, …, `[Click N]`. Missing, zero, duplicated,
-  or reversed markers fail the checker.
-- **Title-set check**: every script block title must exactly match a frame
-  title in the deck, and every content frame must have a block —
-  `<skill-dir>/scripts/check_script.py` diffs the two and fails on drift.
-- Emphasis: mark the 1–2 stress words per block (`\emph`) and deliberate
-  pauses (`[pause]`) sparingly — a script that marks everything marks
-  nothing.
+- A **Before you start** box: pace, time marks, hard words, habits to watch.
+- `\Watch{...}`, one line of at most about 30 words per slide: where to point,
+  where to pause, a hard word, a number or unit that is easy to get wrong.
+- `\Memo{...}` marks the one or two sentences to learn by heart.
+- `\Optional{...}` marks a passage that can be skipped when time is short, never the
+  only one that covers a line on the slide.
+- `\scriptopening` holds the words over the title page, `\BeforeYouStart` the box, and
+  `\ScriptAppendix` with `\Question` the Q&A.
 
-## Genre and venue variants
+These macros are in `themes/econ-slides-script.sty`. `\Watch` and the box do not count as
+speech; `\Memo` and `\Optional` do.
 
-- **Discussant scripts** follow the discussion arc, not the talk arc:
-  a genuinely generous opening ("a very rich paper — I enjoyed reading
-  it"), the one-slide summary told *in the authors' favor*, then each
-  titled comment spoken as a hedged critique that lands on a concrete
-  suggestion, and a generous close ("I'll stop here."). Hedging is
-  correct register here, not weakness. Static slides — no click marks.
-- **Retargeting a script** to a new venue: the results spine (the worked
-  example, the key magnitudes, the mechanism chain) is reused verbatim;
-  the **opening is a venue-templated slot** rewritten each time (workshop
-  vs. seminar vs. public audience). Retargeting *up* to a general
-  audience is re-authoring — prepend accessible framing and drop the
-  equations — never padding the existing script.
-- Test every sentence by mouth: if a word is hard to say, replace it —
-  the ear, not the page, is the editor.
-- Compile and inspect the printable script. Keep a heading with at least the
-  first three lines of its block; keep each `Live cue` with the paragraph it
-  summarizes; keep a concise conclusion block together; start Q\&A on a fresh
-  page; avoid a nearly empty final page. A cue sheet may share the remaining
-  space after the conclusion when the resulting page is balanced. The template
-  uses `needspace`, `samepage`, and a nonbreaking cue separator to make these
-  the default, but the rendered PDF remains the authority.
+## Time and cuts
 
-## What the script is for
+- `talk-structures.md` owns the shares of a session. The default pace is 135 words a minute,
+  pauses included. It is a guess: time one run or one block and pass `--wpm`. Until then,
+  fill at most about 90% of a speaking time.
+- Put a time mark where the speaker can still act on it (the end of the opening, before and
+  after the main result) and say what to skip if late.
+- Minutes at the board, and pauses to read a formula, are not in the word count: take them
+  off the clock first.
+- Ending early is fine; never pad. For a small overrun cut repeated points, narration of
+  what is visible, side results. Keep links, examples and reasons: they look optional, but
+  they carry the listener. For a large one move whole slides (`talk-structures.md` §Changing
+  the length).
 
-It is a **rehearsal instrument and a safety net**, not a teleprompter.
-The craft consensus: never read slides aloud, never recite from memory —
-rehearse from the full script until it collapses naturally into cues, and
-keep the thin, single-column cue layer (frame title + first line + click
-marks) for live use. For non-native speakers the full script matters more:
-overlearn the opening and the transitions verbatim; those carry the talk.
+## Sync with the deck
+
+- Every main slide has a block with exactly its title, in deck order. Refer to
+  slides by title or label; numbers move.
+- `\Click{k}` marks the k-th key press on that slide, so a slide with three
+  builds has `\Click{1}` and `\Click{2}`. Mark builds that change the evidence
+  or the argument. Bullets that appear one by one need no mark if the text
+  follows their order.
+- `check_script.py` (`--help`) has `--frames 4..9` for a script that covers one section,
+  `--qa-sheet FILE` for slide numbers quoted in another file, `--ignore-macro NAME` for your
+  own note macro, `--waive NAME` for one kind of finding, and `--deck-pdf FILE` when the PDF
+  is elsewhere. For a number "no slide shows", look at the page first.
+- Look at the compiled script: no heading apart from its text.
+
+## Q&A
+
+Group likely questions by theme. For each: the question in bold, an answer of 30–90
+words, and the backup to open, by title. The first sentence answers (yes, no, or the
+number), also when the answer is no; then say what still holds. Mark questions people
+have already asked. This part is outside the speaking time.
+
+## Rehearsal loop
+
+Offer this after the first full script:
+
+1. The speaker records one or two runs; transcribe them locally.
+2. Compare pace, minutes per slide, misread numbers, and unclear words with the script, and
+   work only on those places. Good spoken sentences move into it.
+3. Listeners' questions become a script line or a Q&A answer.
+
+## Revising a script the speaker already uses
+
+- They may know it by heart. Change only what new slides or numbers force, and show old
+  and new side by side.
+- Compare the new PDF with the last one the speaker approved (`compare_decks.py OLD.pdf
+  NEW.pdf --packet changes.pdf`) and list every sentence that is gone.
+- A sentence the speaker wrote is theirs: send suggestions as a list. If it is
+  inaccurate, offer a simpler true one. A changed slide changes its block, but a sentence
+  the speaker prefers does not change the slide.
+- For a new venue, rewrite the opening and keep the example and the explanation of the
+  mechanism. A broader room needs new explanations, not a longer script.

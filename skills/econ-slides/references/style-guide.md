@@ -1,190 +1,114 @@
-# Style guide: themes, files, and deck engineering
+# Files, title page, navigation, and handouts
+
+Look things up here when you set up a deck or change its structure. Themes and their
+macros are in `themes/README.md`. For an existing deck, its own setup wins
+(`existing-deck-workflow.md`).
 
 ## Contents
 
-- Themes
-- File engineering
-- Build and check
-- Delivery conventions
+- Files
+- Title page
+- Links, backups, and Back buttons
+- Handout and accessibility
+- How Beamer reacts to an edit
 
-## Themes
+## Files
 
-Three bundled themes, one semantic interface — full reference in
-`themes/README.md`:
+```
+talk/
+├── conference.tex      one file per venue still in use
+├── script.tex          speaker script
+├── results.tex         values and phrases shared by all decks and the script
+├── structure-plan.md   decisions, claims, names, checks
+├── cut-frames.tex      frames taken out; never \input
+└── figures-slides/     slide versions and crops
+```
 
-- `econ-slides-house` (default): no chrome, centered titles, Palatino math,
-  Okabe–Ito accents. Research talks.
-- `econ-slides-clean`: near-monochrome, left titles, thin rule. Zero
-  visual signature.
-- `econ-slides-boxed`: navy title bar, structured blocks. Discussions and
-  policy rooms.
+- **One source for what several decks share** (values, figures, repeated slides), because
+  copies drift apart. One master deck or one file per venue: follow the project.
+- **One place for each repeated value or headline.** Start from
+  `templates/results.tex`; an existing project keeps its own values file. Name the
+  source table beside each group, and remove unused macros before delivery.
+- **Cuts.** Each block in `cut-frames.tex` has a comment with date, label, and reason.
+  Commenting out is fine if the author prefers it.
+- **Copies** go to `old/<date>/` (`existing-deck-workflow.md` §3. Reference version, hand
+  edits and copies). `build/` and `old/` stay out of version control.
 
-For a new deck using a bundled theme, begin:
+## Title page
+
+- The title under which the talk is announced, normally the paper's, with authors, venue,
+  and date. Invent no subtitle; no finding or caveat. A long title breaks into two balanced
+  lines. Read the page as the organizer and as a stranger would: who, where, which session,
+  which day? Leave off what the files do not say, and ask for it in your message.
+- Each author with the right institution: `\AuthorAffil{Name}{Institution}` in
+  `\author{...}`, with `\institute{}` empty. One shared line only if it holds for
+  everyone. Up to three authors go in one row (code in `templates/results.tex`),
+  four in a 2-by-2 grid: `A & B \\[1.6em] C & D` in a `{@{}cc@{}}` tabular.
+- Disclaimer: quiet, at the bottom, in the exact wording that the institution, the paper, or
+  an earlier deck gives. If it is long, use two or three small lines or a slide of its own,
+  never a shorter version. The rest of a manuscript's first footnote (thanks, status of the
+  draft) is written for its readers: take over only what this room must know, and every
+  notice that an employer, funder, or data provider requires in talks.
+- `[plain]` and not counted: `\addtocounter{framenumber}{-1}`. Roadmap, dividers, and the
+  index of backups carry no number either (`[plain,noframenumbering]`), so that the total
+  tells the room how much talk is left and the first backup is A1. In a deck the author has
+  used, only propose this: a script or notes may cite the numbers.
+
+## Links, backups, and Back buttons
+
+`\AppendixStart` opens the appendix in a bundled theme: numbering switches to A1, A2,
+and the main total stops. A backup is reached from the slide where its question comes
+up, and one Back button returns to the exact view the speaker left:
 
 ```latex
-\documentclass[11pt, aspectratio=169]{beamer}
-\usepackage{econ-slides-house}   % the only line a theme swap changes
+% main slide with three views
+\hypertarget<3>{main:robust}{}%
+\only<3>{\PlaceNav{\hyperlink{app:robust}{\beamergotobutton{Robustness}}}}
+% backup
+\hypertarget{app:robust}{}%
+\BackButton{main:robust}
 ```
 
-Write new bundled-theme frames against the interface (`\AuthorAffil`,
-`\KeyIdea`, `\Takeaway[gap]`,
-`\TakeawayWithNav[gap]`, `\graycite`, `\RunIn`, `\PlaceNav`, `\BackButton`,
-`ResultBox`, `\AppendixStart`,
-`cAccentA…D`) — never against theme internals or raw colors. Test a theme
-swap before delivery if the user is undecided: the deck must compile
-cleanly under all three. Omit the optional gap on ordinary exhibit frames;
-use `\ExhibitReadingGapRoomy` locally only when the final render has surplus
-space between a tight technical note and the normal-body interpretation.
+- A deck with its own theme has no `\PlaceNav`, `\BackButton`, or `\AppendixStart`. Use
+  its own buttons, or plain Beamer at the end of the last line, so that nothing moves:
+  `\hyperlink{app:robust}{\beamergotobutton{Robustness}}` and
+  `\hyperlink{main:robust}{\beamerreturnbutton{Back}}`. For a total without backups,
+  load `appendixnumberbeamer`.
+- Without `<3>` in `\hypertarget`, Back lands on the first view and the speaker clicks
+  through again. A labeled frame works too: `[label=sample]` gives the targets `sample<1>`,
+  `sample<2>`. A frame limited to `<3>` has only `sample<3>`.
+- A target such as `main:robust` is safe in `\hypertarget`, but never bare in
+  `[label=...]` (§How Beamer reacts to an edit, below).
+- One backup, one origin. If two slides need it, give it two labeled return buttons.
+  An index of backups needs none: only a backup that no slide opens returns to the index.
+  Several buttons on a slide share one `\PlaceNav`.
+- New backups are full pages in body type, without builds, in the order of the main
+  slides. Report old ones that repeat a main slide or that nothing opens.
+- Moving, cutting, or adding a click can break links. XeLaTeX does not report a missing
+  target; `check_deck.py` reads the links from the PDF, and it also reports a backup
+  whose return button leads to another slide or build. Click each new link.
 
-**Existing or institutional deck:** do not copy in a bundled theme or semantic
-interface merely to normalize the project. Follow
-`references/existing-deck-workflow.md`: preserve the preamble, macros, engine,
-and repeated visual idioms. Create a custom adapter only when the user asks to
-make that style reusable across new decks.
+## Handout and accessibility
 
-## File engineering
+- `compile_deck.py --handout` writes a separate handout PDF, one page per frame, and
+  leaves the source alone. Tag every swap, or both versions are printed one after the
+  other: `\only<1|handout:0>{A}\only<2|handout:1>{B}`. Look at the handout before you share
+  it.
+- The delivered PDF is one self-contained file that opens without a network.
+- Beamer cannot make a tagged PDF. If an institution requires one, say so early and
+  point to its accessibility office.
 
-- **Prefer one clear entry file per venue when several cuts will remain in
-  use.** Avoid a newly created master with large commented-out graveyards.
-  Shared content that several venue decks reuse can live in `frames/*.tex`
-  modules pulled in with `\input`. Do not refactor a working one-off or an
-  inherited architecture merely to enforce this pattern.
-- Layout for a paper's talk directory:
+## How Beamer reacts to an edit
 
-  ```
-  talk/
-  ├── sed-2026.tex          % one file per venue
-  ├── seminar-90min.tex
-  ├── script.tex            % printable rehearsal script, when requested
-  ├── results.tex           % shared number/phrase macros for deck + script
-  ├── frames/               % shared frame modules (optional, when ≥2 venues)
-  ├── figures-slides/       % source crops or rebuilt assets, each provenance-tagged
-  └── build/                % compile output (never committed)
-  ```
+A frame is one vertical box, not a canvas. A word that wraps adds a line, shrinks
+every stretchable gap, and moves what is below it.
 
-  When deck and script are generated together and share several exact results,
-  a `results.tex` file is the preferred way to prevent drift: both artifacts
-  `\input` it, and `check_script.py` expands its simple spoken phrase macros
-  when estimating rehearsal time. Start from `templates/results.tex`. In an
-  existing project, reuse its authoritative results pipeline rather than
-  adding a parallel macro file.
-
-- New bundled-theme title slide pattern: `[plain]` frame + `\addtocounter{framenumber}{-1}`
-  so numbering starts at the first content slide. Preserve the paper title;
-  add a subtitle only when the paper has one. Keep authors, author-specific
-  affiliations, venue/date, and at most one small bottom disclaimer. Do not add
-  editorial findings, caveats, talk length, workflow labels, or a second
-  disclaimer.
-
-  Build author metadata as relationships, not two unrelated lists. Use
-  `\AuthorAffil{Name}{Institution}` inside `\author{...}` and leave
-  `\institute{}` empty when affiliations differ. One shared `\institute` line
-  is correct only when it applies to every author. Useful starting layouts:
-
-  ```latex
-  % One to three authors: one row, when it fits at full size.
-  \author{%
-    \begin{tabular}{@{}c@{\hspace{2.5em}}c@{\hspace{2.5em}}c@{}}
-      \AuthorAffil{Author A}{Institution A} &
-      \AuthorAffil{Author B}{Institution B} &
-      \AuthorAffil{Author C}{Institution C}
-    \end{tabular}}
-  \institute{}
-
-  % Four authors: a balanced 2-by-2 grid.
-  \author{%
-    \begin{tabular}{@{}cc@{}}
-      \AuthorAffil{Author A}{Institution A} &
-      \AuthorAffil{Author B}{Institution B} \\[1.6em]
-      \AuthorAffil{Author C}{Institution C} &
-      \AuthorAffil{Author D}{Institution D}
-    \end{tabular}}
-  \institute{}
-  ```
-
-  Keep a separate plain author list for scripts and PDF metadata. When a
-  central-bank or public-institution affiliation requires a disclaimer,
-  recover the institution's established wording from the paper or the user's
-  prior decks and place one quiet `\scriptsize\itshape` line after `\vfill`.
-  A separate disclaimer frame is reserved for mandatory long legal or data
-  language.
-- New bundled-theme appendix: `\AppendixStart` (divider, numbering switches to A1, A2, …,
-  main total freezes). Navigation is a **pair of targets** — the Back
-  button must point at the *main* slide, not at the appendix frame it sits
-  on (a `\BackButton{app:X}` next to `\hypertarget{app:X}` is a dead
-  self-link):
-
-  ```latex
-  % main slide
-  \hypertarget{main:robust}{}%
-  \PlaceNav{\hyperlink{app:robust}{\beamergotobutton{Robustness}}}
-  % appendix slide
-  \hypertarget{app:robust}{}%
-  ...
-  \BackButton{main:robust}
-  ```
-
-  Two buttons on one frame share a single `\PlaceNav` node:
-  `\PlaceNav{\hyperlink{app:a}{\beamergotobutton{Placebo}}\;\hyperlink{app:b}{\beamergotobutton{By cohort}}}`
-  (stacked `\PlaceNav` calls overprint). Every button's target must exist —
-  cutting frames orphans links. pdfLaTeX and LuaLaTeX log a missing
-  `\hyperlink` target, but XeLaTeX (the default engine) logs nothing, so run
-  `check_deck.py --tex`: it reports a `\hyperlink` or `\BackButton` target
-  that the source never defines as `dead-link`.
-  Existing decks keep their own appendix and target conventions.
-- Main-deck navigation is optional and subordinate. The **Conclusion never has
-  navigation**: no `\PlaceNav`, `\hyperlink`, `\beamergotobutton`, or appendix
-  link. Leave the final answer and implication on screen during discussion.
-
-## Build and check
-
-```bash
-# <skill-dir> = this skill's own folder; run from anywhere
-python3 <skill-dir>/scripts/compile_deck.py talk/sed-2026.tex
-python3 <skill-dir>/scripts/check_deck.py talk/build/sed-2026.pdf \
-    --tex talk/sed-2026.tex --log talk/build/sed-2026.log \
-    --render-dir talk/build/pages
-```
-
-- `compile_deck.py`: XeLaTeX, two passes, themes dir on `TEXINPUTS`,
-  triaged first error on failure. A deck with `\bibliography` or
-  `\addbibresource` gets BibTeX or Biber and three passes; the result reports
-  `undefined_refs`, and `--timeout` (default 600 s) bounds each run.
-- `check_deck.py`: geometry-measured layout audit + numeric triage score.
-  Objective failures—compilation errors, missing assets, edge overflow,
-  serious overfull boxes, collisions, broken links, undefined citations or
-  references, and unreadable content—
-  block delivery. Always pass `--tex` and `--log`: biblatex prints a missing
-  key as the key itself, which only the log reveals, and a run without either
-  flag lists the checks it skipped and reports "incomplete", never "ship".
-  A `??` or `(?)` that is intended text is declared in the source with
-  `% econ-slides: allow-literal-marker (?) ??` (or `--allow-literal-marker`)
-  and waived only when the log has no undefined key.
-  Exit 0 = ship, 1 = not ready, 2 = could not run, 3 = checker crash. Wrapped text, density, columns, emphasis, and sparse-layout
-  findings require visual and editorial review against the target deck, not
-  automatic padding or a forced rewrite:
-  merge a redundant frame or keep intentional whitespace; never add filler.
-  For every normal content slide, inspect vertical rhythm explicitly: title-to-
-  body gap, spacing between idea groups, and the lower edge of the last
-  meaningful line or exhibit. A large empty bottom band is a design problem;
-  redistribute existing spacing, enlarge the source exhibit, deepen the same
-  supported point, or merge the frame. Roadmaps and dividers may be sparse,
-  but their whitespace should be balanced rather than bottom-heavy.
-- Engines: XeLaTeX by default; `compile_deck.py` follows a
-  `% !TEX program =` line when no `--engine` is given; pdfLaTeX and LuaLaTeX
-  also work with the bundled themes (`--engine`).
-
-## Delivery conventions
-
-- Deliver deck `.tex` + PDF, script `.tex` + PDF when requested, and a
-  three-line map: main deck contents, appendix contents, anything marked
-  `\TODO`.
-- State where each headline number came from (table/page), so the user can
-  spot-check in one minute.
-- Offer the standard follow-ups: theme swap, venue retarget, handout mode.
-  **Handout caveat**: `\documentclass[handout]` collapses each frame to one
-  slide, and a bare `\only<1>{A}\only<2>{B}` then shows A and B
-  *overprinted*. Decks that use `\only`/`\includegraphics<>` swaps must
-  carry handout specs — `\only<1|handout:0>{draft}\only<2|handout:1>{final}`
-  — so exactly one variant survives (see slide-rules.md §Overlays). Always
-  recompile and view the handout before sharing it.
+- `\vfill` means "take all the space that is left". Use it to anchor one object, not
+  to separate ordinary items.
+- `height=.6\textheight` is a share of the whole text area, not of what remains
+  under a two-line title. Lists already add space, so extra skips double it.
+- To open or tighten one slide, use local `\itemsep`, `\medskip`, or `\vspace`, not new list
+  defaults.
+- A colon in a frame label (`[label=main:x]`; write `[label={main:x}]`), a macro with `#1`
+  defined inside a frame, and `\medskip` inside a paragraph go wrong. The scripts report all
+  three, the last only when it starts a line of the source.

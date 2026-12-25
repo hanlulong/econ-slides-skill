@@ -1,0 +1,2 @@
+# The repository ignores PNG files under tests/; this deck needs its three figures.
+!*.png

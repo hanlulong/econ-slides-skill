@@ -3,32 +3,40 @@
 
 Usage:
     python3 <skill-dir>/scripts/compile_deck.py talk.tex
-        [--engine xelatex|pdflatex|lualatex] [--build-dir build]
-        [--themes-dir PATH] [--passes 2] [--timeout 600] [--json]
+        [--engine xelatex|pdflatex|lualatex] [--build-dir build] [--handout]
+        [--themes-dir PATH] [--passes N] [--timeout 600] [--json]
 
---engine defaults to the deck's ``% !TEX program = ...`` line (pdflatex,
-xelatex or lualatex, within its first 20 lines), else xelatex. An explicit
---engine always wins.
+The engine is --engine; else the deck's ``% !TEX program = ...`` line (first
+20 lines); else the one that made <name>.pdf or <name>.log beside the source,
+or that latexmkrc sets ($pdf_mode, or the program in $pdflatex); else xelatex.
+The choice and its reason are printed:
+another engine moves text by a few points and changes glyphs. Other documents
+in the folder do not count, so give a copy of an older deck its --engine.
 
-Runs the engine non-interactively, parses the log, and prints a compact
-human/machine-readable verdict: OK with page count, or the first real error
-with its line number and a triage hint. Exit code 0 on success, 1 on failure,
-3 if the helper itself crashes.
+Runs the engine non-interactively until slide numbers, references and links
+settle (at most 5 passes; one is enough after a wording edit), parses the log,
+and prints a compact verdict: OK with page count, or the first real error with
+its line number, if TeX gives one, and a triage hint; the file is named when it
+is not the main one. ``--handout`` builds <name>-handout.pdf
+with Beamer's handout option and leaves the source alone. Exit code 0 on
+success, 1 on failure (also when TeX wrote no page), 3 if the script crashes.
 
 When the source (including local \\input files) uses \\bibliography{...} or
-\\addbibresource{...}, BibTeX or Biber runs between the first and the final
-passes. It runs from the source directory, as an in-place build would, so
-relative paths such as \\bibliography{../refs} resolve; its .bbl goes to the
-build directory. If the tool cannot find a database or style file, a prebuilt
-<stem>.bbl beside the source (an arXiv or Overleaf export, or an earlier
-in-place build) is used instead of the empty one the tool wrote. Undefined
-citations and cross-references left in the final log are counted as
-``undefined_refs``; check_deck.py treats them as a hard blocker.
+\\addbibresource{...}, BibTeX or Biber runs after the first pass. It runs from
+the source directory, as an in-place build would, so relative paths such as
+\\bibliography{../refs} resolve; its .bbl goes to the build directory. If the
+tool cannot find a database or style file, a prebuilt <stem>.bbl beside the
+source (an arXiv or Overleaf export, or an earlier in-place build) is used
+instead of the empty one the tool wrote. Undefined citations and
+cross-references left in the final log are counted as ``undefined_refs``;
+check_deck.py treats them as a hard blocker. ``dead_links`` lists link targets
+that pdfTeX or LuaTeX reports as missing.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -40,7 +48,8 @@ from pathlib import Path
 
 # Sibling helpers are imported by path so the script runs from any directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_script import tex_tree  # noqa: E402  (no PyMuPDF dependency)
+from tex_source import (  # noqa: E402  (standard library only)
+    lost_frames, plain_errors, read_source, run_script, skill_version)
 
 # scripts/ and themes/ ship side by side in the skill folder
 # (skills/econ-slides/ in the repository). resolve() follows a symlinked or
@@ -63,12 +72,23 @@ def missing_file_hint(name: str) -> str:
             "the .tex file (figures and \\input files are not TeX packages).")
 
 
+def unicode_hint(char: str, code: str | None) -> str:
+    """pdfLaTeX stops at a character that no loaded package defines."""
+    name = " ".join(filter(None, (char.strip(), code)))
+    return (f"pdfLaTeX does not know the character {name}. Type its TeX "
+            "command instead ($\\beta$, $\\in$), or compile with --engine "
+            "xelatex and check there that the font has it.")
+
+
 TRIAGE = [
     (r"! LaTeX Error: File `([^']+)' not found", missing_file_hint),
     # A figure named with its extension: XeTeX, then the pdfTeX/LuaTeX drivers.
     (r"! Unable to load picture or PDF file '([^']+)'", missing_file_hint),
     (r"! Package (?:pdftex|luatex|xetex|dvipdfmx)\.def Error: File `([^']+)' "
      r"not found", missing_file_hint),
+    (r"! (?:LaTeX|Package inputenc) Error: Unicode char(?:acter)? "
+     r"(?:\\u8:)?(.*?)(?: \((U\+[0-9A-Fa-f]+)\))?\s+(?:\(inputenc\)\s+)?"
+     r"not set up", unicode_hint),
     (r"! Undefined control sequence",
      "Undefined command — usually a macro used without its package, or a typo."),
     (r"! Missing \$ inserted",
@@ -81,6 +101,9 @@ TRIAGE = [
      "Unbalanced braces — often an unescaped % or & inside a table cell."),
     (r"! LaTeX Error: Command \\(\w+) already defined",
      "Macro clash: \\{0} defined twice — likely a package conflict."),
+    (r"! Illegal parameter number in definition of",
+     "A definition that uses #1 sits inside a frame — move the macro or the "
+     "TikZ style to the preamble, or make the frame [fragile]."),
     (r"! Dimension too large",
      "A length overflowed — usually a resizebox/includegraphics with a bad value."),
 ]
@@ -110,6 +133,66 @@ def engine_from_directive(text: str) -> tuple[str | None, str | None]:
     return None, None
 
 
+# latexmk: $pdf_mode 1 = pdflatex, 4 = lualatex, 5 = xelatex.
+PDF_MODES = {"1": "pdflatex", "4": "lualatex", "5": "xelatex"}
+RC_VALUE = r"^[^#\n]*\$%s\s*=\s*(.*)"
+# First line of a log, or the Producer/Creator of a PDF. xdvipdfmx is the
+# driver XeTeX uses; "LuaHBTeX" and "LuaTeX" both mean lualatex.
+ENGINE_NAMES = ((r"pdfe?TeX", "pdflatex"), (r"XeTeX|xdvipdfmx", "xelatex"),
+                (r"Lua(?:HB)?TeX", "lualatex"))
+
+
+def engine_named_in(text: str) -> str | None:
+    for pattern, engine in ENGINE_NAMES:
+        if re.search(pattern, text):
+            return engine
+    return None
+
+
+def pdf_engine(pdf: Path) -> str | None:
+    """Engine named in a PDF's Producer field, if PyMuPDF can read it."""
+    if not pdf.is_file():
+        return None
+    try:
+        import pymupdf
+        pymupdf.TOOLS.mupdf_display_errors(False)     # they go to stdout, into the --json
+        with pymupdf.open(pdf) as doc:
+            return engine_named_in(doc.metadata["producer"] or "")
+    except Exception:  # noqa: BLE001  (no PyMuPDF, or an unreadable PDF)
+        return None
+
+
+def engine_from_evidence(tex: Path) -> tuple[str, str, str] | None:
+    """Find the engine an existing deck was built with.
+
+    Another engine changes glyphs and moves text by a few points. Looks only
+    beside the source: its own PDF, its own log, then latexmkrc. Returns
+    ``(engine, source, reason)``.
+    """
+    pdf, log = tex.with_suffix(".pdf"), tex.with_suffix(".log")
+    engine = pdf_engine(pdf)
+    if engine:
+        return engine, "pdf", f"{pdf.name} beside the source"
+    if log.is_file():
+        with log.open(encoding="utf-8", errors="replace") as handle:
+            engine = engine_named_in(handle.readline())
+        if engine:
+            return engine, "log", f"{log.name} beside the source"
+    for name in (".latexmkrc", "latexmkrc"):
+        rc = tex.parent / name
+        if rc.is_file():
+            text = rc.read_text(encoding="utf-8", errors="replace")
+            mode, command = ((re.findall(RC_VALUE % key, text, re.M) or [""])[-1]
+                             for key in ("pdf_mode", "pdflatex"))
+            # Many files keep mode 1 and put another engine into $pdflatex.
+            program = re.search("|".join(ENGINES), command)
+            if program and mode[:1] in ("", "1"):
+                return program[0], "latexmkrc", f"$pdflatex in {name}"
+            if mode[:1] in PDF_MODES:
+                return PDF_MODES[mode[:1]], "latexmkrc", f"$pdf_mode in {name}"
+    return None
+
+
 # The context line TeX prints under an error (``l.12 \pdfgentounicode``)
 # ends with the offending control sequence.
 CONTEXT_LINE_RE = re.compile(r"^l\.\d+ (.*)$", re.M)
@@ -121,7 +204,7 @@ def pdftex_only_primitive(log_text: str) -> str | None:
     XeTeX and LuaTeX lack most pdfTeX primitives (\\pdfgentounicode,
     \\pdfglyphtounicode, \\pdfminorversion ...), so such a deck needs pdfLaTeX.
     """
-    log_text = unwrap_log(log_text)
+    log_text = plain_errors(unwrap_log(log_text))
     error = re.search(r"^! Undefined control sequence\.", log_text, re.M)
     if not error:
         return None
@@ -153,23 +236,58 @@ def installed_engine(engine: str) -> Path | None:
     return None
 
 
-def find_error(log_text: str) -> tuple[str, str] | None:
+def find_error(log_text: str, files: tuple[Path, ...] = ()) -> tuple[str, str] | None:
     """Return (error_line, hint) for the first hard error in the log.
 
-    The log is unwrapped first, so an error line is reported whole.
+    The log is unwrapped first, so an error line is reported whole, and it may
+    have been written with ``-file-line-error``. ``files``: the sources of the
+    deck, the main file first.
     """
-    log_text = unwrap_log(log_text)
+    raw = unwrap_log(log_text)
+    log_text = plain_errors(raw)
     for pattern, hint in TRIAGE:
         m = re.search(pattern, log_text)
         if m:
-            line_m = re.search(re.escape(m.group(0)) + r".*?\nl\.(\d+)", log_text, re.S)
-            loc = f" (source line {line_m.group(1)})" if line_m else ""
             text = hint(*m.groups()) if callable(hint) else hint.format(*m.groups())
-            return m.group(0) + loc, text
-    m = re.search(r"^! (.+)$", log_text, re.M)
-    if m:
-        return m.group(0), "Unrecognized error — read the log around this line."
-    return None
+            break
+    else:
+        m = re.search(r"^! (.+)$", log_text, re.M)
+        text = "Unrecognized error — read the log around this line."
+    if not m:
+        return None
+    return " ".join(m.group(0).split()) + error_place(raw, log_text, m, files), text
+
+
+def error_place(raw: str, log_text: str, error: re.Match, files: tuple[Path, ...]) -> str:
+    """`` (source line 5)`` of the main file, or `` (sub/part.tex, line 5)``.
+
+    TeX prints the line with the error up to where it stopped (``l.5 a \\foo``).
+    The file is the one that -file-line-error names, or the source that has
+    this text in this line; when several have it, all are named.
+    """
+    # Up to the next error: that line is not the line of this one.
+    after = re.split(r"\n! (?!Emergency stop)", log_text[error.end():], maxsplit=1)[0]
+    found = re.search(r"(?:\n|\.\.\.)l\.(\d+) ?([^\n]*)", after)
+    if not found:
+        return ""
+    number = int(found[1])
+    named = re.match(r"(?!!)(?:\./)?(.+?\.\w+):\d+: ",
+                     raw.split("\n")[log_text.count("\n", 0, error.start())])
+    if named:
+        names = [named[1]]
+    else:
+        def letters(text: str) -> str:
+            return re.sub(r"\^\^[0-9a-f]{2}|\^\^I|[^!-~]", "", text)
+        names, shown = [], letters(found[2]).lstrip(".")
+        for path in files:
+            lines = path.read_text(encoding="utf-8", errors="replace").split("\n")
+            if number <= len(lines) and shown in letters(lines[number - 1]):
+                names.append(os.path.relpath(path, files[0].parent))
+        if files and not names:
+            return f" (line {number} of the file TeX was reading; the log names it)"
+    if names in ([], [files[0].name] if files else []):
+        return f" (source line {number})"
+    return f" ({' or '.join(names)}, line {number})"
 
 
 def page_count(log_text: str) -> int | None:
@@ -193,18 +311,36 @@ def page_count(log_text: str) -> int | None:
 MAX_PRINT_LINE = 79
 
 
-def unwrap_log(log_text: str, width: int = MAX_PRINT_LINE) -> str:
-    """Rejoin log lines that TeX hard-wrapped at ``width`` columns.
+def read_log_text(path: Path) -> str:
+    """Read a TeX log.
 
-    A line of exactly ``width`` characters continues on the next one, so a
-    warning such as ``Citation `key' on p`` / ``age 1 undefined`` is read
-    whole wherever the break fell.
+    pdfTeX counts bytes, not characters, when it wraps a line, and may break
+    in the middle of an accented letter. Such lines are joined here, before
+    they are decoded; ``unwrap_log`` joins the others.
+    """
+    raw = path.read_bytes().replace(b"\r\n", b"\n")
+    lines = raw.split(b"\n")
+    if re.search(rb"pdfe?TeX", lines[0]):
+        raw = b"".join(
+            line if len(line) == MAX_PRINT_LINE and not line.isascii()
+            else line + b"\n" for line in lines)[:-1]
+    return raw.decode("utf-8", errors="replace")
+
+
+def unwrap_log(log_text: str) -> str:
+    """Rejoin log lines that TeX hard-wrapped at 79 columns.
+
+    A line of exactly that length continues on the next one, so a warning
+    such as ``Citation `key' on p`` / ``age 1 undefined`` is read whole
+    wherever the break fell.
     """
     lines: list[str] = []
     pending = ""
-    for line in log_text.split("\n"):
+    source = log_text.split("\n")
+    for line, after in zip(source, [*source[1:], ""]):
         pending += line
-        if len(line) != width:
+        # TeX starts "l.9 ...", which names the line of an error, on a new line.
+        if len(line) != MAX_PRINT_LINE or re.match(r"l\.\d+ ", after):
             lines.append(pending)
             pending = ""
     if pending:
@@ -261,6 +397,41 @@ def undefined_references(log_text: str) -> dict:
     return {"items": items, "hyper": hyper,
             "summary": bool(UNDEFINED_SUMMARY_RE.search(log_text)),
             "biber_rerun": bool(BIBER_RERUN_RE.search(log_text))}
+
+
+# A link to a frame label or \\hypertarget that does not exist: pdfTeX says
+# "name{x} has been referenced but does not exist", LuaTeX (despite the
+# wording) "unreferenced destination with name 'x'". XeTeX logs nothing.
+DEAD_DEST_RE = re.compile(
+    r"\(dest\):\s*name\{([^{}]+)\}\s+has been referenced but does not exist"
+    r"|\(pdf backend\):\s*unreferenced destination with name '([^']+)'")
+
+
+def dead_destinations(log_text: str) -> list[str]:
+    """Link targets that pdfTeX or LuaTeX reports as missing."""
+    return list(dict.fromkeys(
+        (a or b).replace("\n", "")
+        for a, b in DEAD_DEST_RE.findall(unwrap_log(log_text))))
+
+
+# Files that carry numbers and links from one pass to the next.
+STATE_SUFFIXES = (".aux", ".nav", ".toc", ".snm", ".out", ".bbl", ".lof", ".lot")
+MAX_PASSES = 5
+
+
+def state_files(build: Path, job: str, included: list[Path]) -> list[Path]:
+    return ([build / (job + suffix) for suffix in STATE_SUFFIXES]
+            + [build / name.with_suffix(".aux") for name in included])
+
+
+def build_state(paths: list[Path]) -> str:
+    """Hash of the auxiliary files; equal before and after a pass = settled."""
+    digest = hashlib.sha256()
+    for path in paths:
+        digest.update(path.name.encode() + b"\0")
+        if path.is_file():
+            digest.update(path.read_bytes())
+    return digest.hexdigest()
 
 
 def undefined_count(info: dict) -> int:
@@ -335,7 +506,7 @@ MISSING_BIB_INPUT_RE = re.compile(
 
 
 def run_bibliography(tool: str, tex: Path, build: Path, env: dict,
-                     timeout: float) -> dict:
+                     timeout: float, job: str) -> dict:
     """Run BibTeX or Biber for ``tex`` after the first engine pass.
 
     Both run from the source directory, the directory an in-place build uses,
@@ -350,18 +521,18 @@ def run_bibliography(tool: str, tex: Path, build: Path, env: dict,
     if shutil.which(tool) is None:
         bib["warning"] = f"{tool} not on PATH; citations stay undefined"
         return bib
-    bbl = build / (tex.stem + ".bbl")
+    bbl = build / (job + ".bbl")
     in_place = build == tex.parent
     prior = bbl.read_bytes() if in_place and bbl.exists() else None
     run_env = dict(env)
     if tool == "biber":
-        cmd = [tool, "--output-directory", str(build), tex.stem]
+        cmd = [tool, "--output-directory", str(build), job]
     else:
         # BibTeX writes <aux>.bbl and <aux>.blg beside the .aux it is given.
         # TeX Live's default openout_any=p refuses that for most absolute
         # paths and for any hidden folder. BibTeX opens no other output
         # file, so lifting the check for this one call is safe.
-        cmd = [tool, str(build / tex.stem)]
+        cmd = [tool, str(build / job)]
         run_env["openout_any"] = "a"
         # biblatex's backend=bibtex writes <stem>-blx.bib next to the .aux,
         # so a separate build folder must be on BibTeX's search path too.
@@ -382,22 +553,23 @@ def run_bibliography(tool: str, tex: Path, build: Path, env: dict,
         # errors; either way the final log reports what is left.
         tail = output.strip().splitlines()[-3:]
         bib["warning"] = f"{tool} exited {proc.returncode}: " + " | ".join(tail)
-    source_bbl = tex.parent / bbl.name
-    fallback = prior is not None or (not in_place and source_bbl.exists())
+    source_bbl = tex.with_suffix(".bbl")
+    fallback = prior is not None or (bbl != source_bbl and source_bbl.exists())
     if fallback and MISSING_BIB_INPUT_RE.search(output):
         if prior is not None:
             bbl.write_bytes(prior)  # in-place build: put the user's .bbl back
-        else:
+        elif job == tex.stem:
             bbl.unlink(missing_ok=True)  # TeX then reads the source .bbl
+        else:
+            shutil.copyfile(source_bbl, bbl)  # a handout has another job name
         bib["kept_bbl"] = str(source_bbl)
         bib["warning"] = (bib.get("warning", f"{tool} reported a missing input")
                           + f"; kept the existing {source_bbl.name} beside the source")
     return bib
 
 
-def bibliography_tool(tex: Path) -> str | None:
+def bibliography_tool(src: str) -> str | None:
     """Return ``bibtex``, ``biber``, or None for the deck's bibliography."""
-    src = tex_tree(tex)
     if BIBLATEX_RE.search(src):
         backend = re.search(r"backend\s*=\s*(\w+)", src)
         return "bibtex" if backend and backend.group(1).startswith("bibtex") \
@@ -408,20 +580,30 @@ def bibliography_tool(tex: Path) -> str | None:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("texfile", type=Path)
     ap.add_argument("--engine", default=None, choices=list(ENGINES),
-                    help="default: the deck's %% !TEX program line, else xelatex")
+                    help="default: the engine the deck was built with, as "
+                         "explained above; else xelatex")
     ap.add_argument("--build-dir", type=Path, default=None,
                     help="output directory (default: <texdir>/build)")
     ap.add_argument("--themes-dir", type=Path, default=None,
                     help="added to TEXINPUTS so \\usepackage{econ-slides-*} resolves")
-    ap.add_argument("--passes", type=int, default=2)
+    ap.add_argument("--passes", type=int, default=None,
+                    help="run exactly this many passes, but at least 3 when the "
+                         "deck has a bibliography; by default passes repeat "
+                         "until numbers and links settle (at most "
+                         f"{MAX_PASSES})")
+    ap.add_argument("--handout", action="store_true",
+                    help="build <name>-handout.pdf with Beamer's handout "
+                         "option; the source is not changed")
     ap.add_argument("--timeout", type=float, default=600,
                     help="seconds allowed per engine or bibliography run (default 600)")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     args = ap.parse_args()
-    if args.passes <= 0:
+    if args.passes is not None and args.passes <= 0:
         ap.error("--passes must be positive")
     if args.timeout <= 0:
         ap.error("--timeout must be positive")
@@ -441,22 +623,29 @@ def main() -> int:
                           "pass the path of the deck's .tex file")
     # An explicit --engine wins; then the deck's own % !TEX program line.
     engine_note = None
+    deck = read_source(tex)
+    source = deck.text
     if args.engine:
-        engine_source = "flag"
+        engine_source, engine_reason = "flag", "from --engine"
     else:
         directive, unsupported = engine_from_directive(
             tex.read_text(encoding="utf-8", errors="replace"))
+        evidence = None if directive else engine_from_evidence(tex)
         if directive:
             args.engine, engine_source = directive, "directive"
+            engine_reason = "from % !TEX program"
+        elif evidence and shutil.which(evidence[0]):
+            args.engine, engine_source, engine_reason = evidence
         else:
             args.engine, engine_source = "xelatex", "default"
+            engine_reason = "default; pass --engine if the deck needs another"
             if unsupported:
                 engine_note = (f"% !TEX program = {unsupported} is not "
                                "supported; using xelatex (pass --engine to "
                                "choose)")
     if not args.json:
-        if engine_source == "directive":
-            print(f"engine: {args.engine} (from % !TEX program)")
+        print(f"econ-slides {skill_version()}; engine: {args.engine} "
+              f"({engine_reason})")
         if engine_note:
             print(f"note: {engine_note}")
     if shutil.which(args.engine) is None:
@@ -472,7 +661,17 @@ def main() -> int:
                           "install TeX Live, MacTeX, TinyTeX or MiKTeX")
 
     build = (args.build_dir or tex.parent / "build").resolve()
-    build.mkdir(parents=True, exist_ok=True)
+    try:
+        build.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        return fail_early(f"cannot use {build} as the build folder: {exc}",
+                          "pass another --build-dir")
+    # \\include{sections/a} writes sections/a.aux below the build folder, and
+    # TeX does not create that folder itself.
+    included = [path.relative_to(tex.parent) for path in deck.files
+                if path != tex and path.is_relative_to(tex.parent)]
+    for name in included:
+        (build / name.parent).mkdir(parents=True, exist_ok=True)
 
     env = os.environ.copy()
     # Resolve before changing cwd to the deck directory. A caller may pass a
@@ -492,17 +691,32 @@ def main() -> int:
     for var in ("BIBINPUTS", "BSTINPUTS"):
         env[var] = f"{tex.parent}{sep}" + env.get(var, "")
 
+    job = tex.stem + ("-handout" if args.handout else "")
     cmd = [args.engine, "-interaction=nonstopmode", "-halt-on-error",
-           f"-output-directory={build}", tex.name]
-    bib_tool = bibliography_tool(tex)
-    # A bibliography needs one pass to write citations, the tool, and two more
-    # passes so labels and citations settle.
-    passes = max(args.passes, 3) if bib_tool else args.passes
+           f"-output-directory={build}"]
+    if args.handout:
+        cmd += [f"-jobname={job}", "\\PassOptionsToClass{handout}{beamer}"
+                f"\\input{{{tex.name}}}"]
+    else:
+        cmd.append(tex.name)
+    bib_tool = bibliography_tool(source)
+    if args.passes and bib_tool:       # citations settle in the third pass
+        args.passes = max(args.passes, 3)
     ok = True
     stdout = ""
     timed_out: str | None = None
     bib: dict | None = None
-    for index in range(passes):
+    settled = False
+    state_paths = state_files(build, job, included)
+    state = build_state(state_paths)
+    passes = 0
+    # An interrupted run leaves a cut-off .aux, and then every later build
+    # stops with an error that is not in the deck. Try once without leftovers.
+    leftovers = [] if build == tex.parent else [
+        path for path in state_paths if path.suffix != ".bbl" and path.is_file()]
+    restarted = False
+    while passes < (args.passes or MAX_PASSES):
+        passes += 1
         try:
             proc = subprocess.run(cmd, cwd=tex.parent, env=env, capture_output=True,
                                   text=True, encoding="utf-8", errors="replace",
@@ -513,19 +727,34 @@ def main() -> int:
             break
         stdout = proc.stdout
         if proc.returncode != 0:
+            if passes == 1 and leftovers:
+                for path in leftovers:
+                    path.unlink(missing_ok=True)
+                leftovers, passes, restarted = [], 0, True
+                continue
             ok = False
             break
-        if index == 0 and bib_tool:
-            bib = run_bibliography(bib_tool, tex, build, env, args.timeout)
+        if passes == 1 and bib_tool:
+            bib = run_bibliography(bib_tool, tex, build, env, args.timeout, job)
+        before, state = state, build_state(state_paths)
+        settled = before == state
+        if settled and args.passes is None:
+            break
 
-    log_path = build / (tex.stem + ".log")
-    log_text = (log_path.read_text(encoding="utf-8", errors="replace")
-                if log_path.exists() else stdout)
-    pdf_path = build / (tex.stem + ".pdf")
+    log_path = build / (job + ".log")
+    log_text = read_log_text(log_path) if log_path.exists() else stdout
+    pdf_path = build / (job + ".pdf")
+    # TeX then exits 0 and leaves an earlier PDF where it was.
+    no_pages = ok and bool(re.search(r"no pages of output", unwrap_log(log_text),
+                                     re.I))
 
-    result: dict = {"ok": ok and pdf_path.exists(), "pdf": str(pdf_path),
+    result: dict = {"ok": ok and not no_pages and pdf_path.exists(),
+                    "pdf": str(pdf_path),
                     "log": str(log_path), "engine": args.engine,
-                    "engine_source": engine_source}
+                    "engine_source": engine_source,
+                    "engine_reason": engine_reason, "passes": passes,
+                    "settled": settled, "restarted": ok and restarted,
+                    "skill_version": skill_version()}
     if engine_note:
         result["engine_note"] = engine_note
     if bib is not None:
@@ -537,6 +766,10 @@ def main() -> int:
         result["undefined_refs"] = undefined_count(undefined)
         result["undefined"] = undefined["items"]
         result["dead_hyperrefs"] = [item["key"] for item in undefined["hyper"]]
+        # None: XeTeX does not report them; check_deck.py tests the PDF.
+        result["dead_links"] = (None if args.engine == "xelatex"
+                                else dead_destinations(log_text))
+        result["lost_frames"] = lost_frames(tex)
         result["missing_glyphs"] = sum(item["kind"] == "glyph"
                                        for item in missing_characters(log_text))
     elif timed_out:
@@ -544,8 +777,13 @@ def main() -> int:
         result["hint"] = ("The engine did not finish. Look for an infinite loop "
                           "(a runaway \\loop, TikZ/pgfplots recursion, or a "
                           "prompt despite nonstopmode), or raise --timeout.")
+    elif no_pages:
+        result["error"] = "TeX wrote no pages"
+        result["hint"] = ("No slide comes between \\begin{document} and "
+                          "\\end{document}, or \\includeonly leaves them all "
+                          "out. Any PDF in the build folder is older.")
     else:
-        err = find_error(log_text)
+        err = find_error(log_text, tuple(deck.files))
         result["error"], result["hint"] = err if err else ("unknown", "inspect the log")
         primitive = (pdftex_only_primitive(log_text)
                      if args.engine in ("xelatex", "lualatex") and err
@@ -560,7 +798,8 @@ def main() -> int:
         print(json.dumps(result, indent=2))
     elif result["ok"]:
         print(f"OK: {result['pages']} pages, {result['overfull']} overfull box warnings, "
-              f"{result['undefined_refs']} undefined citations/references")
+              f"{result['undefined_refs']} undefined citations/references "
+              f"({passes} {'pass' if passes == 1 else 'passes'})")
         print(f"pdf: {pdf_path}")
         if result["undefined_refs"]:
             keys = ", ".join(f"{u['kind']} {u['key']}" for u in undefined["items"][:8])
@@ -571,6 +810,18 @@ def main() -> int:
             print("warning: \\hyperref targets with no \\label (dead links): "
                   + ", ".join(result["dead_hyperrefs"][:8])
                   + " — check_deck.py blocks delivery until they are fixed")
+        if result["restarted"]:
+            print("note: broken auxiliary files from an interrupted run were "
+                  "deleted and rebuilt")
+        for frame in result["lost_frames"]:
+            print(f"warning: Beamer drops this slide: {frame}; put braces around "
+                  "a label that holds a colon")
+        if result["dead_links"]:
+            print("warning: links to targets that do not exist, which open the "
+                  "first page: " + ", ".join(result["dead_links"][:8]))
+        if not settled:
+            print(f"warning: numbers and links still changed in pass {passes}; "
+                  "run again" + (" without --passes" if args.passes else ""))
         if result["missing_glyphs"]:
             print(f"warning: {result['missing_glyphs']} characters are missing "
                   "from the font and do not render; check_deck lists them")
@@ -583,22 +834,5 @@ def main() -> int:
     return 0 if result["ok"] else 1
 
 
-def run() -> int:
-    """Run main(), keeping a crash (exit 3) apart from a failed compile (1)."""
-    for stream in (sys.stdout, sys.stderr):  # Windows ANSI code pages
-        try:
-            stream.reconfigure(errors="backslashreplace")
-        except (AttributeError, ValueError):
-            pass
-    try:
-        return main()
-    except Exception as exc:  # noqa: BLE001  (report, never pass as a result)
-        import traceback
-        traceback.print_exc()
-        print(f"error: compile_deck.py crashed ({type(exc).__name__}: {exc}); "
-              "exit 3 means the helper failed, not the deck.", file=sys.stderr)
-        return 3
-
-
 if __name__ == "__main__":
-    sys.exit(run())
+    sys.exit(run_script(main, "compile_deck.py", "the deck"))
