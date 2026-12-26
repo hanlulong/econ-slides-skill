@@ -303,7 +303,7 @@ class ReadingTest(Rounds):
         said = self.round(None, status=1)
         self.assertIn("OPEN\n  - 2: POINT only repeats the title; say what the slide shows\n  - 3: a listener stops: "
                       "the axis has no name\n  - 4: a listener stops: none, but \"SMC\" comes early "
-                      "(nothing wrong: \"none\" first, and no \"but\")\nNEXT", said)
+                      "(nothing wrong: \"none\" first, and no \"but\", \"except\" or \"though\")\nNEXT", said)
 
     def test_a_new_figure_puts_every_stated_size_in_question(self):
         self.round(DECK, status=1)
@@ -311,7 +311,7 @@ class ReadingTest(Rounds):
         new = DECK.replace("60,90,120", "120,90,60")
         said = self.round(new, "--before", old, status=1)
         self.assertIn("figure: 3", said)
-        self.assertEqual(self.blank(), {"2": 3, "3": 4, "4": 2, "A1": 1})  # 2 and A1 state a size
+        self.assertEqual(self.blank(), {"2": 3, "3": 4, "4": 4, "A1": 1})  # 2 and A1 state a size; 4 closes
         self.assertIn("| Enrolment rises by 12 percent where the library stays open | TRUE? ",
                       self.sheet.read_text(encoding="utf-8"))
         self.assertNotIn("Parents come", self.sheet.read_text(encoding="utf-8"))
@@ -325,7 +325,7 @@ class ReadingTest(Rounds):
         # ... until an exhibit changes once more.
         self.fill()
         self.round(new.replace("120,90,60", "120,90,20"), "--before", old, status=1)
-        self.assertEqual(self.blank(), {"2": 1, "3": 4, "A1": 1})
+        self.assertEqual(self.blank(), {"2": 1, "3": 4, "4": 2, "A1": 1})
 
     def test_an_answer_ends_with_the_slide_that_explained_a_term(self):
         what = MODEL.replace("A visit costs an evening", "The price of a visit").replace(
@@ -370,11 +370,11 @@ STOP: "weigh" is odd
         old = self.keep_as("may.pdf")
         new = deck.replace("6.1 &", "2.1 &").replace("by 6.1", "by 2.1")   # the cell and its sentence
         self.round(new, "--before", old, status=1)
-        self.assertEqual(self.blank(), {"2": 3, "3": 5, "4": 3, "5": 1})
+        self.assertEqual(self.blank(), {"2": 3, "3": 5, "4": 3, "5": 2})
         self.assertNotIn("| Conclusion", self.sheet.read_text(encoding="utf-8"))
         self.fill()
         self.round(new.replace("by 6 percent\n", "by 2 percent\n"), "--before", old, status=1)
-        self.assertEqual(self.blank(), {"5": 5})                    # a corrected line is no new table
+        self.assertEqual(self.blank(), {"5": 4})                    # a corrected line is no new table
 
     def test_a_number_that_was_corrected_in_one_place_only(self):
         deck = TITLE + CLAIM.replace("12", "6") + CHART + END
@@ -459,7 +459,7 @@ class CompareTest(Rounds):
         new = deck.replace("6.1 &", "2.1 &")
         said = self.round(new, "--before", old, "--slides", "3", status=1)
         self.assertIn("reading.txt: 2, 3, 5\n", said)
-        self.assertEqual(self.blank(), {"2": 1, "3": 2, "5": 1})         # only what is still true
+        self.assertEqual(self.blank(), {"2": 1, "3": 2, "5": 2})         # only what is still true
         self.fill()
         self.round(None, "--before", old, "--slides", "3", status=0)
         self.round(None, status=1)                                       # the other answers still stand
@@ -529,7 +529,7 @@ class CompareTest(Rounds):
 
     def test_text_that_jumps_at_a_click(self):
         jump = DECK.replace("\\item Parents come", "\\click{8}\n\\item Parents come")
-        still, line = jump.replace("click{8}", "click{0}"), "text that stays (?:on the slide )?moves at a click"
+        still, line = jump.replace("click{8}", "click{0}"), "what stays (?:on the slide )?moves at a click"
         self.assertRegex(self.round(jump, status=1), f"LOOK      2: {line}")
         old = self.keep_as("jump.pdf")
         # Nobody touched the slide, or only a word on it: the jump is named once, as older than the edit.
@@ -556,8 +556,40 @@ class CompareTest(Rounds):
         said = self.round(None, "--before", old, status=1)
         self.assertIn("in four words or more, what on the changed exhibit shows the title: 3\n", said)
         self.sheet.write_text(self.sheet.read_text(encoding="utf-8").replace(
-            "exhibit\nLOOK: none", "exhibit\nLOOK: none; the bar of small towns is the highest"), encoding="utf-8")
+            "exhibit\nLOOK: none", "exhibit\nLOOK: none; all but one of the bars rise"), encoding="utf-8")
         self.round(None, "--before", old, status=0)
+
+        # A number in a bullet is no exhibit, and an edit of one slide is not asked.
+        self.round(DECK.replace("by 12 percent", "by 13 percent"), "--before", old, status=1)
+        self.assertNotIn("on this page: a changed", self.sheet.read_text(encoding="utf-8"))
+        self.sheet.unlink()
+        self.round(DECK.replace("60,90,120", "90,60,120"), "--before", old, "--slides", "3", status=1)
+        self.assertNotIn("on this page: a changed", self.sheet.read_text(encoding="utf-8"))
+
+    def test_a_conclusion_without_a_number_is_asked_after_a_new_exhibit(self):
+        deck = TITLE + CLAIM + CHART + END.replace("Enrolment rises by 6 percent", "Small towns gain more than large ones") + BACKUP
+        self.round(deck, status=1)
+        old = self.keep_as("may.pdf")
+        self.round(deck.replace("60,90,120", "120,90,60"), "--before", old, status=1)
+        closing = self.sheet.read_text(encoding="utf-8").partition("Conclusion\n")[2]
+        for line in ("Small towns gain more than large ones", "Parents come after eight at night"):
+            self.assertRegex(closing, rf"\| \W*{line} \| TRUE\? \n")
+
+    def test_a_sentence_in_new_words_is_asked_too(self):
+        self.round(DECK, status=1)
+        old, new = self.keep_as("may.pdf"), DECK.replace("People weigh the visit", "Some people weigh the visit")
+        self.round(new, "--before", old, status=1)
+        self.assertRegex(self.sheet.read_text(encoding="utf-8"), r"\| \W*Some people weigh .* \| TRUE\? \n")
+        self.fill(TRUE="no, assumed")
+        self.assertRegex(self.round(None, "--before", old, status=1), "Some people weigh .* only says an assumption again; propose")
+        self.sheet.unlink()                                          # an edit of one slide asks less
+        self.round(new, "--before", old, "--slides", "4", status=0)
+
+    def test_none_with_a_but(self):
+        for text, none in (("none; all but two dots lie above zero", True), ("none; every dot except one is above", True),
+                           ("none, but the label is small", False), ("none except the label", False),
+                           ("none; it fits, though barely", False), ("no axis has a name", False), ("None.", True)):
+            self.assertEqual(rd.says_none(text), none, text)
 
     def test_the_date_of_the_day(self):
         deck = DECK.replace("\\titlepage", "\\titlepage\nWorkshop on public places, \\today")
@@ -1002,7 +1034,7 @@ class TexTest(Rounds):
         slides.insert(1, self.SLIDE % ("new", "new", 6))
         said = self.round(self.PAGE + "".join(slides) + end, "--before", old, status=1)
         self.assertRegex(said, r"may\.pdf:\n +added: p4\n(?! )")
-        self.assertEqual(self.blank(), {"p4": 3})
+        self.assertEqual(self.blank(), {"p4": 6})                    # a new slide, and its sentences
         for _ in range(2):
             self.fill()
             self.round(None, status=1 - _)                               # now the whole talk

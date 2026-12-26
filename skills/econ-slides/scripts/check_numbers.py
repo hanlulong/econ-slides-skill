@@ -13,8 +13,9 @@ What is checked: numbers with a decimal point (0.42 or .42), numbers like
 3,214, and whole numbers followed by %, percent, percentage or basis points
 (pp, bp), Prozent, Prozentpunkte, pour cent or points de pourcentage, in every
 overlay view and at the foot of the slide. Whole numbers without such a unit
-(years, counts, list numbers; also "25 Basispunkte") and numbers inside
-included figures are not checked. A slide number matches if a number in the
+(years, counts, list numbers; also "25 Basispunkte") only get a line that names
+those from 10 up, years aside, that the paper never prints: a sample may have
+changed. Numbers inside included figures are not checked. A slide number matches if a number in the
 paper rounds to it; signs are ignored; 24% also matches 0.24, but never 24 basis
 points. Section, table and figure numbers are skipped.
 
@@ -39,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 from bisect import bisect_left
+from collections import defaultdict
 import json
 import re
 import sys
@@ -105,6 +107,12 @@ def numbers(text: str) -> list[tuple[str, float, float, str, int]]:
                     0.5 * 10.0 ** (int(power or 0) - len(digits.partition(".")[2])),
                     "bp" if unit[:1] == "b" else "%" if unit else "", match.start()))
     return out
+
+
+def counts(text: str) -> list[str]:
+    """Whole numbers from 10 up without a unit, no years: 171 markets, 49 towns."""
+    return [m[1] for m in NUMBER.finditer(text) if m[1].isdigit() and not m[2]
+            and len(m[1]) > 1 and not 1900 <= int(m[1]) <= 2100]
 
 
 def context(text: str, at: int) -> str:
@@ -229,6 +237,12 @@ def check(deck: str, papers: list[str]) -> dict:
     comma = next((s for s in (style, *own) if s is not None), False)
     notes = [f"this deck writes decimals with a comma: {commas[0].translate(SHOWN)} is "
              "read as one number"] if comma and commas else []
+    printed = {n for lines in sources for _, text in lines for n in re.findall(r"\d+", text.replace(",", ""))}
+    bare = defaultdict(list)
+    for slide in slides:
+        for n in dict.fromkeys(n for view in slide.views for n in counts(plain(view_text(view), comma))):
+            if n not in printed:
+                bare[n].append(slide.number)
     found: list[tuple[float, str, str]] = []
     for paper, lines, theirs in zip(papers, sources, own):
         theirs = comma if theirs is None else theirs
@@ -261,7 +275,8 @@ def check(deck: str, papers: list[str]) -> dict:
     if unclear:
         notes.append(f"these can be read in two ways: {', '.join(unclear[:8])}"
                      + (f" and {len(unclear) - 8} more" if len(unclear) > 8 else ""))
-    return {"paper_numbers": len(found), "notes": notes, "all_read": not unclear, "slides": rows}
+    return {"paper_numbers": len(found), "notes": notes, "all_read": not unclear, "slides": rows,
+            "counts_not_in_paper": bare}
 
 
 def report(result: dict, show_all: bool) -> None:
@@ -289,10 +304,14 @@ def report(result: dict, show_all: bool) -> None:
                              + (f"  {place}" + (f" and {more} more" if more > 0 else "")
                                 if show_all else ""))
         if lines:
-            print(f"\n{heading}: " + ("every number" if show_all else "not found in the paper"))
+            print(f"\n{heading}: " + ("every number with a decimal or a unit" if show_all else "not found in the paper"))
             print("\n".join(lines))
     print(f"\n{missing} of {total} numbers to trace by hand "
           f"({result['paper_numbers']} numbers read from the paper).")
+    print("Not among them: whole numbers without a unit, such as the size of a sample. "
+          + ("The paper never prints " + ", ".join(
+              f"{n} (slide {', '.join(where)})" for n, where in result["counts_not_in_paper"].items()) + "."
+             if result["counts_not_in_paper"] else "Compare them by eye."))
     if not result["all_read"]:
         print("The numbers in the note above may be read wrongly: compare them by eye.")
     print("A number that was found may still be the wrong one: confirm headline "

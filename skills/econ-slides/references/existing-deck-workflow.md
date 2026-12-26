@@ -40,8 +40,8 @@ even then.
 6. Report in a few lines: slide, old text, new text, what you checked. If the same
    wording stands elsewhere, or another slide has a fault, say where and leave it.
 
-Stop here unless the edit touches an exhibit, a main finding, the order, a shared
-macro, or more than two slides.
+Stop here unless the edit touches an exhibit, a main finding, an assumption, the sample, a
+definition, the order, a shared macro, or more than two slides.
 
 ## 2. What you may change without asking
 
@@ -201,9 +201,9 @@ silently, and do not improve anything.
    shows where it still stands. A false count or list of names gets the new one, not a
    vaguer word: the listener counts the bars. If the method changed, search the whole deck
    for each mention of it.
-4. If steps 2 and 3 find nothing, update and report. If they do, and the author can answer,
-   finish the update in the copy (section 2), leave the live deck on the old
-   results, and open your message with the list, the cause (change one input at a time), one
+4. If steps 2 and 3 find nothing, update and report. If they do, finish the update in the copy
+   (section 2) and leave the live deck on the old results; if nobody can answer, finish it in
+   the deck and save the old one. Open your message with the list, the cause (change one input at a time), one
    sentence of economics the speaker could say aloud, because the room asks why a number
    moved, and the choice of staying with the old results. If you cannot find the cause, the
    author decides which result stands; a likely cause from the new paper is named as likely.

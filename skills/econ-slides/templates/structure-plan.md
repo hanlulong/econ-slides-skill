@@ -17,7 +17,7 @@ approved or presented; date] | Not reviewed by the author: [draft, who made it] 
 |---|---|---|---|---|
 | keep | [approved title or sentence] | slides | [...] | [...] |
 | avoid | [refused wording] | slides, script | [...] | [...] |
-| replaced | [old number, name or term -> new one] | all | [...] | [...] |
+| replaced | [old number, name or term -> new one, both as printed] | all | [...] | [...] |
 | decided | [a layout, an order, a cut that stays cut] | [slide title] | [...] | [...] |
 | cut | [title of a slide that every accepted talk had] | main talk | [...] | [...] |
 | note | [the speaker's or a coauthor's note, and the thought behind it] | [every place it touches] | [done, how; or why not] | [...] |

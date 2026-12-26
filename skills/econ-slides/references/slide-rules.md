@@ -168,7 +168,7 @@ afterthought.
 - One bullet per click only if the author presents that way.
 - Earlier evidence stays visible and nothing jumps: fix axes, table size, and boxes
   (`overlayarea`). Every view looks finished: if reserved height or hidden table rows leave
-  a hole, use a `[t]` frame with complete versions.
+  a hole, use a `[t]` frame with complete versions, the growing part last.
 
 ## Equations
 

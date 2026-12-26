@@ -74,11 +74,12 @@ WHOLE = {"look": """what the author would circle on this page: an exhibit squeez
          "true": """yes, and the table, panel or slide you judged it against; or: no, and what is
        false. Sentence by sentence, each on a line that starts with yes or no"""}
 CHANGES = {"look": """what your change did to the page: tiny labels, uneven gaps, something squeezed or
-       off center, a note nobody needs. What it left there: a result that only repeats an
-       assumption; a title that the exhibit does not show at one look. Or: none; after a
-       changed exhibit "none; " and, in four words or more, what on it shows the title.
-       What was so before you only propose""",
-           "true": "yes; or: no and why, judged against the figure or table as it is now"}
+       off center, a note nobody needs. What it left there: a title that the exhibit does
+       not show at one look; two comparisons mixed in one legend. Or: none; after a changed
+       exhibit "none; " and, in four words or more, what on it shows the title.
+       What was so before you: name it, and offer the repair; the line may stay open""",
+           "true": """yes; or: no and why, judged against the figure or table as it is now; or, for
+       a result that only says again what the slide or the paper assumes: "no, assumed\""""}
 ALL = "all of this slide"
 GREEK = re.compile(r"\\(?:var)?(alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho"
                    r"|sigma|tau|upsilon|phi|chi|psi|omega)(?![A-Za-z])")
@@ -125,6 +126,11 @@ def plain(text: str) -> str:
     text = "".join(c for c in decimal_points(text) if not unicodedata.combining(c))
     text = re.sub(r"(?<![\w.])\.(?=\d)", "0.", text.casefold().replace("\u0131", "i").replace("\u2206", "\u03b4"))
     return re.sub(r"\bper ?cent\b", "%", re.sub(r"\s+", " ", text)).strip()
+
+
+def says_none(text: str) -> bool:
+    """"None, but ..." is no such answer; "none; all but two dots lie above zero" is one."""
+    return bool(NONE.match(re.sub(r"\ball but\b|\b(?:all|every|each)\b[^,;.]*\bexcept\b", "all", plain(text))))
 
 
 def numbers(text: str) -> set[str]:
@@ -293,7 +299,7 @@ def replaced(rows: list[dict], rounded: bool = True) -> set[str]:
 def answer(block: str, key: str) -> str:
     """However it was typed: "POINT: ...", "- **Point:** ...", on one or more lines."""
     key, stop = (rf"^[-*> \t]*{k}[* \t]*:" for k in (key, "(?:POINT|STOP|LOOK)"))
-    found = re.findall(rf"(?ims){key}(.*?)(?={stop}|^(?:\W*\||on this page:[^\n]*\n\W*LOOK\b"
+    found = re.findall(rf"(?ims){key}(.*?)(?={stop}|^(?:\W*\||\W*on this page\W[^\n]*\n\W*LOOK\b"
                        r"|Not asked, because)|\Z)", block)
     return re.sub(r"^(?:[-*>\u2022]\s+)+", "", " ".join(" ".join(found).split())).strip("* ")
 
@@ -407,11 +413,16 @@ def reading_sheet(sheet: Path, pdf: Path, slides: dict[int, Slide], names: dict[
     points, true, since = kept_answers(sheet, read, pdf, slides, title_page, terms)
     asked = set() if rows else set(true)
     rows = [r for r in rows or since if r["page"] not in (None, title_page)]
-    touched = {r["page"] for r in rows if r["exhibit"] or "numbers" in r["kinds"] or replaced([r])}
+    touched = {r["page"] for r in rows if r["exhibit"] or "numbers" in r["kinds"] or replaced([r])
+               or rows and near is not None and not small and {"wording", "added"} & set(r["kinds"])}
     elsewhere, gone, exact = any(r["exhibit"] for r in rows), replaced(rows), replaced(rows, False)
     usual = Counter(sum(s.shapes.values()) for s in slides.values()).most_common(1)[0][0]
     altered = {r["page"] for r in rows if not set(r["kinds"]) <= SAME_SLIDE}
-    drawn = {r["page"] for r in rows if r["exhibit"]}
+    drawn = {r["page"] for r in rows if r["exhibit"] and (     # a number in a bullet or a formula is no exhibit
+        (s := slides[r["page"]]).figures or s.data or len(s.loose_numbers()) > 3)}
+    # The conclusion states results without their exhibit, often without a number.
+    closing = max((page for page, s in slides.items() if elsewhere and page != title_page and not s.backup
+                   and any(x != s.title for x in statements(s))), default=0)
     still, blank, bare, against, unsaid, text = [], [], [], [], [], SHEET.format(**WHOLE if near is None else CHANGES)
     for page, s in ((page, s) for page, s in slides.items() if page != title_page):
         name, (point, stop, look) = names[page], points.get(page, ("", "", ""))
@@ -420,7 +431,7 @@ def reading_sheet(sheet: Path, pdf: Path, slides: dict[int, Slide], names: dict[
             and not any(w.kind == "math" for w in s.words())      # no number and only a title
         bare += [name] if divider and not s.backup else []
         main = not (s.backup or divider) and (page in points or not small and (near is None or page in near))
-        judged = {x: true.get((page, x), "") for x in statements(s) if page in touched or (page, x) in asked
+        judged = {x: true.get((page, x), "") for x in statements(s) if page in touched or page == closing or (page, x) in asked
                   or states_size(x) and (elsewhere or gone & numbers(x))
                   or any(len(n) > 1 for n in exact & numbers(x))}
         if near is None and (main or judged or (page, ALL) in asked):
@@ -430,7 +441,7 @@ def reading_sheet(sheet: Path, pdf: Path, slides: dict[int, Slide], names: dict[
         seen = main and (near is None or page in altered)            # nothing to look for on a neighbour
         more = "" if not main else extras(s, doc[s.pages[-1]]) if near is None else \
             "a changed exhibit" if page in drawn else ""
-        unsaid += [name] if more and look and NONE.match(plain(look)) and word_length(look) < 5 else []
+        unsaid += [name] if more and look and not small and says_none(look) and word_length(look) < 5 else []
         text += f"## {s.number} (PDF p. {page}): {s.name}\n" + (
             f"first seen here: {', '.join(terms[page]) or '-'}\nPOINT: {point}\nSTOP: {stop}\n" if main else "") \
             + (f"on this page: {more}\n" if more else "") \
@@ -442,11 +453,13 @@ def reading_sheet(sheet: Path, pdf: Path, slides: dict[int, Slide], names: dict[
         against += [name] if re.fullmatch(r"(?i)(?:still )?(?:yes|true|correct|ok)\W*", judged.get(ALL, "")) else []
         if main and point and difflib.SequenceMatcher(None, plain(point), plain(s.title)).ratio() > .85:
             still.append(f"{name}: POINT only repeats the title; say what the slide shows")
-        still += [f"{name}: {what}: {short(said)}" + (" (nothing wrong: \"none\" first, and no \"but\")" if re.match(
+        still += [f"{name}: {what}: {short(said)}" + (" (nothing wrong: \"none\" first, and no \"but\", \"except\" or \"though\")" if re.match(
                       r"(?i)no|ok|fine|nothing|only|same", said) else "")
                   for what, said in (("a listener stops", stop), ("the page", look))
-                  if main and said and not NONE.match(plain(said))]
+                  if main and said and not says_none(said)]
         still += [f"{name}: not true: {short(a)}" if x == ALL else
+                  f"{name}: \"{short(x, 110)}\" only says an assumption again; propose to cut it"
+                  if re.match(r"no\W+(?:only )?assumed", a.lower()) else
                   f"{name}: \"{short(x, 110)}\" is not true any more: {short(a, 110)}" for x, a in judged.items()
                   if a and not re.match(r"(?:still )?(?:yes|true|correct|ok)\b", a.lower())]
     if small and "| TRUE? " not in text:
@@ -555,14 +568,16 @@ def visible_faults(pdf: Path, tex: Path, before: Path | None, same: set[int], lo
             looks.append(f"{text} ({short(group[0]['detail'], 90)})")
         else:
             print(f"STYLE     {text}")
-    # No single page shows a jump, so one that is older than the edit is named too.
-    new = [(f["page"], f["detail"]) for f in deck["new_prompts"] or []]
-    old_jumps = [f for f in deck["findings"] if before and f["check"] == "click-jump"
-                 and (f["page"], f["detail"]) not in new]
-    if old_jumps:
-        looks.append(f"{', '.join(dict.fromkeys(map(short_place, old_jumps)))}: text that stays moves at a click, as it "
-                     f"did before your edit ({short(old_jumps[0]['detail'], 90)}). If the move has no purpose, offer a "
-                     "steady page; in a small edit only say where; in an unreviewed draft correct it")
+    # What no single page shows is named too when it is older than the edit.
+    for check, what, better in (
+            ("click-jump", "what stays moves at a click", "If the move has no purpose, offer a steady page"),
+            ("back-mismatch", "the way back from this backup leads elsewhere", "Offer the repair")):
+        named = [(f["page"], f["detail"]) for f in prompts[check]]
+        older = [f for f in deck["findings"] if before and f["check"] == check and (f["page"], f["detail"]) not in named]
+        if older:
+            looks.append(f"{', '.join(dict.fromkeys(map(short_place, older)))}: {what}, as it did before your edit "
+                         f"({short(older[0]['detail'], 90)}). {better}; in a small edit only say where; in an "
+                         "unreviewed draft correct it")
     for note in deck["notes"]:
         print(f"NOTE      {short(note, 300)}")
     return [f"{', '.join(dict.fromkeys(map(short_place, group)))}: {group[0]['check']}: "

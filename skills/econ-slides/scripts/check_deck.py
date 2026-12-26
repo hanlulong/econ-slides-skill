@@ -159,7 +159,7 @@ LOG_ONLY_CHECKS = ("compile-error", "missing-glyph", "overfull",
 # What to do, printed once per check.
 ADVICE = {
     "text-overlap": "text overlaps other text, or a picture hides part of it",
-    "click-jump": "text that stays on the slide moves at a click, so the room "
+    "click-jump": "what stays on the slide moves at a click, so the room "
                   "loses its place; keep it where it stands on every view, "
                   "unless the move is the point",
     "shrunk-text": "set smaller than its neighbours; cut words instead of "
@@ -1619,43 +1619,62 @@ def moved_by_click(before: fitz.Page, after: fitz.Page) -> tuple[float, str] | N
     farthest. None if every line keeps its place, or if the click changes most
     of the slide: a new picture under the old caption is no jump."""
     limit, scale = before.rect.height * FOOTER_ZONE, PAGE_HEIGHT_PT / before.rect.height
-    old, new = ([w for w in page.get_text("words") if w[3] < limit] for page in (before, after))
-    places, kept = {}, 0
-    for i, j, size in SequenceMatcher(None, [w[4] for w in old], [w[4] for w in new],
+    pictures = [[(x, box) for x, box in figure_boxes(page) if not fills_page(page, box)] for page in (before, after)]
+    swapped = {x for x, _ in pictures[0]} ^ {x for x, _ in pictures[1]}
+    # The labels of a picture that only one view shows are its own.
+    old, new = ([w for w in page.get_text("words") if w[3] < limit and not any(
+        x in swapped and box.contains(fitz.Point((w[0] + w[2]) / 2, (w[1] + w[3]) / 2)) for x, box in some)]
+        for page, some in zip((before, after), pictures))
+    # A word that still stands at its place has not moved, also if the click shows
+    # the same word again before it: "Yes" in the next column of a table.
+    there, places = defaultdict(list), {}
+    for j, w in enumerate(new):
+        there[w[4]].append(j)
+    for i, w in enumerate(old):
+        j = next((j for j in there[w[4]] if max(abs(new[j][n] - w[n]) for n in (0, 3)) * scale < 1), None)
+        if j is not None:
+            there[w[4]].remove(j)
+            places[i] = (0, 0)
+    rest = [i for i in range(len(old)) if i not in places]
+    free = sorted(j for some in there.values() for j in some)
+    for i, j, size in SequenceMatcher(None, [old[i][4] for i in rest], [new[j][4] for j in free],
                                       autojunk=False).get_matching_blocks():
-        kept += size
-        places.update({i + k: tuple((new[j + k][n] - old[i + k][n]) * scale for n in (0, 3))
-                       for k in range(size)})
-    if 2 * kept < len(old):
+        places.update({rest[i + k]: tuple((new[free[j + k]][n] - old[rest[i + k]][n]) * scale
+                                          for n in (0, 3)) for k in range(size)})
+    if 2 * len(places) < len(old):
         return None
     lines = defaultdict(list)
     for i, word in enumerate(old):
         lines[word[5:7]].append(i)
-    moved = []
+    # A picture that both views show once, by its box; the small ones are bullets.
+    one, two = ({x: box for x, box in some if box.width > 40 and [y for y, _ in some].count(x) == 1} for some in pictures)
+    moved = [(far, 3, "a picture") for x in one.keys() & two.keys()
+             if (far := scale * max(abs(one[x][n] - two[x][n]) for n in range(4))) >= MOVED_PT]
     for line in lines.values():
         by = [places.get(i) for i in line]
         # The whole line, in one piece: a word set in bold pushes only the rest of its line.
         if None not in by and all(max(abs(a - b) for a, b in zip(one, by[0])) < 1 for one in by):
             far = max(map(abs, by[0]))
-            if far >= MOVED_PT:
-                moved.append((far, len(line), " ".join(old[i][4] for i in line)))
-    if sum(count for _, count, _ in moved) < 3:
+            text = " ".join(old[i][4] for i in line)
+            if far >= MOVED_PT and re.search(r"[^\W\d_]", text):       # a value over a bar is no text
+                # Chinese has no spaces: two characters count as a word.
+                moved.append((far, len(line) + len(re.findall("[\u3040-\u30ff\u4e00-\u9fff]", text)) // 2, text))
+    if sum(count for _, count, _ in moved) < 2:
         return None
     far, _, text = max(moved, key=lambda m: (m[1] > 2, m[0]))
     return far, text
 
 
 def check_clicks(doc: fitz.Document, slides: list[dict]) -> list[dict]:
-    """The click that moves text farthest, one finding for each slide."""
+    """One finding for each click that moves text."""
     found = []
     for slide in slides:
-        jumps = [(*jump, page) for page in range(slide["first"], slide["last"])
-                 if (jump := moved_by_click(doc[page - 1], doc[page]))]
-        if jumps:
-            far, text, page = max(jumps)
-            view = page - slide["first"] + 1
-            found.append(finding("click-jump", page + 1, f"view {view} to {view + 1}, by "
-                                 f"{far:.0f}pt, e.g. '{text[:50]}'"))
+        for page in range(slide["first"], slide["last"]):
+            if jump := moved_by_click(doc[page - 1], doc[page]):
+                far, text = jump
+                view = page - slide["first"] + 1
+                found.append(finding("click-jump", page + 1, f"view {view} to {view + 1}, by "
+                                     f"{far:.0f}pt, e.g. '{text[:50]}'"))
     return found
 
 

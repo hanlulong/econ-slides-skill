@@ -1271,8 +1271,33 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(seen(first, [*first, (30, 150, 11, "Students come before exams")]), [])
         self.assertEqual(seen(first, at(82)), [(2, "view 1 to 2, by 8pt, e.g. 'Libraries open late in twelve towns'")])
         self.assertEqual(seen(first, at(89)), [])                                    # nobody sees one point
-        self.assertEqual(seen(first, at(87), at(75)),                                 # the longest move speaks
-                         [(3, "view 2 to 3, by 12pt, e.g. 'Libraries open late in twelve towns'")])
+        self.assertEqual([page for page, _ in seen(first, at(87), at(75))], [2, 3])  # each click by itself
+        # Columns of a table come one after the other: the next "Yes" is not the first one, moved.
+        def table(columns):
+            return [first[0], first[3], *((x, y, 10, cell) for y, row in ((80, "Broadband 0.04 0.03 0.02"), (
+                96, "Region Yes Yes Yes"), (112, "Year Yes Yes Yes"), (128, "N 8,420 8,420 8,420"))
+                for x, cell in zip((30, 150, 230, 310), row.split()[:columns + 1]))]
+        self.assertEqual(seen(table(1), table(2), table(3)), [])
+        # Two words are enough, and Chinese has no spaces; a number alone may be a value over a bar.
+        for words, count in (("Fewer visits", 1), ("\u5c0f\u9547\u5f97\u76ca\u6700\u591a", 1), ("6.1", 0)):
+            doc = fitz.open()
+            for y in (120, 132):
+                page = doc.new_page(width=W, height=H)
+                page.insert_text((30, 90), "Libraries open late", fontsize=11)
+                page.insert_text((30, y), words, fontsize=11, fontname="helv" if words.isascii() else "china-s")
+            self.assertEqual(bool(cd.moved_by_click(doc[0], doc[1])), bool(count), words)
+        # The axis labels of another figure are not text that stayed; one figure on both views can move.
+        box, text = (100, 60, 300, 160), (30, 50, 11, "Libraries open late")
+        doc = draw([text, (box, "plot", "Years since")], [text, ((100, 72, 300, 172), "plot", "Years since")])
+        self.assertIsNone(cd.moved_by_click(doc[0], doc[1]))
+        doc, xref = fitz.open(), 0
+        for y in (60, 72):
+            page = doc.new_page(width=W, height=H)
+            page.insert_text((30, 50), text[3], fontsize=11)
+            photo = {"xref": xref} if xref else {"pixmap": fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 40, 20), False)}
+            xref = page.insert_image(fitz.Rect(100, y, 300, y + 100), **photo)
+        far, what = cd.moved_by_click(doc[0], doc[1])
+        self.assertEqual((round(far), what), (12, "a picture"))
         # A word set in bold pushes the rest of its line, and a new picture may keep a word of its caption.
         self.assertEqual(seen([*first, (30, 150, 11, "They stay for an hour")], [
             *first, (30, 150, 11, "They stay"), (84, 150, 11, "for an hour")]), [])
