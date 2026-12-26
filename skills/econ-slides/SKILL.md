@@ -125,7 +125,7 @@ Open them, say in one line what you found, and record in `templates/structure-pl
 - **for each slide, the accepted slide it comes from.** A new one where an accepted one exists
   needs a reason. **Then the other way,** for a new talk or an unreviewed draft: what every
   accepted talk kept in its main part comes back (`round.py --accepted`);
-- **the look of new slides and unreviewed drafts:** that of the speaker's last talk, on any
+- **the look of unreviewed drafts and new slides in new talks:** the speaker's last talk, on any
   paper (`--style-of`).
 
 **An accepted deck on this paper exists:** start from it, also when the request says "make a new
@@ -170,8 +170,8 @@ python3 <skill-dir>/scripts/round.py talk.tex --plan structure-plan.md \
 ```
 
 Leave out what you do not have; `--slides 6` says that only that slide may change. For a new talk
-or length, or an unreviewed draft, add `--accepted A.pdf B.pdf` and `--style-of OWN.pdf`. It writes
-`build/reading.txt`. Exit 1 means something is open, 2 or 3 that it did not run; LOOK lines you
+or length, or an unreviewed draft, add `--accepted A.pdf B.pdf` and `--style-of OWN.pdf`. `round.py`
+writes `build/reading.txt`. Exit 1 means something is open, 2 or 3 that it did not run; LOOK lines you
 judge. **Never change the author's text to clear its list. A clean run is not approval:** it cannot
 judge the talk. Then read, four times:
 
@@ -183,7 +183,7 @@ judge the talk. Then read, four times:
 3. **As a listener,** for a new or much changed deck. Give a new subagent only the page images in
    order, the spoken words, and one line on audience and time. It says what each page tells, where
    it got lost, and the takeaway in one sentence; it suggests no text. No subagent? Do it from the
-   images: which slide explained each word, symbol, and mark, and raised the question
+   images: which slide explained each word, symbol, and mark? Which raised the question
    that this slide answers?
 4. **For truth.** Check the numbers in a separate pass (`source-integrity.md` §Numbers pass). Where
    a result changed, judge every sentence about it, on every slide.

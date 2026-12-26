@@ -130,9 +130,9 @@ note in a few lines:
 - buttons, Back targets, appendix numbering; macros and label names.
 
 Then copy the closest existing slide and replace its content, label and source comments, using
-the deck's own macros, colors and spacing. A figure from the paper gets the colors, fonts and
-names that this deck gives the same objects. Keep list, table and font settings inside the frame.
-Keep the author's devices even where `slide-rules.md` prefers another: in one slide with a
+the deck's own macros, colors and spacing. A paper figure that you redraw gets the colors, fonts
+and names that this deck gives the same objects. Keep list, table and font settings inside the
+frame. Keep the author's devices even where `slide-rules.md` prefers another: in one slide with a
 different manner the room looks for a meaning. Change a shared macro only when every use should
 change, and then look at every page. `style-guide.md` §How Beamer reacts to an edit explains why
 one added word can move everything below it.
@@ -160,12 +160,12 @@ one added word can move everything below it.
    in words. The minutes come from slides that no accepted talk has: of these keep the new
    results that carry the claim. With only one accepted talk see `talk-structures.md` §Changing
    the length.
-5. **Lay it out as the speaker does.** If their own last talk is plain, so are new slides
-   and an unreviewed draft: bullets in one column, the exhibit alone. Accepted slides
-   stay.
+5. **Lay it out as the speaker does.** If their own last talk is plain, so are new slides and an
+   unreviewed draft: bullets in one column, nothing beside the exhibit. Accepted slides stay.
 6. **Fill in "Why each part is there" in the plan** from the paper: what is studied, why each
-   part is needed, what an estimate means in words, the closing points. The words go on the
-   slides. What an earlier talk said for the theme of its own event stays behind.
+   part is needed, what an estimate means in words, the closing points. The words go on new and
+   unreviewed slides; for an accepted one, quote its own line or propose one. What an earlier
+   talk said for the theme of its own event stays behind.
 7. Carry titles, definitions, quotations and key sentences over word for word, also where a
    draft for a similar room rewords them: the speaker knows them, and coauthors have agreed
    to them. Change one only for a fault you can name; a term this room does not know is one.
@@ -173,7 +173,8 @@ one added word can move everything below it.
    the paper lacks or contradicts is corrected or asked about.
 
 **A draft for another kind of room,** such as the public, keeps its own titles, stories and
-examples if they are true: steps 4 and 7 are for a similar room. Propose the rest.
+examples if they are true: steps 4 and 7 are for a similar room. What they would bring back, you
+only propose.
 
 ### The same slides
 

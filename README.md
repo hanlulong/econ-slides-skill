@@ -198,14 +198,15 @@ most three choices it needs from you and a numbered list of small proposals ("al
 an answer), then claims that changed or are its own words, content that left the talk,
 errors it found in the paper, and what was not checked.
 
-**The files.** The deck (`.tex`, `.pdf`, and its theme file); `results.tex`, with
-claims and numbers used more than once; `structure-plan.md`, with decisions and
-sources; `build/`, with temporary files; and the script if you want one. When it
-reworks a deck, `old/<date>/` keeps the earlier version and `cut-frames.tex` the
-slides it cut. Proposals for your own slides wait in a copy, `talk-proposed.tex`. If
-new results make one of your sentences false, the whole update waits there, and your own
-file keeps the old results until you decide. For Overleaf, upload the `.sty` files,
-`results.tex`, and the figures too.
+**The files.** The deck (`.tex`, `.pdf`, and its theme file); `results.tex`, with claims
+and numbers used more than once; `structure-plan.md`, with decisions and sources;
+`build/`, with temporary files; and the script if you want one. When it reworks a deck,
+`old/<date>/` keeps the earlier version and `cut-frames.tex` the slides it cut.
+Proposals for your own slides wait in a copy, `talk-proposed.tex`. If new results make
+one of your sentences false, the whole update waits there, and your own file keeps the
+old results until you decide. If nobody can answer, the sentence is corrected in your
+file, and the message says so. For Overleaf, upload the `.sty` files, `results.tex`, and
+the figures too.
 
 **Unpublished work.** Your agent sends what it reads to its model provider. Check that
 your coauthors, your data agreement, and the conference allow that, and whether you
@@ -220,9 +221,9 @@ listener stop, what looks wrong, is it true? The numbers on the slides are check
 the paper in a separate pass. After a small edit, it looks at the changed slides and their
 neighbors, and `compare_decks.py` shows whether any other slide changed.
 
-For a new or shorter talk, it also compares the draft with the talks you gave before: which
-slides did all of them have, and how plain do your own slides look? For a script, it lists
-each sentence of the old one that is reworded or gone.
+For a new or shorter talk, it also compares the draft with the talks you gave before:
+which slides did all of them have, and how plain do your own slides look? For a script,
+it lists the sentences of the old one, from six words up, that are reworded or gone.
 
 ### What blocks a deck
 

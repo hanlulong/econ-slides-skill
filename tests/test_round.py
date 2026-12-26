@@ -720,7 +720,7 @@ class AcceptedTest(Rounds):
             said = self.round(TITLE + CLAIM + END, "--accepted", *talks, status=1)
             self.assertRegex(said, 'LOOK      for your message, if they stay out: .*"How a family plans its evening"')
             self.assertNotIn('"Conclusion"', said)
-            self.assertNotIn("every accepted talk has", said)
+            self.assertNotIn("every accepted talk that was compared has", said)
 
     def test_a_talk_that_shares_nothing_is_only_named(self):
         other = self.talk("other.pdf", TITLE + self.GAME + self.MORE + MODEL)
@@ -759,6 +759,21 @@ class AcceptedTest(Rounds):
         near = TITLE + CLAIM + CHART.replace("Small towns gain most", title.replace("changed", "change")) + END
         self.assertNotIn("not in this deck", self.round(near, "--accepted", *old, status=1))
 
+    def test_summary_statistics_are_no_conclusion(self):
+        table = self.GAME.replace("How a family plans its evening", "Summary statistics")
+        old = [self.talk(f"{k}.pdf", TITLE + CLAIM + table + END) for k in "ab"]
+        for deck in (TITLE + CLAIM + CHART + END, TITLE + CLAIM + CHART + END + BACKUP + table):
+            self.assertIn("main part here: 1\n", self.round(deck, "--accepted", old[0], "--accepted", old[1], status=1))
+        self.assertRegex(self.round(None, "--accepted", *old, status=1), r'"Summary statistics" \(a 3, b 3\): backup')
+        results = [self.talk(f"{k}.pdf", TITLE + CLAIM + END.replace("Conclusion", "Summary of results")) for k in "cd"]
+        self.assertIn("main part here: 0\n", self.round(TITLE + CLAIM + CHART + END, "--accepted", *results, status=1))
+
+    def test_a_missing_slide_without_a_title(self):
+        bare = self.GAME.replace("{How a family plans its evening}", "")
+        old = [self.talk(f"{k}.pdf", TITLE + CLAIM + bare + END) for k in "ab"]
+        self.assertIn("main part here: 0; and 1 without a title", self.round(TITLE + CLAIM + CHART + END, "--accepted", *old, status=1))
+        self.assertNotIn("without a title", self.round(TITLE + CLAIM + bare + CHART + END, "--accepted", *old, status=1))
+
     def test_a_sibling_slide_is_not_counted_twice(self):
         men = self.GAME.replace("a family plans its evening", "men fill the evening classes")
         women = men.replace("men", "women")
@@ -779,11 +794,17 @@ class AcceptedTest(Rounds):
         boxed = TITLE + "".join(s.replace("\n\\end{frame}", "\n\\framed\n\\end{frame}") for s in slides)
         said = self.round(boxed, "--style-of", own, status=1)
         self.assertIn("box or tint on 5 of 5 slides (there 0 of 5): 2, 3, 4, 5, 6", said.partition("OPEN")[2])
+        self.assertIn("talk has less of", said)
         plan = self.write("plan.md", "| look | small note, box or tint | slides | the box holds the one formula of the talk |\n")
-        self.assertNotIn("does without", self.round(None, "--style-of", own, "--plan", plan, status=1))
+        self.assertNotIn("talk has less of", self.round(None, "--style-of", own, "--plan", plan, status=1))
+        # The kinds as the message lists them.
+        self.write("plan.md", "| look | small note, or box or tint | slides | the box holds the one formula of the talk |\n")
+        self.assertNotIn("talk has less of", self.round(None, "--style-of", own, "--plan", plan, status=1))
         said = self.round(TITLE + "".join(slides), "--style-of", own, status=1)
         self.assertIn("STYLE OF  own.pdf: box or tint on 0 of 5", said)
-        self.assertNotIn("does without", said)
+        self.assertNotIn("talk has less of", said)
+        few = self.talk("few.pdf", TITLE + CLAIM + CHART)
+        self.assertIn("few.pdf: not compared", self.round(TITLE + "".join(slides), "--style-of", few, status=1))
         self.assertIn("not found", self.round(None, "--style-of", "none.pdf", status=2))
 
     def test_the_plan_says_why_each_part_is_there(self):
@@ -794,6 +815,7 @@ class AcceptedTest(Rounds):
 | note | too slow on 3 | slide 3 | |
 | note | say "evening" | slide 2 | done, slide 2 |
 | note | [the speaker's note] | [every place] | [done, how] |
+| note | [slide 5] too much text | slide 5 | |
 | studied | slide 1 | libraries that stay open | Longer hours fill evening classes |
 | why | the model | a visit has a cost | "stay at home because it is late" |
 | means | [an estimate] | [...] | [what it says] |
@@ -802,6 +824,7 @@ class AcceptedTest(Rounds):
         points = [line[4:] for line in said.partition("OPEN\n")[2].splitlines() if line.startswith("  - ")]
         self.assertEqual(points[:-1], [
             'note "too slow on 3": say in plan.md what was done with it',
+            'note "[slide 5] too much text": say in plan.md what was done with it',
             'plan.md, why, the model: "stay at home because it is late" stands on no main slide',
             'plan.md has no filled row "ending": the paper\'s own closing points. If the talk needs none, write none and '
             'why'])
@@ -844,8 +867,13 @@ class SpeechTest(Rounds):
         for spelled in ("Here $\\varepsilon$ and $\\kappa$ say how fast they tire. ", "\u03b5 and \u03ba say how fast they tire. ",
                         "\u7cfb\u6570epsilon\u548ckappa\u5f88\u91cd\u8981\u3002 "):
             self.assertNotIn("never names", self.looks("Thank you.", model, spelled))
-        wage = MODEL.replace("People weigh", r"$w = \alpha + \beta s + \varepsilon_{it}$ and people weigh")
-        self.assertNotRegex(self.looks("Thank you.", wage), "never names|one slide of the talk only")
+        for gap in (" ", r"\;", r"\quad "):
+            wage = MODEL.replace("People weigh", r"$w = \alpha + \beta s +" + gap + r"\varepsilon_{it}$ and people weigh")
+            self.assertNotRegex(self.looks("Thank you.", wage), "never names|one slide of the talk only")
+        weight = MODEL.replace("People weigh", r"With $\lambda$ and $\mu$ people weigh")
+        for spelled in ("\u03bb and \u03bc say how fast they tire. ", r"At \$5 a visit, $\lambda$ and $\mu$ matter. "):
+            self.assertNotIn("never names", self.looks("Thank you.", weight, spelled))
+        self.assertIn("never names lambda, mu", self.looks("Thank you.", weight, "They must not read much. "))
         self.assertIn('the speech never names kappa on "A visit costs an evening"', self.looks("Thank you.", MODEL.replace(
             "People weigh", r"With $\varepsilon$ and $\kappa$ people weigh"), "Epsilon is how fast they tire. "))
 

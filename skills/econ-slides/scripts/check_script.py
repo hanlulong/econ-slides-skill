@@ -854,25 +854,32 @@ OWN_SHARE = 0.6        # of the words, in the speaker's order
 OWN_PIECE = 40         # words; a transcript without full stops is read in such pieces
 
 
+def no_slide(title: str) -> bool:
+    """A heading of questions or backups; "Research question" is a slide."""
+    return bool(CONDITIONAL_HEADING_RE.search(re.sub(r"(?i)\bresearch questions\b|\bquestion\b", " ", title)))
+
+
 def spoken_parts(path: Path, planned: bool, notes: list[str]) -> list[tuple[str, str]]:
     """(block title, its words). ``planned``: without questions and backups."""
     if path.suffix.lower() not in (".tex", ".ltx"):
         text = re.split(r"(?m)^(?:#+|=+)[ \t]+(.*)$", "# \n" + path.read_text(encoding="utf-8"))
         parts = list(zip(text[1::2], text[2::2]))           # Markdown headings
         return parts[:next((i for i, (title, _) in enumerate(parts) if planned
-                            and CONDITIONAL_HEADING_RE.search(title)), None)]
+                            and no_slide(title)), None)]
     src = read_source(path).text
     body = src.partition(r"\begin{document}")[2] or src
     if planned:         # without the deck, every heading that is no question is a slide
         titles = [clean_title(call["args"][0])
                   for name in HEADING_LEVELS for call in command_calls(src, name)]
         opening, blocks = script_blocks(
-            src, [t for t in titles if not CONDITIONAL_HEADING_RE.search(t)], notes)
+            src, [t for t in titles if not no_slide(t)], notes)
         found = [(b["title"], b["body"]) for b in (opening, *blocks)
                  if b and b["kind"] in ("opening", "main")]
         if found:
             return found
         body = body[:qa_start(body)]
+    # An unfinished sentence ends with its block.
+    body = re.sub(r"(?=\\(?:scriptframe|scriptopening|(?:sub){0,2}section)(?![A-Za-z@]))", "\n\n", body)
     for name in HEADING_LEVELS:
         body = remove_command_with_arg(body, name)
     return [("", spoken_text(body, zero_arg_macros(src), note_macros(src, notes)))]
@@ -893,7 +900,7 @@ def long_sentences(text: str, least: int = OWN_MIN_WORDS) -> list[tuple[str, lis
     return found
 
 
-def to_learn(script: Path) -> list[tuple[str, list[str]]]:
+def to_learn(script: Path, notes: list[str]) -> list[tuple[str, list[str]]]:
     """The sentences marked to be learned word for word: \\Memo, or a macro made with \\hl
     whose name does not say that it marks open work."""
     if script.suffix.lower() not in (".tex", ".ltx"):
@@ -901,7 +908,7 @@ def to_learn(script: Path) -> list[tuple[str, list[str]]]:
     src = read_source(script).text
     marks = {"Memo", "memo"} | {
         m[1] for m in re.finditer(r"\\(?:re)?newcommand\*?\{?\\(\w+)\}?\[1\]\{\\hl\{", src)
-        if not re.search(r"(?i)todo|note|fix|check|new|chang|ask|open", m[1])}
+        if not re.search(r"(?i)todo|note|fix|check|new|chang|ask|open", m[1])} - note_macros(src, notes).keys()
     body, macros = src.partition(r"\begin{document}")[2] or src, zero_arg_macros(src)
     return [found for name in sorted(marks) for call in command_calls(body, name)
             for found in long_sentences(spoken_text(call["args"][0], macros), 1)]
@@ -933,7 +940,8 @@ def since(script: Path, old: Path, notes: list[str]) -> int:
             if title != "questions, backups" and words not in talk:
                 left.append(f"  {title[:40] + ': ' if title else ''}{sentence}")
             continue
-        near = [(SequenceMatcher(None, words, new, autojunk=False).ratio() - .15 * (there != title), s)
+        near = [(SequenceMatcher(None, words, new, autojunk=False).ratio() - .15 * (there != title),
+                 s + " (now only under questions or backups)" * (there == "questions, backups" != title))
                 for there, s, new in fresh if 2 * len(set(words) & set(new)) > .5 * (len(set(words)) + len(set(new)))]
         share, new = max(near, default=(0, ""))
         where = title[:40] + ": " if title else ""
@@ -942,14 +950,14 @@ def since(script: Path, old: Path, notes: list[str]) -> int:
         else:
             gone.append(f"  {where}{sentence}")
     print(f"{len(was) - len(changed) - len(gone)} of {len(was)} sentences of {old.name} (from {OWN_MIN_WORDS} words up) "
-          "stand word for word, "
+          "stand word for word, numbers aside, "
           f"{len(changed)} are reworded, {len(gone)} are gone" + (
               ". Put back each one that no new slide, number or note changes, and tell the speaker the others:"
               if changed or gone else "."))
     for name, lines in (("Reworded:", changed), ("Gone:", gone), ("Now only under questions or backups:", left)):
         print(*([name, *lines] if lines else []), sep="\n", end="\n" if lines else "")
-    learned = {without_numbers(words) for _, words in to_learn(old)}
-    new = [sentence for sentence, words in to_learn(script) if without_numbers(words) not in learned]
+    learned = {without_numbers(words) for _, words in to_learn(old, notes)}
+    new = [sentence for sentence, words in to_learn(script, notes) if without_numbers(words) not in learned]
     if new:
         print(f"New lines to learn by heart: {len(new)}; marked in {old.name}: {len(learned)}")
         print(*(f"  {sentence}" for sentence in new), sep="\n")
@@ -981,7 +989,7 @@ def own_words(script: Path, sources: list[Path], notes: list[str]) -> int:
         print(f"error: no sentence of {OWN_MIN_WORDS} words or more in {empty}", file=sys.stderr)
         return 2
     others = [(title, sentence) for title, sentence, own in checked if not own]
-    learned = [(sentence, words) for sentence, words in to_learn(script) if len(words) >= OWN_MIN_WORDS]
+    learned = [(sentence, words) for sentence, words in to_learn(script, notes) if len(words) >= OWN_MIN_WORDS]
     new = [sentence for sentence, words in learned if not said(words)]
     if new:
         print(f"To learn by heart, but not in the speaker's words ({len(new)} of {len(learned)}); take what they "

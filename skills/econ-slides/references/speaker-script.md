@@ -37,7 +37,7 @@ to be learned first.
    not "from each region").
 5. **The speaker's notes are decisions,** a coauthor's are proposals. Give each a row `note` in
    the plan: the thought behind it and every place it touches. A refused thought stays out in
-   other words too, and "slow" may ask for fewer points.
+   other words too, and "slow" can mean too many points.
 6. If nothing exists, write the full draft in plain spoken words of the talk's language, and
    offer to adapt it to two slides that the speaker says in their own words.
 7. If the speaker works from short notes, correct them in place, in their form.
@@ -197,5 +197,5 @@ Offer this after the first full script:
 - A sentence the speaker wrote is theirs: send suggestions as a list. If it is
   inaccurate, offer a simpler true one. A changed slide changes its block, but a sentence
   the speaker prefers does not change the slide.
-- For a new venue, rewrite the opening and keep the example and the explanation of the
-  mechanism. A broader room needs new explanations, not a longer script.
+- For a new venue, adapt the opening and keep the example and the explanation of the mechanism.
+  A broader room needs new explanations, not a longer script.
