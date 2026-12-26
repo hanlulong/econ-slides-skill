@@ -20,8 +20,8 @@ Discussant"](https://ashecon.org/activities/news/how-to-be-a-good-discussant).
 
 ## Before you write
 
-- Confirm that you have the version that will be presented, and that its authors or the
-  organizers allow its use with an outside tool.
+- Assume that this is the version to be presented, and name its date. Marked confidential?
+  Ask before reading on: it goes to your model provider.
 - Read once for the impression, then for answers to your questions. Check the key
   table or equation yourself.
 - **Search the whole paper, appendix included, for each test you want to

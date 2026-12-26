@@ -1,11 +1,9 @@
 % econ-slides speaker-script starter for paper-talk.tex.
 % One \scriptframe per main frame, with the frame's exact title, in deck order.
 % If the speaker has an earlier script or a recording, start from those words.
-%   python3 <skill-dir>/scripts/check_script.py script.tex --deck talk.tex \
-%       --slot-minutes TOTAL       (or --speaking-minutes ALLOCATION)
-%   python3 <skill-dir>/scripts/compile_deck.py script.tex
+% Compile with XeLaTeX (pdfLaTeX also works).
 % On Overleaf, upload econ-slides-script.sty and results.tex beside this file.
-% After the check, copy its running clock into the time labels: {1.4 min, to 3:10}
+% A time label can also show where the clock stands after the slide: {1.4 min, to 3:10}
 \documentclass[11pt]{article}
 \usepackage{econ-slides-script} % \Click \Pause \Watch \Memo \Optional \Question
 \input{results.tex} % the same file as the deck
@@ -23,7 +21,7 @@
 \thispagestyle{fancy}
 
 \BeforeYouStart{%
-  Pace: [words per minute, from a timed read]. Checkpoints: main result by
+  Checkpoints: main result by
   [m:ss], conclusion by [m:ss]. Behind time: skip the gray passages.
   Say slowly: [two or three words or numbers that are easy to get wrong].}
 

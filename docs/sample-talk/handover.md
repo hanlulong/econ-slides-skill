@@ -43,5 +43,5 @@ demonstration paper contains errors on purpose, so the list is longer than usual
 - "First causal evidence": see point 2. Akerman, Gaarder and Mogstad (2015) also study
   productivity in firms.
 
-**Not checked:** the pace of the speaker. The script assumes 135 words a minute; time
-one run and correct it.
+**Not checked:** how fast you speak. The script assumes 135 words a minute. Tell me how
+long one run took, and I will adjust the times.

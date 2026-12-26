@@ -22,14 +22,13 @@ Under pressure people recall what they have said before; a sentence by somebody 
 to be learned first.
 
 1. Settle the slides first, except the opening (below).
-2. Look for earlier scripts, transcripts and notes, and ask in your first message for a
-   recording of a free run-through; go on meanwhile. Transcribe on the user's machine; ask
-   before sending audio anywhere.
+2. Look for earlier scripts, transcripts, recordings and notes. Transcribe on the user's
+   machine; ask before sending audio anywhere.
 3. Draft each block from these sources, in this order: what the speaker said;
    their earlier scripts; the paper's wording; new prose. Take their sentences and
    change what the deck has outdated. `check_script.py script.tex --own transcript.txt`
    counts the sentences that are theirs and lists the others: each of those needs a reason.
-   Report the count. Say "I" or "we" as the speaker does.
+   Show the speaker which sentences are new. Say "I" or "we" as the speaker does.
 4. Remove fillers, restarts and slips. Name every point and number the new version drops;
    `--own` lists the numbers. A recording is a source of wording, not of facts: correct
    wrong numbers and units.
@@ -126,7 +125,7 @@ read the slide. No new claim. End on the implication; a short "thank you" after 
 Put each cue beside the words it belongs to: at the lectern there is time to look in one
 place only.
 
-- A **Before you start** box: pace, time marks, hard words, habits to watch.
+- A **Before you start** box: time marks, hard words, habits to watch.
 - `\Watch{...}`, one line of at most about 30 words per slide: where to point,
   where to pause, a hard word, a number or unit that is easy to get wrong.
 - `\Memo{...}` marks the one or two sentences to learn by heart.
@@ -141,7 +140,7 @@ speech; `\Memo` and `\Optional` do.
 ## Time and cuts
 
 - `talk-structures.md` owns the shares of a session. The default pace is 135 words a minute,
-  pauses included. It is a guess: time one run or one block and pass `--wpm`. Until then,
+  pauses included. It is a guess: ask how long one run or block took, and pass `--wpm`. Until then,
   fill at most about 90% of a speaking time.
 - Put a time mark where the speaker can still act on it (the end of the opening, before and
   after the main result) and say what to skip if late.

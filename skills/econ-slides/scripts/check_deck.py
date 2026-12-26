@@ -1387,9 +1387,10 @@ def check_unresolved_markers(page: fitz.Page, pno: int,
         shown = ", ".join(sorted(set(blocked)))
         findings.append({
             "check": "undefined-ref", "page": pno,
-            "detail": f"unresolved citation/reference marker {shown} "
-                      f"x{len(blocked)} in the PDF text — define the key, "
-                      "run BibTeX/Biber (compile_deck.py does), or remove it"})
+            "detail": f"unresolved marker {shown} "
+                      f"x{len(blocked)} in the PDF text — define the key "
+                      "or remove it; if meant, add the line % econ-slides: "
+                      f"allow-literal-marker {' '.join(sorted(set(blocked)))}"})
     if permitted:
         shown = ", ".join(sorted(set(permitted)))
         findings.append({

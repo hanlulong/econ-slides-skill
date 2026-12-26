@@ -509,5 +509,90 @@ class CompileDeckTest(unittest.TestCase):
                                   f"{path.name}:{node.lineno}")
 
 
+class NoNeedlessStepTest(unittest.TestCase):
+    """What a script or the README can settle itself is not asked of the author."""
+
+    def test_nobody_has_to_type_a_doubled_name_or_an_unfilled_path(self):
+        for name in ("README.md", "README.zh-CN.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertNotIn("econ-slides:econ-slides", text, name)
+            self.assertNotIn("<skill-dir>", text, name)
+        for path in (*(SKILL / "templates").glob("*.tex"), *(SKILL / "templates").glob("*.md")):
+            self.assertNotIn("<skill-dir>", path.read_text(encoding="utf-8"), path.name)
+
+    @unittest.skipIf(os.name == "nt", "uses a shell script as the venv's Python")
+    def test_scripts_find_the_venv_of_the_install_step(self):
+        deck = str(SAMPLE / "conference-30min.pdf")
+        spoken = [str(SAMPLE / "script.tex"), "--deck", str(SAMPLE / "conference-30min.tex"),
+                  "--deck-pdf", deck, "--slot-minutes", "30"]
+        with tempfile.TemporaryDirectory() as tmp:
+            home, hidden = Path(tmp) / "home", Path(tmp) / "hidden"
+            hidden.mkdir()
+            for module in ("pymupdf", "fitz"):
+                (hidden / f"{module}.py").write_text("raise ImportError('hidden')\n")
+            env = {**os.environ, "HOME": str(home), "PYTHONPATH": str(hidden)}
+
+            def ask(script="check_deck.py", *args):
+                return subprocess.run([sys.executable, str(SCRIPTS / script), *(args or [deck])],
+                                      capture_output=True, text=True, env=env, cwd=ROOT)
+            missing = ask()
+            self.assertEqual(missing.returncode, 2, missing.stderr)
+            self.assertIn("where these scripts look for it", missing.stderr)
+            own = home / ".venvs" / "econ-slides" / "bin" / "python"
+            own.parent.mkdir(parents=True)
+            own.write_text(f"#!/bin/sh\nunset PYTHONPATH\nHOME='{Path.home()}' exec '{sys.executable}' \"$@\"\n")
+            own.chmod(0o755)
+            found, plain = ask(), run("check_deck.py", deck)
+            self.assertEqual((found.returncode, found.stdout), (plain.returncode, plain.stdout), found.stderr)
+            # So do the two scripts that can do without PyMuPDF, but then see less.
+            found, plain = ask("check_script.py", *spoken), run("check_script.py", *spoken)
+            self.assertEqual((found.returncode, found.stdout), (plain.returncode, plain.stdout), found.stderr)
+            texbin = Path(tmp) / "texbin"
+            texbin.mkdir()
+            for engine in ("xelatex", "pdflatex", "lualatex"):
+                (texbin / engine).write_text("#!/bin/sh\nexit 1\n")
+                (texbin / engine).chmod(0o755)
+            env["PATH"] = f"{texbin}:/usr/bin:/bin"
+            shutil.copy(deck, Path(tmp) / "talk.pdf")
+            shutil.copy(SAMPLE / "conference-30min.tex", Path(tmp) / "talk.tex")
+            found = ask("compile_deck.py", str(Path(tmp) / "talk.tex"))
+            self.assertIn("talk.pdf beside the source", found.stdout + found.stderr)
+            # A venv that does not start is "could not run", not a verdict.
+            own.write_text("#!/no/such/python\n")
+            broken = ask()
+            self.assertEqual(broken.returncode, 2, broken.stderr)
+            self.assertNotIn("Traceback", broken.stderr)
+            # A venv without PyMuPDF gets the message once; the script does not call itself forever.
+            own.write_text(f"#!/bin/sh\nexec '{sys.executable}' \"$@\"\n")
+            again = ask()
+            self.assertEqual((again.returncode, again.stderr.count("not importable")), (2, 1), again.stderr)
+
+    @unittest.skipIf(os.name == "nt", "uses a shell script as the TeX engine")
+    def test_a_tex_installation_that_is_not_on_path_is_used(self):
+        import compile_deck
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = Path(tmp) / "texbin" / "xelatex"
+            engine.parent.mkdir()
+            engine.write_text("#!/bin/sh\nexit 1\n")
+            engine.chmod(0o755)
+            deck = Path(tmp) / "talk.tex"
+            deck.write_text("\\documentclass{beamer}\n\\begin{document}\n\\end{document}\n")
+            with mock.patch.dict(os.environ, {"PATH": str(Path(tmp) / "empty")}), \
+                    mock.patch.object(compile_deck, "installed_engine", lambda name: engine), \
+                    mock.patch.object(sys, "argv", ["compile_deck.py", str(deck)]), \
+                    mock.patch("sys.stdout"), mock.patch("sys.stderr"):
+                self.assertNotEqual(compile_deck.main(), 0)
+                self.assertEqual(shutil.which("xelatex"), str(engine))
+
+    def test_a_marker_meant_as_text_is_told_the_way_out(self):
+        import check_deck
+        import pymupdf
+        page = pymupdf.open().new_page()
+        page.insert_text((72, 72), "2, 4, 8, ??")
+        detail = check_deck.check_unresolved_markers(page, 1)[0]["detail"]
+        self.assertIn("% econ-slides: allow-literal-marker ??", detail)
+        self.assertLessEqual(len(detail), 160)  # round.py prints no more
+
+
 if __name__ == "__main__":
     unittest.main()

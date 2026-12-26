@@ -49,7 +49,7 @@ from pathlib import Path
 # Sibling helpers are imported by path so the script runs from any directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tex_source import (  # noqa: E402  (standard library only)
-    lost_frames, plain_errors, read_source, run_script, skill_version)
+    load_pymupdf, lost_frames, plain_errors, read_source, run_script, skill_version)
 
 # scripts/ and themes/ ship side by side in the skill folder
 # (skills/econ-slides/ in the repository). resolve() follows a symlinked or
@@ -154,7 +154,7 @@ def pdf_engine(pdf: Path) -> str | None:
     if not pdf.is_file():
         return None
     try:
-        import pymupdf
+        pymupdf = load_pymupdf(needed=False)
         pymupdf.TOOLS.mupdf_display_errors(False)     # they go to stdout, into the --json
         with pymupdf.open(pdf) as doc:
             return engine_named_in(doc.metadata["producer"] or "")
@@ -621,6 +621,12 @@ def main() -> int:
     if not tex.is_file():
         return fail_early(f"{tex} not found",
                           "pass the path of the deck's .tex file")
+    # A new TeX installation is often not on PATH yet: use it where it stands.
+    if not any(map(shutil.which, ENGINES)):
+        found = next(filter(None, map(installed_engine, ENGINES)), None)
+        if found:
+            os.environ["PATH"] = os.pathsep.join(
+                filter(None, (os.environ.get("PATH"), str(found.parent))))
     # An explicit --engine wins; then the deck's own % !TEX program line.
     engine_note = None
     deck = read_source(tex)

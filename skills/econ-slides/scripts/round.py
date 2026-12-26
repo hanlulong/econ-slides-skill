@@ -51,7 +51,8 @@ from tex_source import (  # noqa: E402
     expand_macros, frames, plain_title, read_source, run_script, zero_arg_macros)
 
 SHEET = """\
-Answer from the page images, not from memory, and run round.py again.
+For the assistant, not the author: answer from the page images, not from memory, and run
+round.py again.
 POINT  what the slide teaches, in your own words
 STOP   the first words a listener cannot follow, quoted, and why; or: none. Look up which
        slide explained each new word, symbol and mark

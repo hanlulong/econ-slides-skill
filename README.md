@@ -38,28 +38,11 @@ the source.
 
 ## Install
 
-You need Python 3.10+ with PyMuPDF, and a TeX distribution with XeLaTeX (TeX Live,
-MacTeX, or MiKTeX). Paste this into Claude Code or Codex:
+You need Python 3.10+ and a TeX distribution with XeLaTeX (TeX Live, MacTeX, or MiKTeX).
+If the Python package PyMuPDF is missing, the agent offers to install it.
 
-```text
-Help me install the econ-slides skill from
-https://github.com/hanlulong/econ-slides-skill: clone it to a stable location,
-then link its skills/econ-slides folder as an Agent Skill — into
-~/.claude/skills/econ-slides for Claude Code and ~/.agents/skills/econ-slides
-for Codex (whichever of the two I use). If an econ-slides link is already there,
-replace it.
-Verify that xelatex is available, that `python3 --version` is 3.10 or newer,
-and that python3 can import pymupdf (PyMuPDF). If xelatex is missing, tell me
-which TeX distribution to install (MacTeX, TeX Live or MiKTeX). If the Python
-version or the PyMuPDF check fails, create ~/.venvs/econ-slides with a Python
-3.10+ and install the repo's requirements.txt there (for example
-`uv venv -p 3.12 ~/.venvs/econ-slides && uv pip install -p ~/.venvs/econ-slides -r requirements.txt`),
-and tell me to run the skill's scripts with that venv's python. Then confirm
-the skill loads.
-```
-
-Or install it as a plugin from the
-[OpenEcon.ai marketplace](https://github.com/OpenEconAI/plugins). In Claude Code:
+Install the plugin from the [OpenEcon.ai marketplace](https://github.com/OpenEconAI/plugins).
+In Claude Code:
 
 ```text
 /plugin marketplace add OpenEconAI/plugins
@@ -73,22 +56,23 @@ codex plugin marketplace add OpenEconAI/plugins
 codex plugin add econ-slides@openeconai
 ```
 
-The plugin follows tagged releases, so it can be a version behind this page. The
+If you installed it earlier as a link, without the plugin, remove that link first or keep
+it and skip the plugin (see "Update or uninstall"). With both, the skill loads twice.
+
+Start a new session, then ask in your own words; no command is needed. To call the skill by
+name, type `/econ-slides` in Claude Code or `$econ-slides` in Codex. The
 [changelog](CHANGELOG.md) says what each version added and what changes in an older deck.
 
-Use one method per client: remove a manual link before you install the plugin.
-Ordinary requests start the skill. To call it by name in Claude Code, type
-`/econ-slides`, or `/econ-slides:econ-slides` for the plugin.
-
 <details>
-<summary>Which version do I have? Update, repair an old link, uninstall</summary>
+<summary>Update or uninstall</summary>
 
 Start a new agent session after any of these steps.
 
-**Plugin.** `claude plugin list` or `codex plugin list` shows the version. To update:
+**Plugin.** In Claude Code, type `/plugin`, open **Marketplaces**, then **openeconai**, and
+turn on auto-update; the plugin then updates by itself. To update now, in a terminal:
 
 ```bash
-# Claude Code (or /plugin in a session)
+# Claude Code
 claude plugin marketplace update openeconai
 claude plugin update econ-slides@openeconai
 
@@ -96,40 +80,15 @@ claude plugin update econ-slides@openeconai
 codex plugin marketplace upgrade openeconai
 ```
 
+`claude plugin list` or `codex plugin list` shows the version.
+
 To remove it: `claude plugin uninstall econ-slides@openeconai` or
 `codex plugin remove econ-slides@openeconai`.
 
-**Manual or paste-in install.** This is a link into your clone, at the version of
-your last `git pull`. To see the link and its version (macOS, Linux, Git Bash):
-
-```bash
-for d in ~/.claude/skills ~/.agents/skills ~/.codex/skills; do
-  f="$d/econ-slides"; [ -e "$f" ] || continue
-  printf '%s -> %s | version %s\n' "$f" "$(readlink "$f" || echo 'a copy')" \
-    "$(sed -n 's/^ *version: *//p' "$f/SKILL.md" "$f/skills/econ-slides/SKILL.md" 2>/dev/null | head -1)"
-done
-```
-
-- **The link ends in `skills/econ-slides`:** update with
-  `git -C /path/to/econ-slides-skill pull`.
-- **The link ends at the clone itself, or no version is printed:** it was made with
-  0.1.x. `SKILL.md` has since moved from the top of the repository to
-  `skills/econ-slides/`. Pull, then make new links for the clients you use:
-
-  ```bash
-  git -C /path/to/econ-slides-skill pull
-  # Claude Code
-  ln -sfn "/path/to/econ-slides-skill/skills/econ-slides" ~/.claude/skills/econ-slides
-  # Codex: 0.1.x used ~/.codex/skills; remove that link, or the skill can be listed twice
-  rm -f ~/.codex/skills/econ-slides
-  mkdir -p ~/.agents/skills
-  ln -sfn "/path/to/econ-slides-skill/skills/econ-slides" ~/.agents/skills/econ-slides
-  ```
-
-  Keep the `-n`. Without it, `ln` follows the old link and puts a stray
-  `econ-slides` link inside the clone.
-- **"a copy":** delete or move that folder first, then make the link as above (`ln`
-  does not replace a real folder), or copy it again after each pull.
+**Linked copy (installed without the plugin).** Ask your agent to update econ-slides, or run
+`git pull` in the clone; `ls -l ~/.claude/skills/econ-slides` (Codex:
+`~/.agents/skills/econ-slides`) shows where it is. If the skill does not load after that, or
+the folder is a copy and not a link, paste the install prompt below again.
 
 To uninstall, remove the links, then the clone and `~/.venvs/econ-slides` if you
 want:
@@ -140,15 +99,35 @@ rm -f ~/.claude/skills/econ-slides ~/.agents/skills/econ-slides ~/.codex/skills/
 
 On Windows, `cmd /c rmdir "$env:USERPROFILE\.claude\skills\econ-slides"` (the same
 for `.agents` and an old `.codex`) removes a junction and leaves the clone alone; do
-not use `Remove-Item -Recurse`. To repair an old junction, remove it, pull, go to the
-folder that contains `econ-slides-skill`, and run the `New-Item` lines below for your client.
+not use `Remove-Item -Recurse`.
 
 </details>
 
 <details>
-<summary>Manual installation</summary>
+<summary>Install without the plugin</summary>
 
-Clone into a folder you will not move: the links point at the clone.
+For the Codex IDE extension, which has no plugins, or to get changes before they are
+released. Use the plugin or a linked copy in a client, not both. Paste this into Claude Code or Codex:
+
+```text
+Install or update the econ-slides skill from
+https://github.com/hanlulong/econ-slides-skill. If the econ-slides@openeconai
+plugin is installed in this client, remove it first. Clone the repo to a stable
+location, or git pull an existing clone, then link its skills/econ-slides folder
+as an Agent Skill — into ~/.claude/skills/econ-slides for Claude Code and
+~/.agents/skills/econ-slides for Codex (whichever of the two I use). Replace an
+econ-slides link that is already there or in the older ~/.codex/skills; if you
+find a copied folder instead, move it out of the skills folder.
+Verify that xelatex is available, that `python3 --version` is 3.10 or newer,
+and that python3 can import pymupdf (PyMuPDF). If xelatex is missing, tell me
+which TeX distribution to install (MacTeX, TeX Live or MiKTeX). If the Python
+version or the PyMuPDF check fails, create ~/.venvs/econ-slides with a Python
+3.10+ and install the repo's requirements.txt there (for example
+`uv venv -p 3.12 ~/.venvs/econ-slides && uv pip install -p ~/.venvs/econ-slides -r requirements.txt`).
+Then confirm the skill loads.
+```
+
+Or do it by hand. Clone into a folder you will not move: the links point at the clone.
 
 macOS / Linux:
 
@@ -181,10 +160,9 @@ New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.agents\skills" | Ou
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.agents\skills\econ-slides" -Target "$PWD\econ-slides-skill\skills\econ-slides"
 ```
 
-With a venv, run the scripts as `~/.venvs/econ-slides/bin/python
-<skill-dir>/scripts/...` (Windows: `...\Scripts\python.exe`), or tell the agent
-which Python has PyMuPDF. `uv run --with pymupdf python ...` works too. A fresh
-PyMuPDF 2.x install is about 265 MB; `pymupdf>=1.26,<2` is smaller and also works.
+The scripts find that venv by themselves. If PyMuPDF is in another environment, tell the
+agent which Python to use. A fresh PyMuPDF 2.x install is about 265 MB; `pymupdf>=1.26,<2`
+is smaller and also works.
 
 On a minimal TeX (BasicTeX, TinyTeX, or another `scheme-basic` install), add the
 packages that the themes, templates, and sample use (with `sudo` if your TeX tree
@@ -257,9 +235,8 @@ neighbors, and `compare_decks.py` shows whether any other slide changed.
 | `placeholder-text` | template text that was never filled in |
 
 Everything else is a prompt, such as small type, a long title, or a crowded slide.
-Prompts never change the verdict. To switch one off, put a comment in the source,
-`% econ-slides: waive density -- the audience needs the full table`: inside a frame it
-holds for that slide, elsewhere for the whole deck. Or add `--waive density` for one run.
+Prompts never change the verdict. To switch one off, for one slide or for the whole deck,
+tell the agent: "slide 9 may stay this full". It notes that in a comment in the source.
 
 ### What no check sees
 
@@ -273,11 +250,11 @@ The defaults keep the room on one thing at a time: titles short enough to read a
 glance, one column, a click only where the argument moves, and a conclusion that stays on
 screen during the questions. A deck you already have keeps its own look.
 
-**Your rules.** Copy
+**Your rules.** Say "make this a rule", and the agent writes your correction down for this
+talk, or for all your talks if you say so. To write the list yourself, copy
 [`talk-preferences.md`](skills/econ-slides/templates/talk-preferences.md) to
-`~/.config/econ-slides/` for all your talks, or put it beside one deck. It is a short
-list you fill in: words to avoid, columns, clicks, your speaking pace. What you say in
-the conversation always wins.
+`~/.config/econ-slides/` for all your talks, or put it beside one deck: words to avoid,
+columns, clicks, your speaking pace. What you say in the conversation always wins.
 
 **The theme.** A finished deck changes its theme by changing one `\usepackage` line.
 
