@@ -1,18 +1,17 @@
 # Talk preferences
 
-<!-- Optional. Copy this file to one or both places and delete what you do not
-     need:
+<!-- Optional, and you need not write it yourself. Tell the agent "make this a rule", for
+     this talk or for all your talks: it adds the line, with your reason, and quotes it
+     back. To write it by hand, copy this file to one or both places and delete what you
+     do not need:
        ~/.config/econ-slides/talk-preferences.md   for all your talks
        talk-preferences.md beside the deck         for this paper
-     The project file wins over the personal one, and what you say in the
-     conversation wins over both. The agent reads it before planning. Say
-     "make this a rule" and it adds the line here, with your reason, and quotes it
-     back. Write only what differs from the guides. Facts, sources and broken slides
-     are not preferences. -->
+     The file beside the deck wins over the personal one, and what you say in the
+     conversation wins over both. Facts, sources and broken slides are not preferences. -->
 
 ## Approval
 
-- Mode: propose / apply / approve all
+- Changes I did not ask for: propose (show me first; the default) / apply (make them, then tell me)
 - Always ask before: [the kinds of change you want to see first]
 
 ## Look
@@ -25,17 +24,17 @@
 
 - Avoid: [word or phrase] (slides / speech / both; because ...; except when ...)
 - Say [name] for [object], not [other name]
-- Slide text: [where you differ from slide-rules.md, such as full sentences]
+- Slide text: [what you do your own way, such as full sentences]
 
 ## Speaking
 
-- Pace: [words a minute], measured on [date]
+- Pace: [words a minute, or how long one run of a script took], on [date]
 - Earlier scripts and recordings: [paths]
 - Usual opening and closing words: [...]
 - Hard words: [...]
 
-## Checks to waive
+## Leave as it is
 
-- [finding name from check_deck.py]: [reason]
-<!-- In the deck this becomes "% econ-slides: waive <finding> -- <reason>".
+- [what the agent keeps reporting and you want to keep]: [reason]
+<!-- For the agent: in the deck this becomes "% econ-slides: waive <finding> -- <reason>".
      A fault the audience would see can be waived for one slide at most. -->

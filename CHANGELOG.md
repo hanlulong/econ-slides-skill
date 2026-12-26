@@ -4,6 +4,30 @@ All notable changes to econ-slides. Versions follow semantic versioning.
 From 0.2.0, release tags use the OpenEcon.ai catalog form
 `econ-slides--vX.Y.Z`; the earlier `v0.1.0` and `v0.1.1` tags stay as they are.
 
+## 0.4.1 (unreleased)
+
+Fewer things to type, install, and read. Decks look the same.
+
+### Changed
+
+- **Calling the skill.** You need no command: ask in your own words. By name it is
+  `/econ-slides` in Claude Code and `$econ-slides` in Codex, also for the plugin. Your client
+  may show the name twice, because it puts the plugin's name before the skill's.
+- **Installing.** The README starts with the plugin and says when to install without it.
+  The scripts find `~/.venvs/econ-slides` by themselves, and `compile_deck.py` finds a TeX
+  installation that is not on `PATH`. A link from 0.1.x works after `git pull`; the steps to
+  repair it are gone.
+- **Your rules.** Say "make this a rule", and the agent writes it down. The form asks for no
+  names of checks any more. To keep something the agent reports, tell it so.
+- The mode "approve all" is gone: it read as "yes to everything" and meant the opposite. To
+  be asked before every change, write "Always ask before: every change".
+- For a speaker script, the agent no longer asks for a recording first, and it shows which
+  sentences are new instead of a count. It works out your pace from the length of one run.
+- For a discussion, the agent asks about permission only when the paper is marked
+  confidential, and before it reads on.
+- The starters say "Compile with XeLaTeX" instead of a command with an unfilled path.
+- A `??` or `(?)` on a slide still blocks. The message now says what to do when it is meant.
+
 ## 0.4.0 — 2026-12-25
 
 The skill now starts from the deck you already have, when there is one. It asks and reads

@@ -10,7 +10,7 @@
 
 ## Decisions in force
 
-Mode: [propose / apply / approve all] | Reference version: [the last one the author wrote,
+Mode: [propose / apply] | Reference version: [the last one the author wrote,
 approved or presented; date] | Not reviewed by the author: [draft, who made it] | Talk: [date]
 
 | Kind | Exact words, or the choice | Where | Reason | Who, date |

@@ -72,8 +72,8 @@ decide.
 - When the author makes a comment a rule, write it with its reason into
   `talk-preferences.md` and quote the line back.
 - The mode decides how the right column is handled: *propose* (the default: show
-  and wait), *apply* (go ahead and report) or *approve all* (ask for the left
-  column too). The author's latest word on it wins.
+  and wait) or *apply* (go ahead and report); "approve all" in an older file means to ask
+  before every change. The author's latest word on it wins.
 - **A line that was wrong before you came** stays until the author decides, but it is the
   first point of your message. Outside small edits, put the corrected sentence under it in
   the source as `% PROPOSED: ...`. On a slide you have to rebuild or merge anyway, write the

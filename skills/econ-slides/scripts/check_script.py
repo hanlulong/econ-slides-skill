@@ -73,7 +73,7 @@ from typing import Any
 # The sibling module is imported by path so the script runs from any directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tex_source import (  # noqa: E402  (standard library only)
-    braced, command_calls, expand_macros, frames as tex_frames, mark_waivers,
+    braced, command_calls, expand_macros, frames as tex_frames, load_pymupdf, mark_waivers,
     optional, read_source, run_script, skill_version, take_waivers, tex_tree,
     typeset_source, waiver_names, zero_arg_macros)
 
@@ -821,9 +821,8 @@ def pdf_numbers(pdf: Path) -> set[float] | None:
     comma as ";", so "4:31%" also counts as 4.31. ValueError or RuntimeError
     when the PDF cannot be read.
     """
-    try:
-        import pymupdf
-    except ImportError:
+    pymupdf = load_pymupdf(needed=False)
+    if pymupdf is None:
         return None
     pymupdf.TOOLS.mupdf_display_errors(False)     # they go to stdout, into the --json
     # These two need PyMuPDF, and this script does not.

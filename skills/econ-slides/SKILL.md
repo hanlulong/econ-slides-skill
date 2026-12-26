@@ -3,7 +3,7 @@ name: econ-slides
 description: "Builds and edits economics research talks in LaTeX/Beamer: turns a paper into a conference, seminar, or job-market talk; edits an existing deck, from one title, number, table, or figure to a full update, a shorter cut, or a new venue; builds discussant slides; writes or revises the speaker script; compiles and checks every slide. Use when the user wants a talk, presentation, deck, or slides in Beamer or LaTeX for an economics or social-science paper, or asks about slides that already exist in a .tex deck, including small requests such as 'fix slide 6', 'shorten this title', 'update the numbers', 'move this to the appendix', 'cut this to 20 minutes', or 'check my slides'. Not for PowerPoint, Keynote, or Google Slides decks. For writing or editing the paper itself, use econ-write; for a referee report or paper review, use econ-review."
 license: MIT
 metadata:
-  version: "0.4.0"
+  version: "0.4.1"
 ---
 
 # econ-slides
@@ -183,7 +183,7 @@ judge the talk. Then read, four times:
 3. **As a listener,** for a new or much changed deck. Give a new subagent only the page images in
    order, the spoken words, and one line on audience and time. It says what each page tells, where
    it got lost, and the takeaway in one sentence; it suggests no text. No subagent? Do it from the
-   images, and say so: look up which slide explained each word, symbol, and mark, and which one
+   images: look up which slide explained each word, symbol, and mark, and which one
    raised the question that this slide answers.
 4. **For truth.** Check the numbers in a separate pass (`source-integrity.md` §Numbers pass). Where
    a result changed, judge every sentence about it, on every slide.

@@ -14,6 +14,7 @@ from __future__ import annotations
 from bisect import bisect_right
 import os
 import re
+import subprocess
 import sys
 import traceback
 from pathlib import Path
@@ -524,8 +525,12 @@ def skill_version() -> str:
     return match[1] if match else "unknown"
 
 
-def load_pymupdf():
-    """Import PyMuPDF, or stop with exit 2 and say how to get it."""
+def load_pymupdf(needed: bool = True):
+    """Import PyMuPDF, or run the script again with the Python that has it.
+
+    Without either, stop with exit 2 and say how to get it, or return None for a
+    script that can do without (``needed=False``).
+    """
     try:
         import pymupdf  # PyMuPDF >= 1.24 (``fitz`` is deprecated in 2.x)
         # Remarks on a faulty figure go to stdout by default, into the --json.
@@ -539,13 +544,25 @@ def load_pymupdf():
             import fitz  # older PyMuPDF releases
             return fitz
         except ImportError:
+            # The README's install step puts PyMuPDF there: run the same command with it, once.
+            own = (Path.home() / ".venvs" / "econ-slides"
+                   / ("Scripts/python.exe" if os.name == "nt" else "bin/python"))
+            script = Path(sys.argv[0]).resolve()
+            if (own.is_file() and "ECON_SLIDES_VENV" not in os.environ
+                    and script.is_file() and script.parent == Path(__file__).resolve().parent):
+                try:
+                    sys.exit(subprocess.call([str(own), *sys.argv],
+                                             env={**os.environ, "ECON_SLIDES_VENV": "1"}))
+                except OSError as exc:
+                    print(f"note: {own} does not start ({exc})", file=sys.stderr)
+            if not needed:
+                return None
             print("error: PyMuPDF is not importable by this Python "
                   f"({sys.executable}).\n"
-                  "  Run the script with an interpreter that has it, e.g. a venv:\n"
+                  "  Install it once, where these scripts look for it:\n"
                   "    python3 -m venv ~/.venvs/econ-slides\n"
                   "    ~/.venvs/econ-slides/bin/python -m pip install pymupdf\n"
-                  "    ~/.venvs/econ-slides/bin/python <this script> ...\n"
-                  "  or: uv run --with pymupdf python <this script> ...",
+                  "  and run the same command again.",
                   file=sys.stderr)
             sys.exit(2)
 

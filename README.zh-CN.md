@@ -31,26 +31,9 @@
 
 ## 安装
 
-需要装有 PyMuPDF 的 Python 3.10+，以及带 XeLaTeX 的 TeX 发行版（TeX Live、MacTeX 或 MiKTeX）。将以下内容粘贴到 Claude Code 或 Codex（安装指令面向智能体，请保持英文原文）：
+需要 Python 3.10+，以及带 XeLaTeX 的 TeX 发行版（TeX Live、MacTeX 或 MiKTeX）。如果缺少 Python 包 PyMuPDF，智能体会提出为你安装。
 
-```text
-Help me install the econ-slides skill from
-https://github.com/hanlulong/econ-slides-skill: clone it to a stable location,
-then link its skills/econ-slides folder as an Agent Skill — into
-~/.claude/skills/econ-slides for Claude Code and ~/.agents/skills/econ-slides
-for Codex (whichever of the two I use). If an econ-slides link is already there,
-replace it.
-Verify that xelatex is available, that `python3 --version` is 3.10 or newer,
-and that python3 can import pymupdf (PyMuPDF). If xelatex is missing, tell me
-which TeX distribution to install (MacTeX, TeX Live or MiKTeX). If the Python
-version or the PyMuPDF check fails, create ~/.venvs/econ-slides with a Python
-3.10+ and install the repo's requirements.txt there (for example
-`uv venv -p 3.12 ~/.venvs/econ-slides && uv pip install -p ~/.venvs/econ-slides -r requirements.txt`),
-and tell me to run the skill's scripts with that venv's python. Then confirm
-the skill loads.
-```
-
-也可以从 [OpenEcon.ai 插件市场](https://github.com/OpenEconAI/plugins)以插件形式安装。在 Claude Code 中：
+从 [OpenEcon.ai 插件市场](https://github.com/OpenEconAI/plugins)安装插件。在 Claude Code 中：
 
 ```text
 /plugin marketplace add OpenEconAI/plugins
@@ -64,19 +47,19 @@ codex plugin marketplace add OpenEconAI/plugins
 codex plugin add econ-slides@openeconai
 ```
 
-插件随正式发布的版本更新，可能比本页落后一个版本。各版本新增了什么、旧幻灯片会有哪些变化，见[更新日志](CHANGELOG.md)（英文）。
+如果以前是用链接方式安装的（没有用插件），请先删除该链接，或保留链接、不装插件（见“更新与卸载”）。两者并存时，技能会被加载两次。
 
-每个客户端只用一种安装方式：安装插件前，请先删除手动创建的链接。普通请求就会启动本技能。要在 Claude Code 中按名称调用，请输入 `/econ-slides`；插件安装则输入 `/econ-slides:econ-slides`。
+然后开启新会话，用平常的话提出请求即可，不需要任何命令。要按名称调用本技能，在 Claude Code 中输入 `/econ-slides`，在 Codex 中输入 `$econ-slides`。各版本新增了什么、旧幻灯片会有哪些变化，见[更新日志](CHANGELOG.md)（英文）。
 
 <details>
-<summary>我装的是哪个版本？更新、修复旧链接与卸载</summary>
+<summary>更新与卸载</summary>
 
 完成以下任一步骤后，请开启新的智能体会话。
 
-**插件。** `claude plugin list` 或 `codex plugin list` 会显示版本。更新：
+**插件。** 在 Claude Code 中输入 `/plugin`，打开 **Marketplaces**，再打开 **openeconai**，开启自动更新，此后插件会自行更新。要立即更新，请在终端运行：
 
 ```bash
-# Claude Code（或在会话中使用 /plugin）
+# Claude Code
 claude plugin marketplace update openeconai
 claude plugin update econ-slides@openeconai
 
@@ -84,33 +67,11 @@ claude plugin update econ-slides@openeconai
 codex plugin marketplace upgrade openeconai
 ```
 
+`claude plugin list` 或 `codex plugin list` 会显示版本。
+
 卸载插件：`claude plugin uninstall econ-slides@openeconai` 或 `codex plugin remove econ-slides@openeconai`。
 
-**手动安装或粘贴提示安装。** 这种安装只是指向克隆目录的链接，版本停留在你上一次 `git pull`。查看链接及其版本（macOS、Linux、Git Bash）：
-
-```bash
-for d in ~/.claude/skills ~/.agents/skills ~/.codex/skills; do
-  f="$d/econ-slides"; [ -e "$f" ] || continue
-  printf '%s -> %s | version %s\n' "$f" "$(readlink "$f" || echo 'a copy')" \
-    "$(sed -n 's/^ *version: *//p' "$f/SKILL.md" "$f/skills/econ-slides/SKILL.md" 2>/dev/null | head -1)"
-done
-```
-
-- **链接以 `skills/econ-slides` 结尾：** 用 `git -C /path/to/econ-slides-skill pull` 更新。
-- **链接指向克隆目录本身，或没有显示版本：** 这个链接是 0.1.x 时创建的。此后 `SKILL.md` 已从仓库根目录移到 `skills/econ-slides/`。先拉取更新，再为你使用的客户端建立新链接：
-
-  ```bash
-  git -C /path/to/econ-slides-skill pull
-  # Claude Code
-  ln -sfn "/path/to/econ-slides-skill/skills/econ-slides" ~/.claude/skills/econ-slides
-  # Codex：0.1.x 使用 ~/.codex/skills；请删除那个链接，否则技能可能被列出两次
-  rm -f ~/.codex/skills/econ-slides
-  mkdir -p ~/.agents/skills
-  ln -sfn "/path/to/econ-slides-skill/skills/econ-slides" ~/.agents/skills/econ-slides
-  ```
-
-  请保留 `-n`。否则 `ln` 会顺着旧链接进入克隆目录，在里面多建一个 `econ-slides` 链接。
-- **显示 “a copy”：** 先删除或移走该文件夹，再按上面的命令建立链接（`ln` 不会替换真实的文件夹），或每次更新后重新复制。
+**链接安装（未使用插件）。** 让智能体更新 econ-slides，或在克隆目录中运行 `git pull`；`ls -l ~/.claude/skills/econ-slides`（Codex：`~/.agents/skills/econ-slides`）会显示克隆目录的位置。如果之后技能仍未加载，或该文件夹是副本而不是链接，请重新粘贴下文的安装提示。
 
 卸载时删除链接即可；克隆目录和 `~/.venvs/econ-slides` 可视需要一并删除：
 
@@ -118,14 +79,34 @@ done
 rm -f ~/.claude/skills/econ-slides ~/.agents/skills/econ-slides ~/.codex/skills/econ-slides
 ```
 
-在 Windows 上，`cmd /c rmdir "$env:USERPROFILE\.claude\skills\econ-slides"`（`.agents` 和旧的 `.codex` 同理）只删除目录联接，不会动到克隆目录；不要使用 `Remove-Item -Recurse`。要修复旧的目录联接，请先删除它，拉取更新，进入 `econ-slides-skill` 所在的文件夹，再运行下文中与你的客户端对应的 `New-Item` 各行。
+在 Windows 上，`cmd /c rmdir "$env:USERPROFILE\.claude\skills\econ-slides"`（`.agents` 和旧的 `.codex` 同理）只删除目录联接，不会动到克隆目录；不要使用 `Remove-Item -Recurse`。
 
 </details>
 
 <details>
-<summary>手动安装</summary>
+<summary>不使用插件的安装方式</summary>
 
-请克隆到一个不会再移动的文件夹：链接指向的就是这个克隆目录。
+适用于不支持插件的 Codex IDE 扩展，或想在正式发布前用上新改动的情况。每个客户端只用插件或链接中的一种。将以下内容粘贴到 Claude Code 或 Codex（安装指令面向智能体，请保持英文原文）：
+
+```text
+Install or update the econ-slides skill from
+https://github.com/hanlulong/econ-slides-skill. If the econ-slides@openeconai
+plugin is installed in this client, remove it first. Clone the repo to a stable
+location, or git pull an existing clone, then link its skills/econ-slides folder
+as an Agent Skill — into ~/.claude/skills/econ-slides for Claude Code and
+~/.agents/skills/econ-slides for Codex (whichever of the two I use). Replace an
+econ-slides link that is already there or in the older ~/.codex/skills; if you
+find a copied folder instead, move it out of the skills folder.
+Verify that xelatex is available, that `python3 --version` is 3.10 or newer,
+and that python3 can import pymupdf (PyMuPDF). If xelatex is missing, tell me
+which TeX distribution to install (MacTeX, TeX Live or MiKTeX). If the Python
+version or the PyMuPDF check fails, create ~/.venvs/econ-slides with a Python
+3.10+ and install the repo's requirements.txt there (for example
+`uv venv -p 3.12 ~/.venvs/econ-slides && uv pip install -p ~/.venvs/econ-slides -r requirements.txt`).
+Then confirm the skill loads.
+```
+
+也可以手动安装。请克隆到一个不会再移动的文件夹：链接指向的就是这个克隆目录。
 
 macOS / Linux：
 
@@ -158,7 +139,7 @@ New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.agents\skills" | Ou
 New-Item -ItemType Junction -Path "$env:USERPROFILE\.agents\skills\econ-slides" -Target "$PWD\econ-slides-skill\skills\econ-slides"
 ```
 
-使用虚拟环境时，请以 `~/.venvs/econ-slides/bin/python <skill-dir>/scripts/...` 运行脚本（Windows：`...\Scripts\python.exe`），或告诉智能体哪个 Python 装有 PyMuPDF。也可以用 `uv run --with pymupdf python ...`。全新安装的 PyMuPDF 2.x 约 265 MB；`pymupdf>=1.26,<2` 更小，同样可用。
+脚本会自动找到这个虚拟环境。如果 PyMuPDF 装在别的环境里，请告诉智能体该用哪个 Python。全新安装的 PyMuPDF 2.x 约 265 MB；`pymupdf>=1.26,<2` 更小，同样可用。
 
 如果使用精简版 TeX（BasicTeX、TinyTeX 或其他 `scheme-basic` 安装），请补装主题、模板和示例用到的宏包（若 TeX 目录归系统所有，请加 `sudo`）：
 
@@ -208,7 +189,7 @@ Use econ-slides to build my discussion of the attached paper. I have 7 minutes.
 | `nav-footer-overlap` | 按钮盖住页面底部的文字 |
 | `placeholder-text` | 没有填写的模板文字 |
 
-其余都只是提示，例如字号过小、标题过长、页面过满。提示从不影响结论。要关闭某条提示，在源文件中加注释 `% econ-slides: waive density -- the audience needs the full table`：写在某个 frame 内只对该页有效，写在别处则对整套幻灯片有效；只关闭一次，则在运行时加上 `--waive density`。
+其余都只是提示，例如字号过小、标题过长、页面过满。提示从不影响结论。要关闭某条提示，无论只对一页还是对整套幻灯片，告诉智能体即可，例如“第 9 页可以这么满”。它会在源文件中用注释记下来。
 
 ### 检查看不到什么
 
@@ -218,7 +199,7 @@ Use econ-slides to build my discussion of the attached paper. I have 7 minutes.
 
 默认设置让听众一次只看一件事：标题一眼能读完，单栏，只在论证推进时才分步展示，提问时屏幕上停留的是结论页。你已有的幻灯片会保留自己的外观。
 
-**你自己的规则。** 把 [`talk-preferences.md`](skills/econ-slides/templates/talk-preferences.md) 复制到 `~/.config/econ-slides/`，对所有演讲生效；或放在某套幻灯片旁边，只对它生效。这是一份简短的清单，由你填写：避免哪些词、是否分栏、是否分步展示、你的语速。你在对话中说的话始终优先。
+**你自己的规则。** 只要说“把这条定为规则”，智能体就会记下你的修改意见，用于这次演讲；如果你说明，也可用于你的所有演讲。想自己写这份清单，就把 [`talk-preferences.md`](skills/econ-slides/templates/talk-preferences.md) 复制到 `~/.config/econ-slides/`，对所有演讲生效；或放在某套幻灯片旁边，只对它生效。可以写：避免哪些词、是否分栏、是否分步展示、你的语速。你在对话中说的话始终优先。
 
 **主题。** 成稿的幻灯片只需改一行 `\usepackage` 即可更换主题。
 
