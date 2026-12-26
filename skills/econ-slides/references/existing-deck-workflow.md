@@ -75,8 +75,8 @@ decide.
   before every change. The author's latest word on it wins.
 - **A line that was wrong before you came,** also against the old paper, stays until the author
   decides (one that the new paper makes false: `SKILL.md`, step 5), but it is the first point of
-  your message. Outside small edits, put the corrected sentence under it in the source as `%
-  PROPOSED: ...`. On a slide you have to rebuild or merge anyway, write the correct line and list
+  your message. Outside small edits, put the corrected sentence under it in the source as
+  `% PROPOSED: ...`. On a slide you have to rebuild or merge anyway, write the correct line and list
   it. Build that slide from the author's own lines, formulas and symbols; a shorter formula is a
   proposal.
 
