@@ -620,6 +620,7 @@ class DeckTest(unittest.TestCase):
                 [(30, 100, 11, "control"), (380, 250, 8, foot)] for foot in feet)))
         self.assertEqual(numbers("1", "2", "3", "A1", "A 2"), ["1", "2", "3", "A1", "A2"])
         self.assertEqual(numbers("3 of 9", "4 / 9"), ["3", "4"])
+        self.assertEqual(numbers("A1 / A17", "A2/A17", "A3 of A17"), ["A1", "A2", "A3"])
         self.assertEqual(numbers(*["Seminar, March 12"] * 4), [None] * 4)
         # A date is no "n / m".
         for date in ("12/25/2030", "5/2030", "5/12", "2030/5/12"):

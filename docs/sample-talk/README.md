@@ -13,7 +13,7 @@ The deck has ten numbered slides, a roadmap and five backups. The three figures 
 the paper's, with the axis text set again in the slide font; the tables are cut to the
 numbers the talk uses.
 
-The script has 2,871 prepared words, about 21.3 minutes at 135 words a minute, pauses
+The script has 2,837 prepared words, about 21.0 minutes at 135 words a minute, pauses
 included. That is a little under the 22.5 to 24 minutes that the skill plans for such a
 session; questions fill the rest.
 

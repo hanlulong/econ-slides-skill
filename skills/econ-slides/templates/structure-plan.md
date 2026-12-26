@@ -19,11 +19,16 @@ approved or presented; date] | Not reviewed by the author: [draft, who made it] 
 | avoid | [refused wording] | slides, script | [...] | [...] |
 | replaced | [old number, name or term -> new one] | all | [...] | [...] |
 | decided | [a layout, an order, a cut that stays cut] | [slide title] | [...] | [...] |
+| cut | [title of a slide that every accepted talk had] | main talk | [...] | [...] |
+| note | [the speaker's or a coauthor's note, and the thought behind it] | [every place it touches] | [done, how; or why not] | [...] |
+| look | [box or tint, small note, text beside something, or words] | [slides] | [what it shows that plain text would not] | [...] |
 | assumed | [what you decided without the author] | [...] | [...] | open |
 
 <!-- One entry per row, in the author's words. round.py --plan reads the first three
      kinds: "keep" must be there, "avoid" and "replaced" must be gone. Where: slides,
-     script or all. Read the other two kinds yourself before each draft. A new decision
+     script or all. It asks for the reason of a "cut" and the outcome of a "note"; a "look"
+     says why this deck is less plain than the speaker's last talk. Read the other
+     kinds yourself before each draft. A new decision
      replaces the old row, which moves to the log. Fill this from the files and earlier
      messages before you draft. -->
 
@@ -55,12 +60,18 @@ approved or presented; date] | Not reviewed by the author: [draft, who made it] 
 <!-- An accepted slide with the same job exists? Start from it. Slides that were cut
      get a row too, without a number. -->
 
-Main slides of the accepted talk that are gone or now backups (`compare_decks.py ACCEPTED.pdf
-NEW.pdf` lists them), and a picture, example or definition that only another accepted talk has:
+## Why each part is there
 
-| Accepted talk, slide, title | Which slide that stays rests on it? | Back, offered, or named in the message |
-|---|---|---|
-| [...] | [...] | [...] |
+| Kind | Where | What the paper says there (page) | Words on the slide |
+|---|---|---|---|
+| studied | slide 1 or 2 | [the event, policy, choice, market or method, and who does what] | [...] |
+| why | first slide of [part] | [why it is needed: how the paper opens that section] | [...] |
+| means | [an estimate or formula that the results rest on] | [...] | [what it says in words] |
+| ending | conclusion | [the paper's own closing points, at most three] | [...] |
+
+<!-- One row "why" for each part, one "means" for each estimate. round.py looks for the words
+     of the last column on the main slides. Only for a new talk or a draft the author has not
+     reviewed: delete this section otherwise. -->
 
 ## Names
 

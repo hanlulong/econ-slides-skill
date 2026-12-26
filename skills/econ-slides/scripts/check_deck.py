@@ -559,7 +559,7 @@ def printed_numbers(doc: fitz.Document) -> list[str | None]:
     counted = len(counts) > 0.6 * len(feet) and falls <= 1 and len(set(counts)) > 1
     numbers = []
     for foot, match, pairs in zip(feet, alone, ratios):
-        backup = re.findall(r"\bA\s?(\d+)\b", foot)
+        backup = re.findall(r"\bA\s?(\d+)\b", re.sub(rf"\b(A\s?\d+)\s*{COUNT_OF}\s*A\s?\d+", r"\1", foot))
         ratio = [n for n, m in pairs if not counted or (n, m) not in dates]
         numbers.append(f"A{backup[-1]}" if backup else ratio[-1] if ratio
                        else match[1] if match and counted else None)

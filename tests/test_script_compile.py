@@ -24,6 +24,11 @@ import check_script as cs  # noqa: E402
 import compile_deck as cd  # noqa: E402
 import tex_source as ts  # noqa: E402
 
+
+def run_script(*args) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(SCRIPTS / "check_script.py"), *map(str, args)],
+                          capture_output=True, text=True, encoding="utf-8")
+
 try:
     import pymupdf
 except ImportError:
@@ -514,6 +519,106 @@ rent effect alone suggests. And the rent data come from the housing office.
         (self.dir / "old.tex").write_text(HEADINGS, encoding="utf-8")
         self.assertEqual(self.own(HEADINGS, "talk.txt", "old.tex"),
                          "6 of 6 sentences come from the speaker.\n")
+
+    def test_notes_and_the_head_of_a_transcript_are_no_speech(self):
+        (self.dir / "talk.txt").write_text(
+            "Practice run in the large room on 9 June 2031, 52 minutes in all.\n\n== Slide 23\n" + self.TRANSCRIPT,
+            encoding="utf-8")
+        script = HEADINGS.replace("Thank you.", r"Thank you. \practice{You hurried through this part again last time.}", 1)
+        self.assertIn("You hurried", self.own(script, "talk.txt"))
+        said = self.own(script, "talk.txt", "--ignore-macro", "practice")
+        self.assertNotIn("You hurried", said)
+        self.assertNotIn("2031", said)
+        self.assertNotRegex(said, r"\b23\b")
+
+    def test_lines_to_learn_come_first(self):
+        (self.dir / "talk.txt").write_text(self.TRANSCRIPT, encoding="utf-8")
+        script = HEADINGS.replace(r"\begin{document}", r"\newcommand{\learn}[1]{\hl{#1}}" "\n" r"\begin{document}")
+        script = script.replace("Parks raise rents, and building decides who gains.",
+                                r"\learn{Parks raise rents, and building decides who gains.} \Memo{Tenants gain less "
+                                "than the rent effect alone suggests.}")
+        said = self.own(script, "talk.txt")
+        self.assertIn("To learn by heart, but not in the speaker's words (1 of 2)", said)
+        self.assertLess(said.index("  Parks raise rents"), said.index("sentences come from"))
+
+    def test_what_became_of_the_earlier_script(self):
+        (self.dir / "old.tex").write_text(HEADINGS, encoding="utf-8")
+        self.assertRegex(self.since(HEADINGS), r"^(\d+) of \1 sentences of old\.tex \(from 6 words up\) stand word for word, numbers aside, 0 are reworded, "
+                                               r"0 are gone\.\n$")
+        self.assertIn("0 are reworded", self.since(HEADINGS.replace("two point four percent", "three percent")))
+        said = self.since(HEADINGS.replace("Parks raise rents, and building decides who gains.",
+                                           "Parks raise rents, and building alone decides who gains.")
+                          .replace("tenants gain less than the rent effect alone suggests.", ""))
+        self.assertIn("1 are reworded, 1 are gone", said)
+        self.assertRegex(said, r"Reworded:\n  .*Parks raise rents, and building decides who gains\.\n"
+                               r"      now: Parks raise rents, and building alone decides who gains\.\nGone:\n")
+        self.assertIn("no sentence of", self.since("Thank you.", status=2))
+
+    def test_the_blocks_of_the_script_layout(self):
+        block = (r"\begin{document}\scriptopening{0.2 min}{Thank you all for coming here this morning.}"
+                 r"\scriptframe{%s}{%s}{Let me conclude with what this means for a town. \Memo{%s}}\end{document}")
+        (self.dir / "old.tex").write_text(block % ("Conclusion", "1.1 min", "Parks pay."), encoding="utf-8")
+        said = self.since(block % ("What we learn", "1.3 min, to 20:00", "Parks do pay."))
+        self.assertIn("2 of 2 sentences of old.tex", said)                # neither title nor time is speech
+        self.assertIn("New lines to learn by heart: 1; marked in old.tex: 1\n  Parks do pay.", said)
+        self.assertNotIn("by heart", self.since(r"\newcommand{\todo}[1]{\hl{#1}}" + block % (
+            "Conclusion", "1.1 min", "Parks pay.") + r"\todo{Ask whether this holds for all the towns.}"))
+
+    def test_a_sentence_that_moved_to_a_backup_left_the_talk(self):
+        (self.dir / "old.tex").write_text(HEADINGS, encoding="utf-8")
+        line = "This table shows the rent effect of a new park."
+        said = self.since(HEADINGS.replace(line, "").replace("No. See A2,", line + " No. See A2,"))
+        self.assertRegex(said, r"0 are gone\.\nNow only under questions or backups:\n  .*This table shows the rent effect")
+
+    def test_a_research_question_is_a_slide(self):
+        head, talk = r"\documentclass{article}\begin{document}", "We ask whether parks raise rents in small towns."
+        for form in (head + "\\subsection*{%s}" + talk + "\\subsection*{Data}%s\\subsection*{%s}%s\\end{document}",
+                     "# %s\n" + talk + "\n# Data\n%s\n# %s\n%s\n"):
+            suffix, data = "tex" if form.startswith(head) else "md", "We use the tax records of all firms."
+            old, new = self.dir / f"old.{suffix}", self.dir / f"new.{suffix}"
+            old.write_text(form % ("What we ask", data, "Likely questions", ""), encoding="utf-8")
+            for title, here, there, moved in (("Research question", data, "", False), ("The question", "", data, True)):
+                new.write_text(form % (title, here, "Likely questions", there), encoding="utf-8")
+                done = run_script(new, "--was", old)
+                self.assertIn("0 are reworded, 0 are gone", done.stdout, done.stderr)
+                self.assertEqual("Now only under questions or backups:\n  Data: We use" in done.stdout, moved, done.stdout)
+
+    def test_headings_of_questions(self):
+        for title in ("Likely questions", "Question and answer", "Question period", "Question 1: Why not later years?", "Q&A"):
+            self.assertTrue(cs.no_slide(title), title)
+        for title in ("Research question", "Research questions", "The question", "Our question: who gains?"):
+            self.assertFalse(cs.no_slide(title), title)
+
+    def test_reworded_and_moved_to_a_backup(self):
+        (self.dir / "old.tex").write_text(HEADINGS, encoding="utf-8")
+        line = "This table shows the rent effect of a new park."
+        said = self.since(HEADINGS.replace(line, "").replace("No. See A2,", line.replace("new", "very new") + " No. See A2,"))
+        self.assertIn("effect of a very new park. (now only under questions or backups)", said)
+
+    def test_a_note_macro_is_nothing_to_learn(self):
+        script = HEADINGS.replace(r"\begin{document}", r"\newcommand{\practice}[1]{\hl{#1}}" "\n" r"\begin{document}")
+        (self.dir / "old.tex").write_text(script, encoding="utf-8")
+        (self.dir / "new.tex").write_text(script.replace("Thank you.", r"Thank you. \practice{You hurried through this part.}", 1),
+                                          encoding="utf-8")
+        for options, listed in (((), True), (("--ignore-macro", "practice"), False)):
+            self.assertEqual(cs.to_learn(self.dir / "new.tex", ["Memo", "memo", *options[1:]]) == [], not listed)
+            said = run_script(self.dir / "new.tex", "--was", self.dir / "old.tex", *options).stdout
+            self.assertEqual("New lines to learn by heart" in said, listed, said)
+
+    def since(self, script: str, status: int = 0) -> str:
+        (self.dir / "script.tex").write_text(script, encoding="utf-8")
+        done = subprocess.run([sys.executable, str(SCRIPTS / "check_script.py"), "script.tex", "--was", "old.tex"],
+                              cwd=self.dir, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, status, done.stdout + done.stderr)
+        return done.stdout + done.stderr
+
+    def test_new_lines_to_learn_are_named(self):
+        old = HEADINGS.replace("Parks raise rents, and building decides who gains.",
+                               r"\Memo{Parks raise rents, and building decides who gains.}")
+        (self.dir / "old.tex").write_text(old, encoding="utf-8")
+        self.assertNotIn("to learn by heart", self.since(old))
+        said = self.since(HEADINGS.replace("Let me stop here.", r"\Memo{Let me stop here with the parks.}"))
+        self.assertIn("New lines to learn by heart: 1; marked in old.tex: 1\n  Let me stop here with", said)
 
     def test_numbers_that_were_dropped_are_named(self):
         (self.dir / "old.md").write_text(
