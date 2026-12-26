@@ -1,0 +1,80 @@
+% econ-slides-script.sty -- layout and macros of the printed speaker script.
+%
+% \documentclass[11pt]{article}
+% \usepackage{econ-slides-script}
+% \input{results.tex}   % \PaperTitle, \PaperShortTitle, shared numbers
+%
+% \BeforeYouStart{...}            box on page 1: pace, checkpoints, hard words
+% \scriptopening{<time>}{<text>}  spoken over the title slide
+% \scriptframe{<exact frame title>}{<time>}{<text>}   one per main frame
+% \Click{n}      the n-th key press on that slide
+% \Pause         a deliberate pause
+% \Watch{...}    one delivery line: where to point, a hard word, a number trap
+%                (\Cue is the older name and still works)
+% \Memo{...}     a sentence worth learning by heart (spoken)
+% \Optional{...} a passage to skip when time runs short (spoken)
+% \ScriptAppendix, then \scriptframe{<exact backup title>}{if asked}{...}
+% \Question{<question>}{<answer>}  inside a backup block, or alone when no
+%                                  backup slide exists
+%
+% On Overleaf, or with plain XeLaTeX or pdfLaTeX, put this file and results.tex
+% beside the script. compile_deck.py finds the bundled copy itself.
+%
+% check_script.py reads these names from the .tex file. It leaves out \Watch,
+% \Cue, \Click and \Pause when it counts spoken words.
+%
+% Part of econ-slides (https://github.com/hanlulong/econ-slides-skill). MIT.
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{econ-slides-script}[2026/12/25 v0.4.0 econ-slides speaker script]
+\RequirePackage[margin=0.78in,headheight=14pt]{geometry}
+\RequirePackage{xcolor,microtype,needspace,setspace,fancyhdr}
+
+% Overleaf keeps one set of auxiliary files per project. After a deck with
+% TikZ overlays, a script without TikZ would stop at the deck's position marks.
+\providecommand{\pgfsyspdfmark}[3]{}
+
+\definecolor{ScriptBlue}{HTML}{1F4E79}
+\definecolor{ScriptGray}{HTML}{595959}
+\definecolor{ScriptMemo}{HTML}{FFF4CC}
+\setstretch{1.1}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\widowpenalty=10000 \clubpenalty=10000 \displaywidowpenalty=10000
+\AtBeginDocument{\providecommand{\PaperShortTitle}{Speaker script}}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textcolor{ScriptGray}{\PaperShortTitle}}
+\rhead{\small\textcolor{ScriptGray}{Speaker script}}
+\cfoot{\thepage}
+
+\newcommand{\Click}[1]{\textcolor{ScriptBlue}{\textbf{[Click #1]}}}
+\newcommand{\Pause}{\textcolor{ScriptGray}{\textit{[pause]}}}
+\newcommand{\Watch}[1]{\par\nobreak\smallskip
+  {\color{ScriptBlue}\footnotesize\textbf{Watch:} #1\par}}
+\newcommand{\Cue}[1]{\Watch{#1}}
+\newcommand{\Memo}[1]{\begingroup\setlength{\fboxsep}{3pt}\par\noindent
+  \colorbox{ScriptMemo}{\parbox{\dimexpr\linewidth-2\fboxsep}{#1}}\par\endgroup}
+\newcommand{\Optional}[1]{{\color{ScriptGray}#1}}
+\newcommand{\Question}[2]{\par\Needspace{4\baselineskip}\smallskip
+  \textbf{#1}\par\nobreak\vspace{-0.25em}#2\par}
+
+\newcommand{\BeforeYouStart}[1]{\par\noindent
+  \fcolorbox{ScriptBlue}{white}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{%
+    \small\setlength{\parskip}{0.3em}\textbf{\textcolor{ScriptBlue}{Before you start}}\par #1}}\par}
+\newcommand{\scriptopening}[2]{%
+  \Needspace{10\baselineskip}%
+  \section*{Opening \hfill\normalfont\small\textcolor{ScriptGray}{#1}}
+  #2\par}
+\newcommand{\scriptframe}[3]{%
+  \Needspace{9\baselineskip}%
+  \par\medskip\noindent\textcolor{ScriptBlue}{\rule{\linewidth}{0.55pt}}%
+  \par\smallskip\noindent
+  \textcolor{ScriptBlue}{\textbf{#1}}\hfill\textcolor{ScriptGray}{\small #2}\par\smallskip
+  #3\par}
+\newcommand{\ScriptAppendix}{%
+  \Needspace{12\baselineskip}\bigskip
+  \section*{\mbox{Q\&A appendix} \hfill
+    \normalfont\small\textcolor{ScriptGray}{if asked; not part of the talk time}}}
+
+\endinput

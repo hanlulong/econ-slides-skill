@@ -1,0 +1,319 @@
+% case: engines xelatex
+% case: blockers dead-link edge-overflow lost-frame missing-glyph overfull placeholder-text undefined-ref
+% case: finds missing-glyph β
+% case: ignore layout-balance body-size exhibit-reading
+%
+% One planted defect per slide, plus clean controls. All content is invented.
+% "expect:" gives all findings of that slide: check names, "clean" (none), or
+% "unseen" for a defect that no check can see today. When an unseen defect
+% starts to be reported the test fails, so that this deck and what the README
+% says under "What no check sees" stay true. Slides end early on purpose.
+\documentclass[11pt,aspectratio=169]{beamer}
+\usepackage{econ-slides-house}
+\usepackage{tikz}
+\newcommand{\gobutton}[2]{\hyperlink{#1}{\beamergotobutton{#2}}}
+\newif\iflongtalk \longtalkfalse
+\title{Seeded defects}\author{A. Author}\date{}
+\begin{document}
+
+\begin{frame}[label=control]{Control: a clean slide}
+  % expect: clean
+  \begin{itemize}
+    \item Rents rise by 3 percent after the reform
+    \item Quantities fall by 1 percent
+    \item[$\Rightarrow$] Supply responds little in the short run
+  \end{itemize}
+  \vspace{4em}
+  Landlords pass on most of the tax
+\end{frame}
+
+\begin{frame}[label=origin]{Control: two builds and good buttons}
+  % expect: clean
+  \begin{itemize}
+    \item First point of the argument
+    \item<2-> Second point of the argument
+  \end{itemize}
+  \vspace{5em}
+  \only<2>{\gobutton{backgood}{Good} \gobutton{backwrong}{Wrong return} \gobutton{backbuild}{Wrong build}}
+\end{frame}
+
+\begin{frame}{S1 dead link through a macro}
+  % expect: dead-link
+  A line of ordinary text \gobutton{nowhere}{Broken}
+\end{frame}
+
+\begin{frame}{S2 dead overlay target}
+  % expect: dead-link
+  A line of ordinary text \hyperlink{origin<7>}{\beamergotobutton{Broken build}}
+\end{frame}
+
+\begin{frame}[label=sec:lost]{S3 lost frame}
+  % expect: lost-frame
+  This slide never appears
+\end{frame}
+
+\begin{frame}[t]{S4 content falls off the bottom}
+  % expect: edge-overflow overfull
+  \vspace*{0.70\textheight}
+  \begin{itemize}
+    \item First line near the bottom
+    \item Second line near the bottom
+    \item Third line near the bottom
+    \item Fourth line near the bottom
+    \item Fifth line lies below the page
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{S5 figure runs past the right edge}
+  % expect: overfull
+  \begin{tikzpicture}
+    \draw[thick,->] (0,0) -- (17,0);
+    \draw[thick,->] (0,0) -- (0,4);
+  \end{tikzpicture}
+
+  Output rises with capital
+\end{frame}
+
+\begin{frame}{S6 visible placeholder}
+  % expect: placeholder-text
+  [Placeholder -- no matching material in the source]
+
+  Another line of text
+\end{frame}
+
+\begin{frame}{S7 one bullet shrunk to fit}
+  % expect: shrunk-text
+  \begin{itemize}
+    \item Rents rise by 3 percent after the reform
+    \item {\footnotesize Quantities fall by 1 percent although new buildings are finished in the same quarter}
+    \item Supply responds little in the short run
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{\scalebox{0.85}{S8 a title that was scaled down so that it fits on one line of the slide}}
+  % expect: shrunk-text
+  A line of ordinary text on this slide
+\end{frame}
+
+\begin{frame}{S9 text printed over text}
+  % expect: text-overlap
+  The first sentence stands on this line of the slide
+
+  \vspace{-1.6em}
+  The second sentence stands on nearly the same line
+\end{frame}
+
+\begin{frame}{S10 pale words}
+  % expect: low-contrast
+  \textcolor[gray]{0.78}{This important caveat is nearly invisible}
+\end{frame}
+
+\begin{frame}{S11 tiny note}
+  % expect: small-text
+  A line of ordinary text on this slide
+
+  {\fontsize{5}{6}\selectfont The sample covers 2010 to 2020 and leaves out firms with fewer than five workers}
+\end{frame}
+
+\begin{frame}{S12 table pushed to the left}
+  % expect: off-centre
+  \begin{tabular}{lcc}
+    \toprule
+    Outcome \hspace{2em} & (1) \hspace{2em} & (2) \hspace{2em}\\ \midrule
+    Rent & 0.03 & 0.02 \\ Quantity & -0.01 & 0.00 \\ \bottomrule
+  \end{tabular}
+
+  \medskip
+  Rents rise and quantities hardly move in the first year
+\end{frame}
+
+\begin{frame}{S13 doubled word}
+  % expect: doubled-word
+  Rents rise when when the tax is announced
+\end{frame}
+
+\begin{frame}{S14 skip inside a paragraph}
+  % expect: skip-in-paragraph
+  Rents rise by 3 percent after the reform and landlords keep most of the gain because supply is fixed.
+  \bigskip
+  Quantities hardly move in the first year.
+\end{frame}
+
+\begin{frame}{S15 pointer to the paper}
+  % expect: pointer-text
+  The estimates are those of Table 3, column 2
+\end{frame}
+
+\begin{frame}{S16 arrows as ordinary markers}
+  % expect: arrow-bullet
+  \begin{itemize}
+    \item[$\Rightarrow$] Rents rise after the reform
+    \item[$\Rightarrow$] Quantities hardly move
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[t]{S18 a rule that touches the title}
+  % expect: title-rule-gap
+  \vspace*{-0.45em}
+  \centering
+  \begin{tabular}{l@{\hspace{4em}}c@{\hspace{4em}}c}
+    \toprule & (1) & (2) \\ \midrule
+    Rent & 0.03 & 0.02 \\ Quantity & 0.01 & 0.00 \\ \bottomrule
+  \end{tabular}
+
+  \medskip
+  Rents rise and quantities hardly move in the first year
+\end{frame}
+
+\begin{frame}{S19 a reference that is not defined}
+  % expect: undefined-ref
+  Rents rise as in the model of \ref{eq:nosuchlabel}
+\end{frame}
+
+\begin{frame}{S20 a character the font lacks}
+  % the log does not name the slide: see "finds missing-glyph" above
+  The elasticity of supply β is small in the short run
+\end{frame}
+
+\begin{frame}{S21 a list item under another line}
+  % expect: text-overlap
+  \begin{itemize}
+    \item Rents rise by 3 percent after the reform\par
+      \vspace{-0.9\baselineskip}\hspace{2em}The second line covers part of the first
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{S22 labels too small inside a figure}
+  % expect: small-text
+  \centering
+  \begin{tikzpicture}[scale=0.8]
+    \draw[->] (0,0) -- (8,0); \draw[->] (0,0) -- (0,3.6); \draw[thick] (0.2,0.4) -- (3,0.6) -- (5,2.2) -- (7.6,2.8);
+    \foreach \x in {1,...,7} \node[below] at (\x,0) {\scalebox{0.25}{\tiny year \x}};
+    \foreach \y in {1,2,3} \node[left] at (0,\y) {\scalebox{0.25}{\tiny level \y0}};
+  \end{tikzpicture}
+
+  Rents level off after five years in every region
+\end{frame}
+
+\begin{frame}{S23 a label on its own arrow}
+  % expect: unseen
+  \centering
+  \begin{tikzpicture}
+    \node[draw] (a) at (0,0) {Reform}; \node[draw] (b) at (8,0) {Rents};
+    \draw[->] (a) -- (b) node[midway] {less supply};
+  \end{tikzpicture}
+
+  Landlords hold back flats until the rule is clear
+\end{frame}
+
+\begin{frame}{S24 a number that contradicts its source note}
+  % expect: unseen
+  Rents rise by 8.1 percent after the reform % Table 2, column 1: 1.8
+\end{frame}
+
+\begin{frame}{Control: a table with its reading}
+  % expect: clean
+  \centering
+  \begin{tabular}{lcc}
+    \toprule & (1) & (2) \\ \midrule
+    Rent & 0.03 & 0.02 \\ & (0.01) & (0.01) \\ \midrule
+    Region trends & No & Yes \\ Flats & 41,250 & 41,250 \\ \bottomrule
+  \end{tabular}
+
+  \medskip
+  Rents rise by two to three percent with or without region trends
+\end{frame}
+
+\begin{frame}{Control: a diagram with readable labels}
+  % expect: clean
+  \centering
+  \begin{tikzpicture}
+    \draw[->] (0,0) -- (7,0) node[midway,below] {years since the reform};
+    \draw[->] (0,0) -- (0,3.2) node[midway,left] {rent}; \draw[thick] (0.4,0.4) -- (3,0.6) -- (4.4,2.2) -- (6.6,2.8);
+  \end{tikzpicture}
+
+  Rents move only after the second year
+\end{frame}
+
+% Ordinary design that must not be taken for a fault: a rule that a theme draws
+% from edge to edge, a photo that bleeds off the paper, and the name of a law.
+{\setbeamertemplate{background}{\begin{tikzpicture}[remember picture,overlay]
+  \draw[line width=1.5pt,cAccentA] ([shift={(-4mm,8mm)}]current page.south west)
+    -- ([shift={(4mm,8mm)}]current page.south east);
+  \end{tikzpicture}}
+\begin{frame}{Control: a theme rule that runs past both edges}
+  % expect: clean
+  \begin{itemize}
+    \item Rents rise by 3 percent after the reform
+    \item Quantities fall by 1 percent
+  \end{itemize}
+  \vspace{4em}
+  Landlords pass on most of the tax
+\end{frame}}
+
+\begin{frame}{Control: a photo that fills one half of the slide}
+  % expect: clean
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south west,inner sep=0pt] at ([shift={(-4mm,-4mm)}]current page.south west)
+      {\includegraphics[width=0.53\paperwidth,height=0.87\paperheight]{example-image.png}};
+  \end{tikzpicture}%
+  \hfill\begin{minipage}{0.44\textwidth}
+    Rents rise after the reform
+
+    \vspace{7em}
+    Landlords pass on most of the tax
+  \end{minipage}
+\end{frame}
+
+\begin{frame}{Control: a law with a number is not a pointer}
+  % expect: clean
+  \begin{itemize}
+    \item Section 8 vouchers cover one rent in five
+    \item Section 42 credits pay for one new flat in ten
+  \end{itemize}
+  \vspace{4em}
+  Tenants keep most of the voucher
+\end{frame}
+
+\iffalse
+\begin{frame}{Parked}
+  \begin{itemize}\item[$\Rightarrow$] old \item[$\Rightarrow$] older\end{itemize}
+  \gobutton{gone}{x} \TODO{old number}
+\end{frame}
+\fi
+
+\iflongtalk
+\begin{frame}{S17 switched off by a condition}
+  \begin{itemize}\item[$\Rightarrow$] old \item[$\Rightarrow$] older\end{itemize}
+\end{frame}
+\fi
+
+\begin{frame}{Control: a source note with a web address}
+  % expect: clean
+  Rents rise after the reform
+
+  \vspace{9em}
+  {\scriptsize Source: housing survey, \url{https://example.org/data} and the authors' own sums}
+\end{frame}
+
+\appendix
+\begin{frame}[label=backgood]{Backup with the right way back}
+  % expect: clean
+  Detail \hyperlink{origin<2>}{\beamerreturnbutton{Back}}
+\end{frame}
+\begin{frame}[label=backwrong]{Backup that returns elsewhere}
+  % expect: back-mismatch
+  Detail \hyperlink{control}{\beamerreturnbutton{Back}}
+\end{frame}
+\begin{frame}[label=backbuild]{Backup that returns to the first build}
+  % expect: back-mismatch
+  Detail \hyperlink{origin<1>}{\beamerreturnbutton{Back}}
+\end{frame}
+\begin{frame}[label=unlinked]{Backup without a button}
+  % expect: backup-unlinked
+  Detail \hyperlink{origin<2>}{\beamerreturnbutton{Back}}
+\end{frame}
+\end{document}
+\begin{frame}{Text after the end}
+  \gobutton{gone2}{x}
+\end{frame}

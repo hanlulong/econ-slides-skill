@@ -1,0 +1,47 @@
+% Layout fixture for tests/theme_geometry.py: how a bundled theme LOOKS.
+% First-level items and takeaways start with "One", nested items with "Two".
+% Titles differ in height on purpose (descenders, brackets, none). Invented text.
+\ifdefined\ecoslidestheme\else\def\ecoslidestheme{econ-slides-house}\fi
+\documentclass[11pt,aspectratio=169]{beamer}
+\usepackage{\ecoslidestheme}
+\title{Longer Shop Hours and Local Jobs}\author{A. Author}\date{}
+\begin{document}
+\typeout{TEXTHEIGHT=\the\textheight}
+\begin{frame}{Conclusion}
+  \begin{itemize}
+    \item One claim about hours
+      \begin{itemize}\item Two its support\end{itemize}
+    \item One claim about jobs \graycite{(Author 2020)}
+      \begin{itemize}\item Two its support\end{itemize}
+    \item One claim about policy, with a \KeyIdea{key idea}
+  \end{itemize}
+\end{frame}
+\begin{frame}{Why opening hours (and jobs) change slowly}
+  \begin{itemize}
+    \item One reason is hiring cost
+    \item One reason is the permit date
+  \end{itemize}
+  \Takeaway{One reading under the list}
+\end{frame}
+\begin{frame}{Results across towns}
+  \begin{itemize}\item One line before the table\end{itemize}
+  \centering
+  \begin{tabular}{lcc}
+    \toprule & (1) & (2) \\ \midrule
+    Longer hours & 1.8 & 1.6 \\ & (0.5) & (0.5) \\ \bottomrule
+  \end{tabular}
+  \hypertarget{main:table}{}%
+  \TakeawayWithNav{One reading under the table}
+  \PlaceNav{\hyperlink{app:table}{\beamergotobutton{Full table}}\ \hyperlink{app:table}{\beamergotobutton{By age group}}}
+\end{frame}
+\begin{frame}{Some measures}
+  \framesubtitle{Town-years, 2000 to 2012, percent}
+  \begin{itemize}\item One measure of hours\item One measure of jobs\end{itemize}
+\end{frame}
+\AppendixStart
+\begin{frame}{Backup: full table}
+  \hypertarget{app:table}{}%
+  \begin{itemize}\item One note on the sample\item One note on the errors\end{itemize}
+  \BackButton{main:table}
+\end{frame}
+\end{document}

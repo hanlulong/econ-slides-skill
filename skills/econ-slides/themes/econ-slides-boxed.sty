@@ -14,7 +14,7 @@
 % Part of econ-slides (https://github.com/hanlulong/econ-slides-skill). MIT.
 
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{econ-slides-boxed}[2026/07/15 econ-slides boxed theme]
+\ProvidesPackage{econ-slides-boxed}[2026/12/25 v0.4.0 econ-slides boxed theme]
 
 % ---- Core packages ----
 \RequirePackage{amsmath,amssymb,bm}
@@ -31,10 +31,17 @@
 
 % ---- Palette: navy structure + Okabe-Ito semantics ----
 \definecolor{esNavy}{HTML}{1F3864}
-\definecolor{cAccentA}{HTML}{0072B2}
-\definecolor{cAccentB}{HTML}{D55E00}
-\definecolor{cAccentC}{HTML}{009E73}
-\definecolor{cAccentD}{HTML}{E69F00}
+% Bars, lines and areas:
+\definecolor{cAccentA}{HTML}{0072B2}   % blue
+\definecolor{cAccentB}{HTML}{D55E00}   % vermillion
+\definecolor{cAccentC}{HTML}{009E73}   % teal/green
+\definecolor{cAccentD}{HTML}{E69F00}   % amber
+% The same hues dark enough for words (blue is, as it stands). Use them for any
+% concept that appears in words, also for its bars and lines.
+\definecolor{cAccentBText}{HTML}{B85000}
+\definecolor{cAccentCText}{HTML}{008060}
+\definecolor{cAccentDText}{HTML}{956600}
+\definecolor{esGray}{HTML}{666666}     % citations and page number
 \definecolor{cHighlight}{HTML}{1F3864} % highlight = navy in the boxed theme
 \colorlet{cGood}{cAccentC}
 \colorlet{cBad}{cAccentB}
@@ -44,12 +51,14 @@
 \useinnertheme{circles}
 \setbeamertemplate{navigation symbols}{}
 \setbeamersize{text margin left=2em, text margin right=2em}
+\setbeamercolor{structure}{fg=esNavy}
+\setbeamercolor{button}{bg=esNavy!72!white,fg=white}
 \setbeamercolor{frametitle}{bg=esNavy, fg=white}
 \setbeamerfont{frametitle}{series=\bfseries, size=\large}
 \setbeamertemplate{frametitle}{%
   \nointerlineskip
-  \begin{beamercolorbox}[wd=\paperwidth, sep=0.45em, leftskip=0.8em]{frametitle}
-    \usebeamerfont{frametitle}\insertframetitle
+  \begin{beamercolorbox}[wd=\paperwidth, sep=0.36em, leftskip=0.89em]{frametitle}
+    \usebeamerfont{frametitle}\strut\insertframetitle\strut
     \ifx\insertframesubtitle\empty\else
       \\[1pt]{\normalfont\small\itshape\color{white!85!esNavy}\insertframesubtitle}%
     \fi
@@ -58,59 +67,88 @@
 \setbeamercolor{itemize subitem}{fg=esNavy}
 \setbeamercolor{block title}{bg=esNavy, fg=white}
 \setbeamercolor{block body}{bg=esNavy!6, fg=black}
-\setbeamerfont{button}{size=\scriptsize}
 % Breathing room between top-level bullets (nested lists stay tight)
 \setbeamertemplate{itemize/enumerate body begin}{\setlength{\itemsep}{0.45em}}
 
-% ---- Footer ----
-\newif\ifecoslides@appendix
-\ecoslides@appendixfalse
-\let\ecoslides@origappendix\appendix
-\renewcommand{\appendix}{\ecoslides@origappendix\ecoslides@appendixtrue}
-\setbeamertemplate{footline}{%
-  \hfill{\color{gray}\scriptsize
-    \ifecoslides@appendix A\insertframenumber
-    \else\insertframenumber\,/\,\inserttotalframenumber\fi
-  }\hspace{1.2em}\vspace{0.8em}}
-
-% ---- Semantic interface ----
-\providecommand{\AuthorAffil}[2]{%
-  \begin{tabular}[t]{@{}c@{}}#1\\[-0.12em]{\scriptsize #2}\end{tabular}}
+% ---- Theme-specific parts of the interface ----
+% One key phrase per slide in the theme's structure color.
 \newcommand{\KeyIdea}[1]{\textcolor{esNavy}{\textbf{#1}}}
-\newlength{\ExhibitReadingGap}
-\setlength{\ExhibitReadingGap}{0.72em}
-\newlength{\ExhibitReadingGapRoomy}
-\setlength{\ExhibitReadingGapRoomy}{1.18em}
-\newcommand{\Takeaway}[2][\ExhibitReadingGap]{\par\vspace{#1}\noindent
-  \begin{minipage}{\textwidth}\raggedright\normalsize
-    \leavevmode\textcolor{esNavy}{\raise0.7pt\hbox{\scriptsize$\bullet$}}\hspace{0.55em}#2
-  \end{minipage}\par}
-\newcommand{\TakeawayWithNav}[2][\ExhibitReadingGap]{\par\vspace{#1}\noindent
-  \begin{minipage}{\textwidth}\raggedright\normalsize
-    \leavevmode\textcolor{esNavy}{\raise0.7pt\hbox{\scriptsize$\bullet$}}\hspace{0.55em}#2
-  \end{minipage}\par\vspace{0.34cm}}
-\newcommand{\graycite}[1]{{\color{gray}\scriptsize #1}}
-\newcommand{\Et}{\mathbb{E}_t}
-% Bold navy run-in label for structured summaries: \RunIn{Question:} ...
+% Bold label in front of a real group: \RunIn{Question:} ...
 \newcommand{\RunIn}[1]{\textbf{\textcolor{esNavy}{#1}}}
-
-\newcommand{\PlaceNavShift}[2]{%
-  \begin{tikzpicture}[remember picture,overlay]
-    \node[anchor=south east, inner sep=0pt, outer sep=0pt]
-      at ([xshift=#1,yshift=0.75cm]current page.south east) {#2};
-  \end{tikzpicture}}
-\newcommand{\PlaceNav}[1]{\PlaceNavShift{-2em}{#1}}
-\newcommand{\BackButton}[1]{\PlaceNav{\hyperlink{#1}{\beamerreturnbutton{Back}}}}
-
+% Framed treatment for one singular result or proposition.
 \newtcolorbox{ResultBox}[1][Main result]{%
   colback=esNavy!6, colframe=esNavy, coltitle=white,
   title={\textbf{#1}}, fonttitle=\small,
   boxsep=2pt, top=3pt, bottom=3pt, left=6pt, right=6pt,
   boxrule=0.8pt, arc=1.5pt}
 
+% >>> shared interface (identical in house, clean and boxed; tests compare it)
+\setbeamerfont{button}{size=\scriptsize}
+% The label stands in the middle of the pill, on the baseline of the text beside
+% it, with room for the tail of a g.
+\setbeamertemplate{button}{\tikz[baseline=(label.base)]
+  \node[fill=bg,rounded corners=0.58em,inner xsep=4pt,inner ysep=0.24em,
+    text height=0.69em,text depth=0pt] (label) {\insertbuttontext};}
+% Buttons carry a label only: the whole pill is then clickable.
+\renewcommand{\beamergotobutton}[1]{\beamerbutton{#1}}
+\renewcommand{\beamerreturnbutton}[1]{\beamerbutton{#1}}
+
+% Small gray "current / total" pinned to the page corner. The appendix is left
+% out of the total and renumbered A1, A2, ... The empty box keeps the footline
+% height of earlier releases, so the text area of a finished deck is unchanged.
+\newif\ifecoslides@appendix
+\ecoslides@appendixfalse
+\let\ecoslides@origappendix\appendix
+\renewcommand{\appendix}{\ecoslides@origappendix\ecoslides@appendixtrue}
+\newcommand{\ecoslides@corner}[2]{% #1 shift from the right edge, #2 content
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=base east, inner sep=0pt, outer sep=0pt]
+      at ([xshift=#1,yshift=4.5pt]current page.south east) {#2};
+  \end{tikzpicture}}
+\setbeamertemplate{footline}{%
+  \ecoslides@corner{-4.5pt}{\tiny\color{esGray}%
+    \ifecoslides@appendix A\insertframenumber
+    \else\insertframenumber\,/\,\inserttotalframenumber\fi}%
+  \vrule width 0pt height 12.8pt depth 0pt}
+
+% Pair an author with the institution directly below. Compose one to three
+% blocks in a row or four blocks in a 2x2 tabular on the title page.
+\providecommand{\AuthorAffil}[2]{%
+  \begin{tabular}[t]{@{}c@{}}#1\\[-0.12em]{\scriptsize #2}\end{tabular}}
+
+% The reading under an exhibit is an ordinary first-level bullet. For two or
+% three readings write a plain itemize instead. The optional argument changes
+% the gap on one frame: \Takeaway[\ExhibitReadingGapRoomy]{...}.
+% \relax keeps text that starts with "[" from being read as an item label.
+\newlength{\ExhibitReadingGap}
+\setlength{\ExhibitReadingGap}{0.72em}
+\newlength{\ExhibitReadingGapRoomy}
+\setlength{\ExhibitReadingGapRoomy}{1.18em}
+\newcommand{\Takeaway}[2][\ExhibitReadingGap]{\par\vspace{#1}\noindent
+  \begin{minipage}{\textwidth}\raggedright\normalsize
+    \begin{itemize}\item\relax #2\end{itemize}
+  \end{minipage}\par}
+% Kept for older decks: buttons no longer share the text area.
+\newcommand{\TakeawayWithNav}[2][\ExhibitReadingGap]{\Takeaway[#1]{#2}}
+
+\newcommand{\graycite}[1]{{\color{esGray}\scriptsize #1}}
+\newcommand{\Et}{\mathbb{E}_t}
+
+% Buttons sit in the footer band, left of the page number. A shift that would
+% reach the number is held at 1.25cm.
+\newcommand{\PlaceNavShift}[2]{%
+  \begingroup\dimen@=\dimexpr#1\relax
+  \ifdim\dimen@>-1.25cm \dimen@=-1.25cm\fi
+  \edef\ecoslides@x{\the\dimen@}\ecoslides@corner{\ecoslides@x}{#2}\endgroup}
+\newcommand{\PlaceNav}[1]{\PlaceNavShift{-1.25cm}{#1}}
+% Back button: \BackButton{main-slide-label}
+\newcommand{\BackButton}[1]{\PlaceNav{\hyperlink{#1}{\beamerreturnbutton{Back}}}}
+
+% Appendix divider frame + numbering switch
 \newcommand{\AppendixStart}{%
   \appendix
   \begin{frame}[plain]\centering\vfill{\Huge\bfseries Appendix}\vfill\end{frame}%
   \addtocounter{framenumber}{-1}}
+% <<< shared interface
 
 \endinput

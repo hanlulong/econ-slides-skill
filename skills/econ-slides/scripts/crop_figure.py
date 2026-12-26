@@ -8,13 +8,16 @@ Usage:
     # 2. Crop one; coordinates are PDF points with the origin at the top-left
     #    of the page and y increasing downward; take them from --list
     #    (viewers differ in which origin they display):
-    python3 <skill-dir>/scripts/crop_figure.py paper.pdf --page 6 \
+    python3 <skill-dir>/scripts/crop_figure.py paper.pdf --page 6 \\
         --bbox 72,150,540,420 --out figures-slides/fig2_event_study.png
 
 Renders at 300 DPI so the crop stays legible when scaled to slide width.
---out must end in .png, .jpg or .jpeg: a raster crop for \\includegraphics.
+--out must end in .png, .jpg or .jpeg: a raster crop for \\includegraphics. A
+cropped PDF would only hide the rest of the page, whose text stays in the file.
+A page that the PDF shows turned (a landscape table or figure) is cropped as
+it is shown.
 Exit status: 0 done; 2 could not run (bad arguments, a missing or unreadable
-PDF, a page out of range, or no PyMuPDF); 3 the tool itself crashed.
+PDF, a page out of range, or no PyMuPDF); 3 the script itself crashed.
 Requires PyMuPDF (requirements.txt). If this Python lacks it, use a venv
 or ``uv run --with pymupdf python ...`` rather than ``pip install --user``.
 """
@@ -26,49 +29,52 @@ import math
 import sys
 from pathlib import Path
 
-try:
-    import pymupdf as fitz  # PyMuPDF >= 1.24 (``fitz`` is deprecated in 2.x)
-except ImportError:  # pragma: no cover
-    try:
-        import fitz  # older PyMuPDF releases
-    except ImportError:
-        print("error: PyMuPDF is not importable by this Python "
-              f"({sys.executable}).\n"
-              "  Run the script with an interpreter that has it, e.g. a venv:\n"
-              "    python3 -m venv ~/.venvs/econ-slides\n"
-              "    ~/.venvs/econ-slides/bin/python -m pip install pymupdf\n"
-              "    ~/.venvs/econ-slides/bin/python <this script> ...\n"
-              "  or: uv run --with pymupdf python <this script> ...",
-              file=sys.stderr)
-        sys.exit(2)
-
+# Sibling helpers are imported by path so the script runs from any directory.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_deck import clipped_drawings, fitz, open_pdf  # noqa: E402
+from tex_source import run_script  # noqa: E402
 
 RASTER_SUFFIXES = {".png", ".jpg", ".jpeg"}
 
 
+def visible_rects(page: fitz.Page) -> list[fitz.Rect]:
+    """Drawing and image boxes as they show on the page.
+
+    A plot's hatching and long lines run past its frame and are clipped, so
+    each box is cut to the active clip path and to the page. Page backgrounds
+    are left out; they would swallow every figure.
+    """
+    page_area = abs(page.rect)
+    rects = [box for _, box in clipped_drawings(page)]
+    rects += [fitz.Rect(info["bbox"]) for info in page.get_image_info()]
+    # Both ignore the page's /Rotate entry; get_pixmap and page.rect do not.
+    rects = [(r * page.rotation_matrix) & page.rect for r in rects]
+    return [r for r in rects if not r.is_empty and abs(r) < 0.85 * page_area]
+
+
 def candidate_regions(page: fitz.Page) -> list[fitz.Rect]:
-    """Merge image blocks and vector-drawing clusters into figure candidates."""
-    rects: list[fitz.Rect] = []
-    for info in page.get_image_info():
-        rects.append(fitz.Rect(info["bbox"]))
-    # vector figures (pgfplots/tikz): cluster drawings that overlap or abut
-    drawings = [fitz.Rect(d["rect"]) for d in page.get_drawings()
-                if d["rect"].width > 5 and d["rect"].height > 5]
-    for r in drawings:
-        for existing in rects:
-            grown = fitz.Rect(existing) + (-10, -10, 10, 10)
-            if grown.intersects(r):
-                existing.include_rect(r)
-                break
-        else:
-            rects.append(fitz.Rect(r))
-    # keep plausibly figure-sized regions
+    """Merge nearby image and drawing boxes into figure candidates."""
+    clusters: list[fitz.Rect] = []
+    for box in visible_rects(page):
+        box = fitz.Rect(box)
+        merged = True
+        while merged:
+            merged = False
+            for other in clusters:
+                if (other + (-12, -12, 12, 12)).intersects(box):
+                    box |= other
+                    clusters.remove(other)
+                    merged = True
+                    break
+        clusters.append(box)
     W, H = page.rect.width, page.rect.height
-    return [r for r in rects if r.width > 0.25 * W and r.height > 0.08 * H]
+    return [r for r in clusters if r.width > 0.25 * W and r.height > 0.08 * H]
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("pdf", type=Path)
     ap.add_argument("--page", type=int, required=True, help="1-indexed page")
     ap.add_argument("--list", action="store_true",
@@ -86,12 +92,9 @@ def main() -> int:
         print(f"error: {args.pdf} not found", file=sys.stderr)
         return 2
     try:
-        doc = fitz.open(args.pdf)
-    except Exception as exc:
-        print(f"error: cannot open {args.pdf}: {exc}", file=sys.stderr)
-        return 2
-    if doc.needs_pass:
-        print(f"error: {args.pdf} is password-protected", file=sys.stderr)
+        doc = open_pdf(args.pdf)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
         return 2
     if not 1 <= args.page <= doc.page_count:
         print(f"error: page {args.page} out of range 1..{doc.page_count}",
@@ -109,6 +112,9 @@ def main() -> int:
             print(f"  candidate {i}: --bbox "
                   f"{r.x0:.0f},{r.y0:.0f},{r.x1:.0f},{r.y1:.0f}"
                   f"   ({r.width:.0f}x{r.height:.0f} pt)")
+        if regions:
+            print("  boxes follow the drawing, not its text: widen one whose "
+                  "axis labels lie outside, then look at the crop")
         return 0
 
     if not args.bbox or not args.out:
@@ -117,7 +123,8 @@ def main() -> int:
         return 2
     if args.out.suffix.lower() not in RASTER_SUFFIXES:
         print("error: --out must end in .png, .jpg or .jpeg (a raster crop "
-              f"for \\includegraphics); got '{args.out.suffix}'",
+              "for \\includegraphics; a cropped PDF would keep the text of the "
+              f"whole page); got '{args.out.suffix}'",
               file=sys.stderr)
         return 2
     try:
@@ -143,36 +150,18 @@ def main() -> int:
     if clip.is_empty or clip.width <= 0 or clip.height <= 0:
         print("error: --bbox does not overlap the requested page", file=sys.stderr)
         return 2
-    args.out.parent.mkdir(parents=True, exist_ok=True)
     mat = fitz.Matrix(args.dpi / 72, args.dpi / 72)
-    page.get_pixmap(matrix=mat, clip=clip).save(args.out)
+    crop = page.get_pixmap(matrix=mat, clip=clip)
+    try:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        crop.save(args.out)
+    except Exception as exc:
+        print(f"error: cannot write {args.out}: {exc}", file=sys.stderr)
+        return 2
     print(f"wrote {args.out} ({clip.width:.0f}x{clip.height:.0f} pt "
           f"@ {args.dpi} DPI)")
     return 0
 
 
-def safe_output() -> None:
-    """Never crash on a console code page that lacks a character (Windows)."""
-    for stream in (sys.stdout, sys.stderr):
-        try:
-            stream.reconfigure(errors="backslashreplace")
-        except (AttributeError, ValueError):
-            pass
-
-
-def run() -> int:
-    """Run main(), keeping a crash (exit 3) apart from a bad request (exit 2)."""
-    safe_output()
-    try:
-        return main()
-    except Exception as exc:  # noqa: BLE001  (report, never pass as a result)
-        import traceback
-        traceback.print_exc()
-        print(f"error: crop_figure.py crashed ({type(exc).__name__}: {exc}); "
-              "exit 3 means the tool failed, not the crop request",
-              file=sys.stderr)
-        return 3
-
-
 if __name__ == "__main__":
-    sys.exit(run())
+    sys.exit(run_script(main, "crop_figure.py", "the crop request"))

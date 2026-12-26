@@ -1,7 +1,7 @@
 {
   "name": "econ-slides",
-  "version": "0.3.1",
-  "description": "Build economics research talks in LaTeX/Beamer: paper-to-talk decks, discussant slides, timed speaker scripts, and edits to existing Beamer decks, each compiled and checked before delivery. Not for PowerPoint or Google Slides.",
+  "version": "0.4.0",
+  "description": "Build and edit economics research talks in LaTeX/Beamer: turn a paper into a talk, change one slide or a whole deck, prepare discussant slides, and write a timed speaker script. Every deck is compiled and checked. Not for PowerPoint or Google Slides.",
   "author": {
     "name": "Lu Han",
     "url": "https://openecon.ai"
@@ -20,7 +20,7 @@
   "interface": {
     "displayName": "Econ Slides",
     "shortDescription": "Economics research talks in LaTeX/Beamer",
-    "longDescription": "Turn an economics paper into a conference, seminar, or job-market Beamer talk, build discussant slides, write a timed speaker script, or extend an existing deck in its own style. Every number is traced to the paper, and every deck is compiled, geometry-checked, and inspected page by page.",
+    "longDescription": "Turn an economics paper into a conference, seminar, or job-market talk, or edit the Beamer deck you already have, from one title to a new venue. Also builds discussant slides and a timed speaker script. It keeps your wording and style, compiles every deck, checks the PDF for visible faults, and looks at every page.",
     "developerName": "Lu Han",
     "category": "Education & Research",
     "capabilities": [
@@ -31,8 +31,8 @@
     "websiteURL": "https://openecon.ai",
     "defaultPrompt": [
       "Use econ-slides to turn this economics paper into a 30-minute Beamer conference talk with a speaker script.",
-      "Use econ-slides to build discussant slides on the attached paper for a 7-minute discussant slot.",
-      "Use econ-slides to add mechanism slides and a linked appendix to my existing Beamer deck without restyling it."
+      "Use econ-slides to shorten the title of slide 6 in my Beamer deck to one line and leave everything else alone.",
+      "Use econ-slides to build discussant slides on the attached paper for a 7-minute discussant slot."
     ],
     "brandColor": "#2F6F68",
     "screenshots": []

@@ -1,4 +1,5 @@
-% Shared title metadata and source-traceable result phrases for the deck/script.
+% Title data, headline claims and numbers shared by the deck and the script.
+% Page numbers refer to the fictional demonstration paper (see README.md).
 \newcommand{\PaperTitle}{Broadband Expansion and Small-Firm Productivity}
 \newcommand{\PaperSubtitle}{Evidence from a Staggered Municipal Rollout}
 \newcommand{\PaperFullTitle}{\PaperTitle: \PaperSubtitle}
@@ -7,48 +8,46 @@
 \newcommand{\ScriptAuthors}{Astrid Lindqvist and Tomas Berg}
 \newcommand{\AuthorShort}{Lindqvist and Berg}
 \newcommand{\VenueDate}{July 2026}
-\newcommand{\TitleDisclaimer}{Demonstration manuscript; fictional setting and simulated data.}
+\newcommand{\TitleDisclaimer}{Demonstration paper: the country, the authors and the data are invented}
+\newcommand{\KeyQuestion}{Does broadband make small firms more productive?}
 
-\newcommand{\ResMunicipalities}{284} % Program description, paper pp. 1 and 4.
-\newcommand{\ResFirms}{9{,}400} % Sample construction, paper pp. 1 and 5.
-\newcommand{\ResFirmYears}{112{,}800} % Table 1 and sample construction, paper p. 5.
-\newcommand{\ResYears}{2008--2019} % Sample construction, paper pp. 1 and 5.
-\newcommand{\ResRolloutYears}{2011--2018} % Program description, paper pp. 1 and 4.
+\newcommand{\ResMunicipalities}{284} % pp. 1 and 4
+\newcommand{\ResFirms}{9{,}400} % pp. 1 and 5
+\newcommand{\ResFirmYears}{112{,}800} % Table 1, p. 5
 
-\newcommand{\ResBaseline}{0.034} % Table 2, col. (1), paper p. 7; log points.
-\newcommand{\ResBaselineSE}{0.002} % Table 2, col. (1), paper p. 7.
-\newcommand{\ResControls}{0.033} % Table 2, col. (2), paper p. 7; log points.
-\newcommand{\ResControlsSE}{0.002} % Table 2, col. (2), paper p. 7.
-\newcommand{\ResTrends}{0.030} % Table 2, col. (3), paper p. 7.
-\newcommand{\ResTrendsSE}{0.002} % Table 2, col. (3), paper p. 7.
-\newcommand{\ResMunicipalCluster}{0.034} % Table 2, col. (4), paper p. 7.
-\newcommand{\ResMunicipalClusterSE}{0.003} % Table 2, col. (4), paper p. 7.
+% ---- One regression for all cohorts. Log points, standard error in brackets.
+% Table 2, p. 7; the last pair is Table 5, col. (3), p. 9. ----
+\newcommand{\ResPooled}{0.034}          \newcommand{\ResPooledSE}{0.002}
+\newcommand{\ResControls}{0.033}        \newcommand{\ResControlsSE}{0.002}
+\newcommand{\ResTrends}{0.030}          \newcommand{\ResTrendsSE}{0.002}
+\newcommand{\ResByMunicipality}{0.034}  \newcommand{\ResByMunicipalitySE}{0.003}
+\newcommand{\ResDropEarly}{0.037}       \newcommand{\ResDropEarlySE}{0.002}
 
-\newcommand{\ResInteractionIntercept}{0.020} % Table 4, col. (1), paper p. 9.
-\newcommand{\ResInteractionInterceptSE}{0.003} % Table 4, col. (1), paper p. 9.
-\newcommand{\ResInteraction}{0.032} % Table 4, col. (1), paper p. 9.
-\newcommand{\ResInteractionSE}{0.005} % Table 4, col. (1), paper p. 9.
-\newcommand{\ResCommMean}{0.42} % Table 1, paper p. 5.
-\newcommand{\ResCommSD}{0.20} % Table 1, paper p. 5.
-\newcommand{\ResCommSDGap}{0.0064} % Derived: 0.032 x 0.20; Tables 1 and 4, pp. 5 and 9.
+% ---- By communication intensity: Table 4, col. (1), p. 9. ----
+\newcommand{\ResLevel}{0.020}           \newcommand{\ResLevelSE}{0.003}
+\newcommand{\ResInteraction}{0.032}     \newcommand{\ResInteractionSE}{0.005}
 
-\newcommand{\ResPlacebo}{\ensuremath{-0.004}} % Table 3, paper p. 8; log points.
-\newcommand{\ResPlaceboSE}{0.002} % Table 3, paper p. 8.
-\newcommand{\ResDropEarly}{0.037} % Table 5, col. (3), paper p. 9.
-\newcommand{\ResDropEarlySE}{0.002} % Table 5, col. (3), paper p. 9.
-\newcommand{\ResPolicyValue}{410 million euros} % Section 7, paper pp. 8--9.
-\newcommand{\ResPolicyCost}{2.3 billion euros} % Section 7, paper p. 9.
+% ---- Table 1, p. 5: mean and standard deviation. ----
+\newcommand{\ResCommMean}{0.42}         \newcommand{\ResCommSD}{0.20}
+\newcommand{\ResProdMean}{0.10}         \newcommand{\ResProdSD}{0.46}
+\newcommand{\ResAgeMean}{21.5}          \newcommand{\ResAgeSD}{9.6} % 21.45 and 9.56
 
-% Headline: the cohort comparisons in Figure 3, p. 8, each against municipalities
-% connected at least three years later (2011--2015 cohorts only; signs read from
-% the figure, no bar values read from pixels). The paper states no event
-% window, so the controls are clean only if it ends before they connect. The pooled two-way 0.034 is the
-% regression-weighted summary (Table 2, col. 1).
-\newcommand{\ResCohortYears}{2011--2015} % Figure 3 cohorts, paper p. 8.
-\newcommand{\ResultHeadlineSlide}{Each \ResCohortYears\ rollout cohort is more productive after backbone arrival.}
-\newcommand{\ResultHeadlineSpoken}{each of the first five rollout cohorts is more productive after the backbone arrives than municipalities connected at least three years later}
-% Implication tied to what is measured (2008 communication intensity), with the
-% model as the interpretation. The ledger status of the evidence is
-% "descriptive only", so no causal verb and no effect noun.
-\newcommand{\ResultImplicationSlide}{the differences track communication intensity, as the model predicts.}
-\newcommand{\ResultImplicationSpoken}{the differences track communication intensity, as the model predicts}
+% ---- Derived. 100 x (0.020 + 0.032 x intensity), at 0.42 - 0.20 = 0.22 and at
+% 0.42 + 0.20 = 0.62: 2.70 and 3.98. Like the paper, the talk reads 0.01 log
+% points as one percent. Table 4 has no covariance, so no standard errors. ----
+\newcommand{\PredLow}{2.7}
+\newcommand{\PredHigh}{4.0}
+
+% ---- Headline claims: one source for "This paper", "Conclusion" and script. ----
+% Figure 3, p. 8. The five bars are between 0.034 and 0.064 log points (3.5 to
+% 6.6 percent); the paper prints no values, so the talk gives a rounded range.
+\newcommand{\ResultHeadlineSlide}{Small firms are more productive after broadband arrives}
+\newcommand{\ResultHeadlineNumber}{3 to 7 percent more value added per worker, in all five cohorts we compare}
+\newcommand{\ResultHeadlineSpoken}{small firms are more productive after broadband arrives, by between 3 and 7 percent}
+% Table 4, p. 9, and the two predicted values above.
+\newcommand{\ResultSupportSlide}{The difference is larger for \textcolor{cTasks}{communication-intensive} firms}
+\newcommand{\ResultSupportNumber}{Predicted: \PredLow\ percent at low communication intensity, \PredHigh\ percent at high}
+\newcommand{\ResultSupportSpoken}{the difference is larger for firms whose work depends on communication}
+% Our sentence, not the paper's.
+\newcommand{\ResultImplicationSlide}{To judge a rollout, ask which firms it reaches, not only how many}
+\newcommand{\ResultImplicationSpoken}{if you want to judge a rollout, ask which firms it reaches, and not only how many}

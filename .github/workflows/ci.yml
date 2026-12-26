@@ -1,7 +1,11 @@
 name: CI
 
-# Light checks that need no TeX installation. The full suite compiles decks
-# with XeLaTeX, LuaLaTeX and pdfLaTeX; run it locally with bash tests/run-tests.sh.
+# "python" and "validate" need no TeX. "decks" installs TeX Live once and runs
+# the full suite, as bash tests/run-tests.sh does on your computer.
+#
+# "decks" is new in 0.4.0 and not yet a required check of the main branch. Read
+# a red run: Ubuntu has an older TeX Live than most computers, so the test may
+# need the fix, not the deck.
 
 on:
   push:
@@ -44,6 +48,30 @@ jobs:
         run: |
           mkdir -p "$HOME" "$TMPDIR"
           python -I -m unittest discover -s tests -p "test_*.py" -v
+
+  decks:
+    name: Full suite with TeX
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install TeX Live, Biber, a Chinese locale and PyMuPDF
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            texlive-xetex texlive-luatex texlive-latex-extra \
+            texlive-fonts-recommended texlive-bibtex-extra biber \
+            lmodern cm-super locales
+          sudo locale-gen zh_CN.GBK
+          python -m pip install --quiet pymupdf
+
+      - name: Run every section
+        run: bash tests/run-tests.sh --jobs 4
 
   validate:
     name: Skill and plugin validators

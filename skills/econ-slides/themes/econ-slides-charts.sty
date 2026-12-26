@@ -1,0 +1,140 @@
+% econ-slides-charts.sty -- small horizontal bar and waterfall charts drawn
+% from the deck's own number macros. Optional: load it after the theme.
+%
+% For parts and shares that add up, or levels of a few groups. Not for
+% regression estimates: these bars have no intervals. Show estimates as a small
+% table with standard errors, or as a coefficient plot.
+%
+% \begin{BarChart}[min=<smallest value>]{<largest value any bar reaches>}
+%   \BarRow  [<color>]{<label>}{<value>}   one bar from zero
+%   \StartRow[<color>]{<label>}{<value>}   first total of a waterfall
+%   \StepRow [<color>]{<label>}{<change>}  bar from the running total
+%   \TotalRow[<color>]{<label>}{<value>}   last total; must equal the sum
+% \end{BarChart}
+%
+% Values are plain numbers only: 0.50, -0.15. No $, no comma, no percent sign,
+% no standard error. Anything else stops the compile and shows the number to
+% write. Each value is printed as typed, steps with their sign. Give large
+% amounts in thousands or millions, and say so in the subtitle.
+%
+% Rows run from top to bottom. To build the chart, wrap a row in
+% \uncover<2->{...}; every row keeps its place. \TotalRow stops the compile when
+% start plus steps differs from the total by more than rounding allows.
+% Keys: labels=<width of the label column>, width=<width of the bars>,
+% row=<row height>, unit=<text after each value, for example \%>.
+%
+% Part of econ-slides (https://github.com/hanlulong/econ-slides-skill). MIT.
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{econ-slides-charts}[2026/12/25 v0.4.0 econ-slides bar and waterfall charts]
+\RequirePackage{tikz}
+\RequirePackage{expl3}
+
+\pgfkeys{/escharts/.cd,
+  labels/.store in=\esc@labels, width/.store in=\esc@width,
+  row/.store in=\esc@row, min/.store in=\esc@min, unit/.store in=\esc@unit}
+% Struts and a small shift: one baseline per row, digits centered on the bar.
+\tikzset{escharts label/.style={inner sep=0pt,yshift=-0.075em}}
+\newcounter{esc@row}
+
+\ExplSyntaxOn
+% \esc@number<macro>{<value as typed>} stores a plain number, or stops with the
+% number to write instead.
+\tl_new:N  \l__escharts_typed_tl
+\str_new:N \l__escharts_typed_str
+\str_new:N \l__escharts_clean_str
+\regex_const:Nn \c__escharts_plain_regex { \A \-? (?: \d+ \.? \d* | \.\d+ ) \Z }
+\sys_if_engine_pdftex:TF
+  { \regex_const:Nn \c__escharts_minus_regex { \x{E2}\x{88}\x{92} | \x{E2}\x{80}\x{93} | \-\- } }
+  { \regex_const:Nn \c__escharts_minus_regex { \x{2212} | \x{2013} | \-\- } }
+\cs_generate_variant:Nn \str_set:Nn { NV }
+\cs_generate_variant:Nn \str_count:n { e }
+\cs_new_protected:Npn \esc@number #1#2
+  {
+    \protected@edef \l__escharts_typed_tl {#2}
+    \tl_trim_spaces:N \l__escharts_typed_tl
+    \str_set:NV \l__escharts_typed_str \l__escharts_typed_tl
+    \regex_match:NVTF \c__escharts_plain_regex \l__escharts_typed_str
+      { \tl_set_eq:NN #1 \l__escharts_typed_str }
+      { \__escharts_refuse: \tl_set:Nn #1 { 0 } }
+  }
+\cs_generate_variant:Nn \regex_match:NnTF { NV }
+\cs_new_protected:Npn \__escharts_refuse:
+  {
+    \str_set_eq:NN \l__escharts_clean_str \l__escharts_typed_str
+    \regex_replace_all:NnN \c__escharts_minus_regex { \- } \l__escharts_clean_str
+    % commands, $, braces, percent, plus sign, spaces
+    \regex_replace_all:nnN { \\[A-Za-z]+ | \\. | [\x24\x7B\x7D\x25\+\s] } { } \l__escharts_clean_str
+    % 32,000 has a thousands comma; 0,50 a decimal comma
+    \regex_match:nVF { \A \-? 0 , } \l__escharts_clean_str
+      { \regex_replace_all:nnN { , (\d\d\d) } { \1 } \l__escharts_clean_str }
+    \regex_replace_all:nnN { , } { . } \l__escharts_clean_str
+    \regex_match:NVTF \c__escharts_plain_regex \l__escharts_clean_str
+      { \tl_set_eq:NN \l__escharts_typed_tl \l__escharts_clean_str }
+      { \tl_set:Nn \l__escharts_typed_tl { a~number~such~as~0.50~or~-0.15 } }
+    \PackageError { econ-slides-charts }
+      { Write~ \l__escharts_typed_tl ,~not~` \l__escharts_typed_str ' }
+      { Bars~take~digits,~one~point~and~a~minus~sign.~The~chart~sets~the~minus~
+        sign~itself;~a~unit~goes~into~the~key~unit=. }
+  }
+\cs_generate_variant:Nn \regex_match:nnF { nV }
+% Decimal arithmetic without TeX's limits on size.
+\cs_new:Npn \esc@fp #1 { \fp_eval:n { round ( #1 , 5 ) } }
+\cs_new:Npn \esc@iffp #1#2#3 { \fp_compare:nTF {#1} {#2} {#3} }
+% Largest rounding error of a printed number: half a unit of its last digit.
+\cs_new:Npn \esc@rounding #1
+  { 0.5 * 10 ** (- \str_count:e { \exp_last_unbraced:Nf \__escharts_tail:w {#1} .. \q_stop }) }
+\cs_new:Npn \__escharts_tail:w #1.#2.#3 \q_stop {#2}
+\ExplSyntaxOff
+
+\newenvironment{BarChart}[2][]{%
+  \pgfkeys{/escharts/.cd,labels=4.4cm,width=6.4cm,row=0.60cm,min=0,unit=,#1}%
+  \esc@number\esc@max{#2}\esc@number\esc@low{\esc@min}%
+  \esc@iffp{\esc@max>\esc@low}{}{%
+    \PackageError{econ-slides-charts}%
+      {The largest value (\esc@max) must be above min (\esc@low)}%
+      {\string\begin{BarChart}[min=...]{...} takes the largest value that any bar reaches.}%
+    \edef\esc@max{\esc@fp{\esc@low+1}}}%
+  \setcounter{esc@row}{0}\gdef\esc@run{0}\gdef\esc@tol{0}%
+  \pgfmathsetmacro{\esc@labels}{\esc@labels}\pgfmathsetmacro{\esc@width}{\esc@width}% pt
+  \begin{tikzpicture}[x=1pt,y=\esc@row,font=\normalsize]%
+}{%
+  \draw[black!60,line width=0.4pt]
+    (\esc@at{0},0.55) -- (\esc@at{0},{-\value{esc@row}+0.45});%
+  \end{tikzpicture}}
+
+% Horizontal position of a value, in pt.
+\newcommand{\esc@at}[1]{%
+  \esc@fp{\esc@labels+((#1)-(\esc@low))/((\esc@max)-(\esc@low))*\esc@width}}
+
+% #1 color, #2 label, #3 from, #4 to, #5 printed value
+\newcommand{\esc@bar}[5]{%
+  \node[escharts label,anchor=east] at (\esc@labels-6,{-\value{esc@row}}) {\strut#2};%
+  \edef\esc@from{\esc@at{#3}}\edef\esc@to{\esc@at{#4}}%
+  \fill[#1] (\esc@from,{-\value{esc@row}-0.30}) rectangle (\esc@to,{-\value{esc@row}+0.30});%
+  \edef\esc@end{\esc@fp{max(\esc@from,\esc@to)+5}}%
+  \node[escharts label,anchor=west] at (\esc@end,{-\value{esc@row}}) {\strut#5};%
+  \stepcounter{esc@row}}
+
+% Print a value as typed: math minus, optional plus sign, unit.
+\def\esc@first#1#2\@nil{#1}
+\def\esc@rest#1#2\@nil{#2}
+\newcommand{\esc@print}[2]{% #1 sign for positive values, #2 value
+  \edef\esc@s{\expandafter\esc@first#2\@nil}%
+  \if\esc@s-$-$\expandafter\esc@rest#2\@nil\else#1#2\fi\esc@unit}
+
+\newcommand{\BarRow}[3][black!55]{\esc@number\esc@v{#3}%
+  \esc@bar{#1}{#2}{0}{\esc@v}{\esc@print{}{\esc@v}}}
+\newcommand{\StartRow}[3][black!55]{\BarRow[#1]{#2}{#3}%
+  \xdef\esc@run{\esc@v}\xdef\esc@tol{\esc@rounding{\esc@v}}}
+\newcommand{\StepRow}[3][black!30]{\esc@number\esc@v{#3}%
+  \edef\esc@new{\esc@fp{\esc@run+(\esc@v)}}%
+  \esc@bar{#1}{#2}{\esc@run}{\esc@new}{\esc@print{$+$}{\esc@v}}%
+  \xdef\esc@run{\esc@new}\xdef\esc@tol{\esc@tol+\esc@rounding{\esc@v}}}
+\newcommand{\TotalRow}[3][structure.fg]{\esc@number\esc@v{#3}%
+  \esc@iffp{abs(\esc@run-(\esc@v))>\esc@tol+\esc@rounding{\esc@v}}{%
+    \PackageError{econ-slides-charts}{Waterfall steps add to \esc@run, not \esc@v}%
+      {Check the inputs. Give the last digit that the paper reports.}}{}%
+  \esc@bar{#1}{\textbf{#2}}{0}{\esc@v}{\textbf{\esc@print{}{\esc@v}}}}
+
+\endinput

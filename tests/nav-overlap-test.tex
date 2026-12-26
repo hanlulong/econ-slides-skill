@@ -1,15 +1,14 @@
-% Regression: a centered takeaway must not run underneath a bottom-right
-% navigation pill. Use TakeawayWithNav to fix this deliberate violation.
+% Regression: a button on top of a line of text at the bottom of the slide.
+% The button is placed by hand, so the overlap does not depend on the theme.
 \documentclass[11pt,aspectratio=169]{beamer}
 \usepackage{econ-slides-house}
 \begin{document}
-\begin{frame}{A long takeaway collides with navigation}
-  \centering
-  \rule{0.78\textwidth}{0.53\textheight}
-  \vspace*{6em}
-  \Takeaway{This centered takeaway deliberately occupies the navigation lane at the lower right.}
+\begin{frame}{A button covers a line of text}
+  \vspace*{0.78\textheight}
+  This line of text runs all the way to the lower right corner of the slide, where a button sits.
   \hypertarget{main:here}{}%
-  \PlaceNav{\hyperlink{app:there}{\beamergotobutton{Long appendix button}}}
+
+  \vspace{-1.05\baselineskip}\hfill\hyperlink{app:there}{\beamergotobutton{Long appendix button}}
 \end{frame}
 \AppendixStart
 \begin{frame}{Linked appendix}

@@ -1,7 +1,7 @@
 {
   "name": "econ-slides",
-  "version": "0.3.1",
-  "description": "Build economics research talks in LaTeX/Beamer: paper-to-talk decks, discussant slides, timed speaker scripts, and edits to existing Beamer decks, each compiled and checked before delivery. Not for PowerPoint or Google Slides.",
+  "version": "0.4.0",
+  "description": "Build and edit economics research talks in LaTeX/Beamer: turn a paper into a talk, change one slide or a whole deck, prepare discussant slides, and write a timed speaker script. Every deck is compiled and checked. Not for PowerPoint or Google Slides.",
   "author": {
     "name": "Lu Han",
     "url": "https://openecon.ai"

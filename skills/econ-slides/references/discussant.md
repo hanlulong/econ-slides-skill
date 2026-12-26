@@ -1,110 +1,125 @@
 # Discussant decks
 
-A discussion is its own genre with two jobs (Dallas Fed): help the audience
-understand the paper, and help the author improve it. Every slide serves one
-of the two. Sources: the Dallas Fed's
-["Tips on Being a Good Discussant"](https://www.dallasfed.org/~/media/documents/educate/events/esp/tipsdiscussant.pdf),
-ASHEcon ["How to Be a Good Discussant"](https://ashecon.org/activities/news/how-to-be-a-good-discussant)
-(Burton, Willage and Zanwar, Newsletter 2024:1). The Dallas Fed tips are
-written for the Economic Scholars Program, an undergraduate research
-conference it ran with Austin College; the advice carries over, but its
-10-minute limit is that conference's rule, not a general norm.
+A discussion helps the room judge the paper and helps the authors improve it. The room comes
+first: "A discussion is not a referee report spoken out loud" (Pedersen, quoted by
+[Choi](https://sangmino.github.io/Documents/r41.pdf)). Other sources: the Dallas Fed's
+["Tips on Being a Good
+Discussant"](https://www.dallasfed.org/~/media/documents/educate/events/esp/tipsdiscussant.pdf)
+and ASHEcon's ["How to Be a Good
+Discussant"](https://ashecon.org/activities/news/how-to-be-a-good-discussant).
 
 ## Contents
 
-- Time and size discipline
-- An adaptable discussant path
-- Tone rules
-- The spoken layer
-- Number provenance (applies with extra force)
+- Before you write
+- Size
+- The slides
+- A comment slide
+- Wording
+- What you say
+- Numbers
 
-## Time and size discipline
+## Before you write
 
-First determine what the clock means. An organizer's “10-minute discussion”
-normally states the discussant's speaking allocation; do not reserve another
-question share from it, and check it with `check_script.py
---speaking-minutes`. Typical allocations:
+- Confirm that you have the version that will be presented, and that its authors or the
+  organizers allow its use with an outside tool.
+- Read once for the impression, then for answers to your questions. Check the key
+  table or equation yourself.
+- **Search the whole paper, appendix included, for each test you want to
+  suggest.** Note where it is, or "not found", in a source comment. If the
+  authors did it, credit them and say exactly what is still open.
+- Start from the discussant's own notes. Keep at most three comments, the one that would
+  change the main result most first: time may run out. For each, finish this sentence: "if
+  this is right, the room should take away something different, because ...". Without an
+  ending it is a detail for the authors.
 
-| Setting | Discussant's speaking time | Source |
-|---|---|---|
-| 15-minute paper presentation | usually 5–7 minutes, often less | ASHEcon (Burton) |
-| Conference session, one discussant per paper | about 7 minutes per paper (15 for two papers) | ASHEcon (Willage; participant guidelines) |
-| Dallas Fed Economic Scholars Program (an undergraduate research conference) | 10 minutes, a firm limit | Dallas Fed |
+Useful kinds: a back-of-the-envelope check, a simpler intuition, another reading of the
+result, a confounder that could overturn it, a wider implication. Your own work only if the
+comment needs it.
 
-These are norms, not targets: the organizer's number wins, and "often you can
-do a good discussion in even less time" (ASHEcon). Only when the user gives a
-total session that the discussant owns do you convert it, with a ceiling of
-about 80% for prepared remarks and no floor (`--genre discussant`). Build the
-frame count from the strength and depth of the comments rather than a quota.
-Run slightly *under* the speaking allocation. Discussant decks are normally static so the room can inspect the
-paper and proposed revision without waiting for decorative reveals.
+## Size
 
-## An adaptable discussant path
+The organizer's number is your speaking time (`check_script.py
+--speaking-minutes`). Only if you own the whole session, questions included,
+use `--slot-minutes --genre discussant`, which caps speech at 80%.
 
-The roles below are a useful starting path, not a mandatory frame order or
-count. A clearly presented paper may need only one summary sentence; a theory
-paper may replace Design with Model; one consequential comment may deserve
-more time than three modest ones. Keep the smallest sequence that lets the
-audience understand the authors' contribution and the proposed improvement.
+| Speaking time | Slides | Comments | Words, about |
+|---|---|---|---|
+| 5–7 min (common at ASHEcon) | 4 | 2 | 600–850 |
+| 10 min (Dallas Fed's limit) | 6 | 3 | 1,200 |
+| 12–15 min (Choi gives 10–15 as typical) | 6–7 | 3 | 1,450–1,800 |
 
-1. **Title** — the *paper's* title as `\title`; then "by [authors]"; then
-   "Discussion by [name] (affiliation)". Disclaimer footnote if the
-   discussant's employer requires one.
-2. **One-slide summary** — the paper compressed into `\RunIn` blocks:
-   **Question:** / **Design:** (or **Model:**) / **Findings:** — one line
-   each. Add a small flow diagram only when the relational structure cannot be
-   stated as clearly in those lines; the source-first figure gate still
-   applies. Calibrate to the
-   room: if the speaker just explained the paper clearly, compress to two
-   lines or drop (ASHEcon: don't re-summarize); keep it if the talk was
-   confusing or the audience is mixed (Dallas Fed).
-3. **What the paper does well** — genuine and specific support
-   ("things I enjoyed"), plus where it sits in the literature if that adds
-   orientation. Generous but never empty praise.
-4. **Comment slides (the core)** — one frame per consequential comment:
-   - The frame title *is* the comment, as a one-line actionable assertion
-     or question ("The placebo tests the wrong threat", "Can selection on
-     growth potential explain the pre-trend pattern?") — never "Comment 1".
-   - Body: one line restating what the paper does (highlighted), then the
-     concern as analysis — with the discussant's own back-of-envelope
-     calculation, alternative specification, or counter-example where
-     possible.
-   - Each comment **ends in a concrete `\RunIn{Suggestion:}` line**: a
-     specific robustness check, a data source, a reframing — something the
-     author can do Monday morning. Do not use an arrow as the bullet marker.
-5. **Summary, when useful** — the paper's takeaway restated fairly, then the
-   main comments as one-liners. End positive: this is a paper worth improving.
-6. **"Other comments"** (optional, `[noframenumbering]`, often not
-   presented) — the grab-bag of smaller points: minor specification
-   suggestions, presentation nits, related literature. Typos and citation
-   fixes go to the author *privately*, never on screen.
+In a short slot, keep what the strongest comment needs and drop the weakest comment.
+End a little early.
 
-## Tone rules
+## The slides
 
-- **Be 10% kinder than feels natural** (ASHEcon). The author is often
-  junior, and the room is judging your judgment too.
-- Comments are analysis, not attack: substantiate every criticism; lead
-  with the fix, not the flaw; frame as questions where genuine.
-- Big-picture over minutiae: one or two points that could change the paper
-  beat ten that polish it (Dallas Fed).
-- Never apologize for being an imperfect fit for the paper; never perform
-  superiority; never discuss a different paper than the one written
-  ("the paper I would have written" is not a comment).
-- Share the slides with the author afterward — they double as a written
-  mini-referee-report, which is exactly how to prepare (read once for
-  impression, list questions, re-read answering them, check the key
-  table/equation, then outline).
+1. **Title.** The paper's title, its authors, then "Discussion by" with your
+   name, affiliation and any disclaimer your employer requires.
+2. **The paper in one slide.** Question, design or model, findings, one line
+   each, told in the authors' favor, and a last line with its contribution.
+   Under a minute aloud, a little more if the talk lost the room.
+3. **Setup,** optional and often the most useful slide. Teach the one thing your first
+   comment needs and the talk took for granted: an identity, a timeline, what two
+   explanations predict. End on the question that the comment takes up.
+4. **Comments,** one slide each.
+5. **Summary.** It stays on screen while the authors answer, so it lists what you asked: the
+   comment titles, each with its suggestion in a few words. Before them two or three
+   specific good things, after them the paper's larger message.
 
-## The spoken layer
+Praise is most believable beside the thing it is about: the contribution line, the
+design, the summary. Minor points, typos and citations go to the authors on a separate page.
 
-A discussion benefits from a script more than any other genre — the time
-budget is unforgiving. See `references/speaker-script.md` §Genre variants:
-generous open, summary in the authors' favor, hedged titled comments each
-landing on a concrete suggestion, generous close.
+## A comment slide
 
-## Number provenance (applies with extra force)
+- Title: "Comment 2: Could sorting explain the late rise?" The question or short
+  request says what the comment is; the number, a default, says where you are.
+  Never the number alone.
+- Body: what the paper finds or assumes, your concern, and as the last line
+  **Suggestion:** with one or two actions and the question they would answer, so that the
+  room hears problem and remedy together. Bullets, a figure, or a short calculation can
+  carry the concern.
+- One concern per slide. Everything you leave out becomes a prepared answer.
+- For a point about a mechanism, use **one tiny example** the room can compute in
+  its head: two or three people or firms, round numbers, words instead of symbols,
+  and one thing that changes. Say that it is an example. A realistic version is
+  for questions.
+- Static slides are fine. If they unfold, use `\uncover`, so that nothing moves.
 
-Every number quoted from the paper carries its table/page tag in a comment.
-The discussant's own calculations are labeled as such on the slide
-("back-of-envelope: 0.032 × 0.20 SD ≈ 0.6%") — the audience must never
-mistake the discussant's arithmetic for the paper's.
+## Wording
+
+Be kind: "Think about how you would like to receive feedback and be 10%
+kinder" (ASHEcon). Say what you expected and why, then ask. Do not discuss the
+paper you would have written.
+
+| Instead of | Say |
+|---|---|
+| The paper cannot tell sorting from training. | Is there a way to see who was hired before the course began? |
+| The sample is too special. | How different would this look in a small town? |
+| The authors must add a placebo. | A placebo in the years before the reform would settle this for me. |
+
+(Invented examples.)
+
+## What you say
+
+- **Opening,** 20–45 words: thanks, one honest line of praise, start. The
+  title, the authors and the topic are already known.
+- **Each comment** says what you ask, why the answer matters for the main claim, what
+  makes you ask (a fact or the example), and what the authors could do. Add what each
+  possible answer would teach, and an easier version if the data may not exist. The
+  order may change.
+- **Close,** about 60 words: what the paper contributes, its larger message, thanks. Do not
+  read the list.
+- **Answers.** After the script, write short replies to what the authors may say: that it is
+  in the appendix, or that the data do not exist.
+
+Write these in the discussant's own words; `templates/discussion-script.tex` has the
+order, not the phrases. `speaker-script.md` covers cues, pace and clicks.
+
+## Numbers
+
+Keep one unit in slides and speech ("two percent", not "0.020"). Before you build on a
+number of the paper, redo its arithmetic with the units: a level is not a growth rate,
+and a percent is not a percentage point. Give every number from the paper its table and page
+in a source comment. Label your own arithmetic, or your own line on the authors' figure, on
+the slide ("my calculation: 3% x 0.2 = 0.6%", invented), so that nobody takes it for the
+paper's.

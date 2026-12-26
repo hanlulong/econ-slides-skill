@@ -1,0 +1,108 @@
+% Fixture for compare_decks.py. \seed{before}{after} holds one planted change
+% per slide; the suite compiles the file twice, the second time with the
+% definition switched to #2. Every number is invented.
+\documentclass[11pt,aspectratio=169]{beamer}
+\usepackage{econ-slides-house}
+\usepackage{tikz}
+\newcommand{\seed}[2]{#1}
+\title{Compare fixture}
+\author{A. Author}
+\date{}
+\newcommand{\pad}{\par\medskip This line stays the same on every slide.\par}
+\begin{document}
+\begin{frame}[plain]\titlepage\end{frame}\addtocounter{framenumber}{-1}
+
+\begin{frame}{Control with \seed{a}{a} formula}
+  Nothing changes here: \(\alpha+\beta=0.31\).\pad
+\end{frame}
+
+\begin{frame}{\seed{Prices rise after entry}{Prices fall after entry}}
+  The title of this slide is reworded.\pad
+\end{frame}
+
+\begin{frame}{Wording}
+  Landlords \seed{raise}{cut} their rents when a tram line opens.\pad
+\end{frame}
+
+\begin{frame}{Numbers}
+  The effect is \seed{0.42}{0.24} log points.\pad
+\end{frame}
+
+\begin{frame}{Math}
+  \[ y_{i} = \seed{\mu}{\sigma}\, x_{i} \]\pad
+\end{frame}
+
+\begin{frame}{Diagram}
+  \begin{tikzpicture}
+    \draw[thick] (0,0) -- (3,0);
+    \seed{\draw[thick,->] (0,1) -- (3,1);}{}
+    \useasboundingbox (0,0) rectangle (3,1);
+  \end{tikzpicture}\pad
+\end{frame}
+
+\begin{frame}{Views}
+  \seed{\onslide<1->{First point.}\par\onslide<2->{Second point.}}%
+       {First point.\par Second point.}\pad
+\end{frame}
+
+\begin{frame}{Reveal order}
+  \seed{\onslide<1->{Left block.}\par\onslide<2->{Right block.}}%
+       {\onslide<2->{Left block.}\par\onslide<1->{Right block.}}\pad
+\end{frame}
+
+\begin{frame}{Lost button}
+  \hypertarget{main-lost}{}Text beside a button.\pad
+  \seed{\PlaceNav{\hyperlink{app-one}{\beamergotobutton{Details}}}}{}
+\end{frame}
+
+\begin{frame}{Redirected button}
+  \hypertarget{main-redirect}{}Text beside a button.\pad
+  \PlaceNav{\seed{\hyperlink{app-one}}{\hyperlink{app-two}}{\beamergotobutton{Proof}}}
+\end{frame}
+
+\begin{frame}{Smaller type}
+  \seed{}{\small}This sentence was made smaller to fit on the line.
+  \normalsize\pad
+\end{frame}
+
+\begin{frame}{Colour}
+  The \textcolor{\seed{cAccentA}{cAccentC}}{treated group} gains more.\pad
+\end{frame}
+
+\begin{frame}{Spacing}
+  First line.\par\vspace{\seed{4pt}{26pt}}Second line.\pad
+\end{frame}
+
+\begin{frame}{Two items swapped}
+  \begin{itemize}
+    \seed{\item Trams replace car trips}{\item New flats lower rents}
+    \seed{\item New flats lower rents}{\item Trams replace car trips}
+  \end{itemize}\pad
+\end{frame}
+
+\seed{\begin{frame}{This slide is cut}
+  An older remark on bus lanes that the second version drops.
+\end{frame}}{}
+
+\begin{frame}{Second control}
+  The last slide before the appendix does not change.\pad
+\end{frame}
+
+\seed{}{\begin{frame}{This slide is new}
+  Fresh material about parks and noise, found in one version only.
+\end{frame}}
+
+\AppendixStart
+\seed{}{\begin{frame}{Backup two}
+  \hypertarget{app-two}{}Second backup slide with its own text.\pad
+  \BackButton{main-redirect}
+\end{frame}}
+\begin{frame}{Backup one}
+  \hypertarget{app-one}{}First backup slide with its own text.\pad
+  \BackButton{main-lost}
+\end{frame}
+\seed{\begin{frame}{Backup two}
+  \hypertarget{app-two}{}Second backup slide with its own text.\pad
+  \BackButton{main-redirect}
+\end{frame}}{}
+\end{document}

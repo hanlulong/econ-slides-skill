@@ -1,51 +1,13 @@
-% Rehearsal script synchronized to conference-30min.tex.
-% Check:
-% python3 ../../skills/econ-slides/scripts/check_script.py script.tex \
-%   --deck conference-30min.tex --slot-minutes 30
+% Speaker script for conference-30min.tex. Compile and check:
+%   python3 ../../skills/econ-slides/scripts/compile_deck.py script.tex
+%   python3 ../../skills/econ-slides/scripts/check_script.py script.tex \
+%       --deck conference-30min.tex --slot-minutes 30
+% On Overleaf, upload econ-slides-script.sty and results.tex beside this file.
 \documentclass[11pt]{article}
-\usepackage[margin=0.78in,headheight=14pt]{geometry}
-\usepackage{xcolor}
-\usepackage{microtype}
-\usepackage{needspace}
-\usepackage{setspace}
-\usepackage{fancyhdr}
-\input{results.tex}
+\usepackage{econ-slides-script}
+\input{results.tex} % the same file as the deck
 
-\definecolor{ScriptBlue}{HTML}{1F4E79}
-\definecolor{ScriptGray}{HTML}{666666}
-\setstretch{1.05}
-\setlength{\parindent}{0pt}
-\setlength{\parskip}{0.45em}
-\widowpenalty=10000
-\clubpenalty=10000
-\displaywidowpenalty=10000
-\pagestyle{fancy}
-\fancyhf{}
-\lhead{\small\textcolor{ScriptGray}{\PaperShortTitle}}
-\rhead{\small\textcolor{ScriptGray}{Rehearsal script}}
-\cfoot{\thepage}
-
-\newcommand{\Pause}{\textcolor{ScriptGray}{\textit{[pause]}}}
-\newcommand{\Cue}[1]{\par\nobreak\smallskip\noindent\textcolor{ScriptGray}{\footnotesize
-  \textbf{Live cue:} #1}\par}
-\newcommand{\scriptopening}[2]{%
-  \Needspace{10\baselineskip}%
-  \section*{Opening \hfill\normalfont\small\textcolor{ScriptGray}{#1}}
-  #2\par}
-\newcommand{\scriptframe}[3]{%
-  % Keep a heading with at least the first three lines, without forcing the
-  % large blank bands produced by reserving most of a page.
-  \Needspace{11\baselineskip}%
-  \par\medskip\noindent\textcolor{ScriptBlue}{\rule{\linewidth}{0.55pt}}%
-  \par\smallskip\noindent
-  \textbf{#1}\hfill\textcolor{ScriptGray}{\small #2}\par\smallskip
-  #3\par}
-\newcommand{\ScriptAppendix}{%
-  \clearpage
-  \section*{\mbox{Q\&A appendix} \hfill
-    \normalfont\small\textcolor{ScriptGray}{conditional; excluded from talk time}}}
-
-\title{Speaker script\\[0.25em]\large \PaperFullTitle}
+\title{Speaker script\\[0.25em]\large \PaperTitle:\\ \PaperSubtitle}
 \author{\ScriptAuthors}
 \date{30-minute conference session \quad \VenueDate}
 
@@ -53,495 +15,373 @@
 \maketitle
 \thispagestyle{fancy}
 
-\scriptopening{0.5 min}{%
-  Good morning. I am Astrid Lindqvist, and this is joint work with Tomas Berg.
-  The setting and data are synthetic, but the economic problem is real:
-  distance can keep a small firm from using outside expertise. We ask whether
-  productivity is higher after broadband reaches a municipality, and whether
-  the difference is greatest for firms that depend heavily on communication.
-  This connects digital infrastructure to the way firms organize production.
-  \Cue{Greeting; coauthor; quiet demo disclaimer; exact empirical questions.}
+\BeforeYouStart{%
+  Pace: 135 words per minute; correct it after the first timed run. Checkpoints:
+  design by 8:40, main result by 11:05, conclusion by 20:10.
+  Behind time: skip the gray passages.
+  Say slowly: ``communication-intensive'', and the two numbers 2.7 and 4.0.}
+
+\scriptopening{0.4 min, to 0:25}{%
+  Thank you for having us. I am Astrid Lindqvist, and this is joint work with
+  Tomas Berg. Our country and our data are invented, but the puzzle is a real
+  one. The same connection reaches every firm in a town, and it does not make the
+  same difference to all of them.
 }
 
-\scriptframe{Key question}{2.2 min}{%
-  Think about a small manufacturer that needs an accountant, software support,
-  and help coordinating with suppliers. Hiring each specialist full time makes
-  little sense. A large firm can spread that fixed cost over many workers; a
-  small firm usually has to buy the service outside. The problem is that
-  working with a distant provider takes communication, and communication used
-  to be expensive and slow.
+\scriptframe{\KeyQuestion}{2.0 min, to 2:20}{%
+  Let me start with an example. A firm makes furniture, and it has ten people. It needs somebody
+  who looks after the software, somebody who deals with the suppliers, and somebody
+  who answers the customers. None of these is a full-time job in a firm with ten people. A
+  large firm just hires them. The small firm has to find them outside, and in a
+  small town there may be nobody.
 
-  Broadband can change that calculation. Its value is not simply that email
-  arrives faster. It can widen the set of specialists a firm can reach and make
-  day-to-day coordination with a remote provider practical. That may move some
-  tasks across the boundary of the firm. If a better specialist produces more
-  value without a proportional increase in labor, we should see higher value
-  added per worker.
+  This is a pattern we know. Small firms take up new technology later than large
+  firms, and less completely. And because they hold most of the jobs, that matters
+  for the whole economy.
 
-  Small firms are a particularly interesting test. They have the strongest
-  reason to look outside for expertise because an internal specialist is
-  costly. At the same time, they may have less money and managerial capacity to
-  reorganize around a new technology. So the sign and size of the productivity
-  response are not obvious in advance.
+  Broadband could change this. I do not mean that email gets faster. I mean that the
+  person who looks after your software can now sit in another city, and you can still
+  work with her every day. The task leaves the firm and goes to somebody who does it better. If
+  that happens, we should see it in value added per worker.
 
-  We ask two linked questions. First, is labor productivity higher after
-  commercial backbone service reaches the firm's municipality? Second, is
-  that difference larger for firms that began with more
-  communication-intensive work? The second question is what gives the first
-  one economic content. If remote coordination is the relevant friction, the
-  firms with more tasks that can use it should display the larger difference.
+  So why do we not know the answer already? Because nobody connects towns by
+  lottery. A government chooses an order, and it has reasons for it. The towns at
+  the front may be the ones that are growing anyway. Then their firms do better,
+  and broadband gets the credit. So I will be careful about two things: which
+  firms we compare, and what they looked like before broadband came.
 
-  We observe the common date when service becomes available in each
-  municipality and follow firms around that date. We do not observe each
-  subscription decision. So throughout the talk, ``broadband arrival'' means
-  local availability. That is the policy change we can measure consistently
-  for every firm.
-  \Cue{Organization problem; why small firms; two questions; availability.}
+  Most earlier work is about something else: the growth of countries, the skills
+  of workers, the number of jobs. I am happy to come back to that in the
+  questions.
+  \Watch{Tell the story of the ten-person firm without looking at the slide}
 }
 
-\scriptframe{This paper}{1.8 min}{%
-  Here is what we do. We combine the rollout dates for
-  \ResMunicipalities\ municipalities with annual records for \ResFirms\ small
-  firms from 2008 through 2019. That gives us a long panel in which the same
-  firm can be followed before and after service reaches its municipality.
+\scriptframe{This paper}{2.2 min, to 4:30}{%
+  So here is what we do. We take \ResFirms\ small firms and follow every one of
+  them for twelve years. During these years, broadband reaches all
+  \ResMunicipalities\ municipalities in the country, but not all at once. Some get
+  it early, and some wait for years.
 
-  The first result compares each early rollout cohort only with places that
-  were still waiting. The answer is the same in each of the five waves shown:
-  \ResultHeadlineSpoken.
-  Firms are producing more value
-  from the same labor input. A pooled two-way regression summarizes the whole
-  rollout as \ResBaseline\ log points, about 3.4 percent. Because arrival is
-  staggered and the differences grow over time, that pooled number sits, by
-  eye, at the low end of the cohort comparisons.
+  \Memo{We find that \ResultHeadlineSpoken.} Why a range? Every year, a new group
+  of towns is connected. We call such a group a cohort, and we ask the question
+  for each cohort separately. For five of them there are later towns that we can
+  compare them with, and we get the same answer five times. And the largest step
+  comes in the year when broadband arrives.
 
-  We then build a simple task-sourcing model to ask which firms should benefit
-  most. Broadband lowers the cost of coordinating with a specialist at a
-  distance. A firm gains more from that change when a larger share of its work
-  can use the specialist. The data line up with that prediction. A
-  one-standard-deviation increase in pre-rollout communication intensity adds
-  \ResCommSDGap\ log points to the post-arrival difference, about one-fifth of
-  the pooled association.
+  Is that a lot? Think of the firm with ten people. In the middle of this range,
+  the ten produce as much as ten and a half did before.
 
-  The contribution is to connect a place-based infrastructure change to a
-  within-firm organizational margin. The cohort comparisons tell us the sign and
-  breadth of the productivity pattern. The model and the cross-firm comparison tell us
-  where that pattern is strongest and why. Together they suggest that
-  \ResultImplicationSpoken.
-  \Cue{Data link; cohort result and pooled 3.4 percent; task-sourcing prediction; contribution.}
+  The second result is about which firms these are. \Pause\ We find that
+  \ResultSupportSpoken. Compare a firm with a lot of this work to a firm with
+  little of it. The difference that we predict for the first one is about one and a half times as
+  large.
+
+  Why would that be? We write down a small model. A firm decides, task by task,
+  whether to do the work itself or to give it to a specialist somewhere else.
+  Broadband makes the second option cheaper. A firm with many such tasks can hand
+  over a lot. A firm that mostly runs machines cannot.
+
+  So this is a paper about infrastructure, but the answer runs through a question
+  about firms: what do they do themselves, and what do they leave to others?
+  \Watch{Learn this block by heart; pause before the second result}
 }
 
-\scriptframe{Roadmap}{0.3 min}{%
-  I will make three stops. First, the rollout and the firm data. Second, the
-  timing comparison and the main productivity result. Third, the task-sourcing
-  model and the cross-firm evidence that speaks to it.
-  \Cue{Setting and data; design and evidence; model and interpretation.}
+\scriptframe{Roadmap}{0.3 min, to 4:50}{%
+  I will start with the rollout and the data. Then I show you productivity before
+  and after broadband arrives. And then I ask for which firms the difference is
+  larger, first in the model and then in the data.
 }
 
-\scriptframe{Broadband reached every municipality in eight waves}{2.2 min}{%
-  The rollout gives us a simple piece of timing variation. Calendar year is on
-  the horizontal axis, and the vertical axis is the cumulative share of
-  Nordavia's \ResMunicipalities\ municipalities with commercial backbone
-  service. Every step is a new wave of municipalities coming online.
+\scriptframe{Broadband reached all \ResMunicipalities\ municipalities between 2011 and 2018}{1.8 min, to 6:35}{%
+  The rollout comes first, because it gives us our comparison. You have the year
+  on the horizontal axis. On the vertical axis you have the share of
+  municipalities that are connected. Every step is one cohort, so a group of towns
+  that gets broadband in the same year.
 
-  Three dates tell most of the story. The first wave arrives in 2011, half the
-  municipalities are connected by 2014, and the last wave arrives in 2018. In
-  the middle of the sample, firms in one part of the country have service while
-  firms elsewhere are still waiting. We use that overlap to compare firms at
-  different points in the rollout. By the end, every municipality is connected,
-  so the comparison comes from earlier and later arrival rather than from a
-  group that never receives service.
+  The first cohort comes in 2011, and the last one in 2018. Now look at the
+  middle. By 2014, half of the towns are connected, and the other half are still
+  waiting. That is what we use. In any of these middle years, we have firms with
+  broadband and firms without it, in the same country and in the same business
+  cycle. At the end, everybody is connected. So there is no town that never gets
+  it. We always compare early with late.
 
-  The 2010 Digital Infrastructure Act set the goal of universal coverage. The
-  RDDF then recorded when each backbone segment entered commercial service.
-  Construction followed geography---distance and terrain mattered---but also a
-  policy priority score. The score moved low-productivity municipalities with
-  stronger projected growth toward the front of the queue. That detail will be
-  useful when we look at the event-time pattern.
+  Who comes first? A law promised a connection to every municipality, and an
+  agency ranked them with a published score. A place came early if its
+  productivity was low but its projected growth was high. Distance and terrain
+  mattered as well. Please remember the projected growth, because you will see it
+  again in the data.
 
-  The policy object is local access to the backbone. The paper reports take-up
-  above 90 percent within two years among firms with more than five employees,
-  so service availability often became actual access in that group. But the
-  common, consistently measured change is the municipal service date. We use
-  that date as the starting point and then ask how firm outcomes move around
-  it.
-
-  The staircase is therefore more than institutional background. It creates
-  the staggered timing in the empirical design. The next step is to connect
-  those municipal dates to the same firms over time and to measure which firms
-  had the greatest potential to use communication at a distance.
-  \Cue{Axes and three dates; source of variation; selected timing; availability.}
+  One word on what we mean by connected. We know the year in which a firm can buy
+  broadband in its town. We do not see the day on which it signs the contract.
+  \Optional{But firms do not wait long. Among those with more than five employees,
+  over 90 percent sign up within two years.}
+  \Watch{Trace the steps with your hand, and stop at the middle}
 }
 
-\scriptframe{Data}{2.4 min}{%
-  We build the analysis from three administrative sources. The business
-  register tells us which firms exist and where their headquarters are. Audited
-  accounts give us value added and investment. Employer--employee records give
-  us employment and the occupation of each worker. After linking them, one
-  observation is a firm in a year.
+\scriptframe{Data}{2.1 min, to 8:40}{%
+  For every firm we need to know three things: what it produces, when broadband
+  arrives, and what kind of work it does. We get them by linking administrative
+  records. The business register tells us which firms exist and where they are. The
+  audited accounts give us value added. And the worker records tell us who works
+  there, and in which occupation.
 
-  The panel follows \ResFirms\ small firms from 2008 through 2019, for
-  \ResFirmYears\ firm-year observations. Firms start with 3 to 49 employees and
-  have positive sales. The panel is balanced, so every firm appears in all
-  twelve years. This is helpful for a within-firm design: the set of firms does
-  not change as we move from the pre-rollout to the post-rollout period.
+  Our firms had between 3 and 49 employees at the start, and we see each of them in
+  all twelve years. So the group of firms never changes. If productivity goes up,
+  it is not because the weak firms have left the data. The price for this is that
+  we learn about firms that stay in business, and nothing about new ones.
 
-  Our outcome is real value added per worker. We deflate value added using the
-  producer-price index for the firm's industry, divide by full-time-equivalent
-  employment, and take logs. The object is easy to interpret: how much real
-  value the firm produces for each unit of labor. It captures changes in the
-  productivity of the firm's overall production process, including changes in
-  how inputs and tasks are organized.
+  The outcome is real value added per full-time worker. I like this measure,
+  because it picks up both things that can happen. It goes up when a worker gets
+  faster. And it goes up when the firm gives a task to somebody who does it better.
 
-  We assign each firm the commercial-service date of its headquarters
-  municipality. The broadband indicator turns on in that year and stays on.
-  This gives us a common measure of when the local communication constraint
-  changes, even though individual subscription dates are not recorded.
+  Broadband is a date for us: the first year of service in the town where the firm
+  has its headquarters.
 
-  The final ingredient is communication intensity. We take each firm's 2008
-  wage-bill share in occupations with above-median communication requirements.
-  Client contact, supplier coordination, and remote support are examples. The
-  measure is fixed in 2008, before any municipality receives service. So a firm
-  that later changes its workforce cannot move itself into a different initial
-  category.
-
-  These links give us exactly the three objects the argument needs: an outcome,
-  a service-arrival date, and a pre-rollout measure of the tasks that may benefit
-  from cheaper remote coordination. We now use the timing to compare changes
-  within firms.
-  \Cue{Linked records; balanced survivor panel; outcome; exposure; 2008 task mix.}
+  The last line is the one I would like you to remember, because the second result
+  depends on it. We take the wage bill of each firm, and we ask how much of it goes
+  to jobs with a lot of communication. Think of people who talk to clients,
+  coordinate with suppliers, or give support from a distance. In the average firm,
+  it is about 42 percent. We measure this only once, in 2008, before anybody is
+  connected. So a firm that reorganizes later cannot change its own number.
+  \Watch{Go quickly over the first two lines; spend the time on the last one}
 }
 
-\scriptframe{The design follows firms as local backbone service arrives}{2.5 min}{%
-  The design asks how a firm's productivity changes when local service arrives.
-  On the left of the equation is log real value added per worker. The colored
-  term switches on in the service year for the firm's municipality. Beta
-  compares the firm's pre- and post-arrival years with other rollout cohorts in
-  the same year.
+\scriptframe{We compare connected firms with firms that are still waiting}{2.4 min, to 11:05}{%
+  So how do we use the firms that wait? On the left of the equation is log value
+  added per worker. The green term switches on in the year when a firm's town is
+  connected. And beta is the number we are after.
 
-  Firm fixed effects make this a within-firm comparison. They absorb features
-  such as a firm's long-run product mix, management style, and location. Year
-  fixed effects absorb national shocks: a recession, a common change in input
-  prices, or an economy-wide technology shift. We are therefore asking whether
-  the same firm moves differently when its municipality reaches a different
-  point on the rollout clock.
+  The firm effect takes out everything that is fixed about a firm, like its
+  industry or its location. The year effect takes out what hits all firms at the
+  same time, like a recession. What is left is a simple question.
+  When one town is connected and another town is still waiting, does a gap open
+  between their firms?
 
-  The pooled regression mixes two kinds of comparisons. Some set newly served
-  firms against places still waiting; others use places served earlier as the
-  benchmark. When the difference grows with time since arrival, those second
-  comparisons pull the pooled coefficient down. So our main evidence compares
-  each cohort only with municipalities connected at least three years later.
+  There is a known problem with this regression when places are connected one after
+  the other. Once a town has broadband, it also becomes a control for the towns that
+  come later. If its firms are still improving, the estimate comes out too low.
 
-  The key economic assumption is about the path without broadband. Earlier-
-  and later-served municipalities should otherwise have followed similar
-  productivity trends, after we remove firm and year effects. This is why the
-  rollout rule matters. Places with stronger projected growth moved up the
-  queue. If those projections were informative, earlier cohorts might already
-  have been on a different path.
+  So we do not start with one regression for everybody. We go cohort by cohort. We
+  take the towns of one year, and we compare them only with towns that come at least
+  three years later. That gives us the five answers on the next slide.
 
-  We examine that issue directly with event time. Rather than collapse all
-  post-arrival years into one indicator, the event study shows how productivity
-  evolves in each year before and after service. The pre-arrival coefficients
-  check whether the cohorts were already moving differently as arrival
-  approached; a flat pre-period would not prove the assumption, but a slope
-  is a warning. The post-arrival coefficients show whether the trajectory
-  changes or continues.
+  And then there is the question that many of you will have by now. Were these
+  towns on the same path to begin with? The agency was looking for places that were
+  about to grow. If it was good at this, the early towns were going to do better
+  anyway. We can look at that directly. We line up all towns by the year in which
+  they are connected, and we follow the gap year by year, before and after. If the
+  timing were random, we would see nothing before that year.
 
-  Finally, service timing is assigned at the municipality level. Firms in the
-  same municipality can share local shocks, so the most informative standard
-  errors allow their outcomes to move together. The pooled table in the
-  appendix reports that municipality-level clustering. I will use the cohort
-  comparisons for scale and the event study for the shape of the timing
-  pattern.
-  \Cue{Within-firm timing comparison; fixed effects; path without broadband; clustering.}
+  \Optional{One point on precision. Broadband comes to a whole town at once, and
+  the firms in a town share the same shocks. If we cluster by municipality, the
+  standard errors get a little larger, and the conclusion is the same.}
+  \Watch{Point at beta only; slow down at ``at least three years later''}
 }
 
-\scriptframe{Each \ResCohortYears\ cohort is more productive after arrival}{2.2 min}{%
-  This figure is the paper's cleanest timing comparison. Each bar is one
-  rollout cohort, from 2011 through 2015, compared only with municipalities
-  that were connected at least three years later. The paper does not state the
-  event window. These are clean comparisons only if that window ends before
-  the later places connect. On that reading, no place that already has
-  service serves as a control.
+\scriptframe{Productivity is higher in every cohort we can compare}{1.9 min, to 13:00}{%
+  This is the main result. Each bar is one cohort. The height of the bar is the
+  difference in log productivity, so 0.04 is about 4 percent. And the comparison is
+  always with towns that are connected at least three years later. \Pause
 
-  Read the bars from left to right. Each of the five cohorts shown is above
-  zero. The bars differ in height, but the sign is the same in each wave. Firms in newly
-  connected municipalities are more productive than firms in places still
-  waiting for service. The
-  later 2016 to 2018 cohorts do not appear because no municipality was
-  connected three years after them.
+  All five bars are above zero. So this does not come from one good year, and it does
+  not come only from the towns at the front of the queue. We see the same thing five
+  times, in five different groups of towns.
 
-  The intervals are wide for single cohorts, so I would not rank the waves.
-  What matters is that the sign does not depend on one early group, and that
-  is why I treat this comparison as the main evidence.
+  The black lines show how uncertain each bar is. They are long, because each bar uses
+  only one cohort. So I would not read much into the differences between the bars.
+  What I take from this figure is the sign and the size: between 3 and 7 percent.
 
-  How does this relate to a standard regression? A pooled two-way estimate
-  with firm and year effects gives \ResBaseline\ log points, about 3.4
-  percent, which by eye sits at the low end of these bars. That is what a pooled
-  coefficient does when arrival is staggered and differences grow with time:
-  it mixes in comparisons against already-served places. The table is in the
-  appendix, together with the municipality-clustered standard errors.
+  You may wonder where the last three cohorts are. For them, nobody is left to
+  compare with. When they are connected, there is no town that comes three years
+  later.
 
-  What the cohort bars cannot show is whether the difference begins only when
-  broadband arrives. For that, we need to open up the timing and look at the
-  years on both sides of arrival.
-  \Cue{One bar per 2011--2015 cohort; later-connected controls; all positive; pooled 0.034 at the low end; event time next.}
+  If you prefer a single number, one regression for all cohorts gives you 3.4 percent.
+  That is at the low end of these bars, for the reason I just gave you: towns that
+  already have broadband serve as controls. I mention it because we will need this
+  regression again in a few minutes.
+
+  For one firm, this is modest. But we are talking about thousands of firms, and
+  about the kind of firm that usually comes late to new technology.
+
+  So productivity is higher after broadband arrives. The next question is when the
+  gap opens.
+  \Watch{Give them time to look before you speak about the bars. Do not say ``95
+    percent'' here: the paper does not state the level of these intervals}
 }
 
-\scriptframe{Productivity rises before and after broadband arrives}{2.4 min}{%
-  Now open up the timing. The horizontal axis measures years relative to the
-  arrival of commercial service in a firm's municipality. Zero is the arrival
-  year, and negative values are the years before it. The year just before
-  arrival is the reference point. The vertical axis shows the difference in log
-  labor productivity relative to that year.
+\scriptframe{Productivity rises before broadband arrives, and jumps when it does}{2.3 min, to 15:15}{%
+  Now we line up all towns by the year in which they are connected. Zero is that
+  year. The years after are on the right, and the years before are on the left.
+  Everything is measured from the last year before arrival.
 
-  Before looking to the right, look to the left of zero. Several years before
-  service, the coefficients are lower. They then climb steadily as arrival gets
-  closer. The important feature is the slope, not the exact value of any point:
-  productivity is already moving before the backbone becomes commercially
-  available.
+  Start on the left. \Pause\ The dots are not flat. They climb a little every year,
+  and nobody has broadband yet. So these towns were already growing faster, and the
+  rollout order tells us why. The agency put places with strong projected growth first,
+  and here you see that growth.
 
-  After zero, the coefficients continue to rise, and every post-arrival point
-  lies above the pooled \ResBaseline\ from the two-way table. But the
-  post-period begins on a trajectory that was already underway. In a staggered
-  two-way event study the leads can also pick up effects from other periods, so
-  I read the pre-period slope as a warning rather than a precise measure. The clean timing story would have
-  shown the earlier and later cohorts moving together before arrival and then
-  separating afterward. That is not the pattern here.
+  Then look at what happens at zero. The dots jump. Before, the gap moved by about
+  one percent a year. In the year of arrival, it moves by about four percent. That
+  is the largest step in the whole figure. And afterwards the gap keeps growing,
+  faster than it did before.
 
-  The rollout rule helps explain what we see. Municipalities with low current
-  productivity but stronger projected growth received priority. If those
-  projections captured real momentum, the early cohorts would be expected to
-  catch up even without broadband. Their pre-arrival rise may be exactly the
-  growth that placed them earlier in the queue.
+  How should you read this? Suppose that broadband did nothing, and these towns just
+  stayed on their old path. Then you would see the same slow climb go straight
+  through zero, without a break. That is not what you see. At the same time, I do not
+  want to give the whole rise on the right to broadband, because part of it is
+  probably the old path. So there are two things in this figure: an early rise, and
+  a jump on top of it. \Optional{Distance and terrain also decided who came early, and
+  they have less to do with growth. Using only that part of the timing would be the
+  natural next step.}
 
-  The visible pretrend limits the estimates to a descriptive reading. We see a
-  clear rise in productivity around the rollout, but this timing comparison
-  cannot separate the broadband response from the catch-up path used to choose
-  arrival dates. That is the interpretation-changing boundary in the design,
-  and this is the point in the talk where it belongs.
-
-  There is still a useful pattern we can probe. If cheaper remote
-  coordination is part of the pattern, the association should be larger for
-  firms whose work relies more heavily on communication. The model turns that
-  idea into a precise cross-firm prediction, and the final table asks whether
-  the data follow it.
-  \Cue{Orient event time; pre-period trajectory; selection logic; descriptive boundary.}
+  There is a second way to learn something from these data. If broadband matters
+  because it brings specialists closer, then it should matter more for some firms
+  than for others, even in the same town. For that we need to know what to look for,
+  and this is where the model comes in.
+  \Watch{Left side first, then the jump at zero; do not hurry over the early years}
 }
 
-\scriptframe{The model predicts larger gains for communication-intensive firms}{2.5 min}{%
-  The model puts one organizational choice at the center of the paper. Some
-  tasks must stay inside, such as operating a machine. Accounting, software
-  support, customer contact, and supplier coordination can potentially be
-  bought from a remote specialist. Theta is the firm's share of tasks in that
-  second group.
+\scriptframe{In the model, firms with more communication tasks gain more}{2.3 min, to 17:35}{%
+  The model is about one decision. Think again of the firm with ten people. Some of
+  its tasks have to stay inside, like building the furniture. Others could be done by
+  somebody else: the software, the suppliers, the customers. These are the
+  communication tasks. For each of them, the firm asks one question. Is it cheaper
+  to do this here, or to give it to a specialist?
 
-  A specialist can perform those tasks better; that is the quality advantage
-  phi. But using the specialist has two costs. The firm pays the provider's
-  price, and it pays a coordination cost, kappa, whenever information and
-  decisions have to travel across distance. Broadband reduces the coordination
-  cost. It makes the relationship easier to manage without changing the
-  specialist's underlying price or quality.
+  Look at the two rows. In the first column is the cost of the specialist. That is
+  her price, p, times kappa. Kappa is what it costs to work with somebody who is far
+  away: the calls, the trips, the misunderstandings. In the other column is the cost
+  of the same work at home. That is the wage, times phi. The phi is there because the
+  specialist is better, so you need more hours to match her.
 
-  The inequality on the slide describes the interesting case. Before broadband,
-  the quality gain is not enough to cover price plus coordination. The firm
-  keeps the task inside. After broadband lowers kappa, the same outside provider
-  becomes worthwhile, and the firm switches the eligible task to that
-  specialist. \Pause\ The productivity gain comes from this change in who
-  performs the task.
+  Before broadband, kappa is high. The specialist is too expensive, and the firm does
+  the task itself. With broadband, kappa falls. \Pause\ Nothing else changes in these
+  two rows. But now the specialist is cheaper, and the task moves. It is done by
+  somebody who does it better, and that is the whole gain in this model.
 
-  Now compare two firms that cross the threshold. One has only a few tasks that
-  can move. The other relies heavily on communication and can apply the
-  specialist's quality advantage to a much larger part of production. The
-  second firm gains more. That is what the positive derivative says: within the
-  switching region, the productivity gain rises with theta.
+  Now take two firms. In the first one, almost everybody stands at a machine. In the
+  second one, half of the people are on the phone with clients and suppliers. When
+  kappa falls, the first firm has little to hand over, and the second one has a lot.
+  So the second firm gains more. That is theta on the last line, the share of
+  communication tasks. And this is the prediction that we take to the data: the gain
+  rises with theta.
 
-  The threshold also gives us useful intuition about average effects. A firm
-  that already used the specialist before broadband has no new sourcing change.
-  A firm for which remote work remains too costly also does not switch. The
-  response comes from firms near enough to the margin that lower coordination
-  costs change the organization of production.
-
-  In the data, theta is the firm's 2008 wage-bill share in
-  communication-intensive occupations. It is fixed before rollout and captures
-  how much work could plausibly benefit from coordination at a distance. The
-  model's empirical prediction is simple: the post-arrival productivity
-  difference should be larger when that initial share is higher.
-  \Cue{Task choice; switching threshold; positive comparative static; empirical proxy.}
+  \Optional{The model also tells you who gains nothing. If a firm already worked with
+  a specialist, nothing changes for it. And if the specialist is still too expensive
+  with broadband, nothing changes either.}
+  \Watch{Read the two rows with your hand, from left to right}
 }
 
-\scriptframe{The broadband association is larger for communication-intensive firms}{2.4 min}{%
-  This table takes the prediction directly to the data. Both columns use log
-  labor productivity and the same firm and year effects as before. The first
-  column allows the post-arrival difference to vary with the firm's 2008
-  communication intensity. The second gives the average post-arrival result as
-  a benchmark.
+\scriptframe{In the data, communication-intensive firms show a larger difference}{2.6 min, to 20:10}{%
+  Is it true in the data? This is the one regression for all cohorts that I
+  mentioned before. The first column is the average over all firms.
 
-  Focus on the colored interaction row. The coefficient is \ResInteraction.
-  Because communication intensity is a share, a positive coefficient means
-  that the productivity difference grows as we move toward firms with more
-  communication-heavy work. The sign is exactly the one predicted by the task
-  model.
+  In the second column, the difference can vary with the kind of work a firm does. The
+  number to look at is the one in bold, \ResInteraction. It says how much larger the
+  difference becomes when the share of communication work goes from nothing to
+  everything. It is positive, and it is large next to its standard error.
 
-  The broadband coefficient above it, \ResInteractionIntercept, is the fitted
-  post-arrival difference for a hypothetical firm with zero communication
-  intensity. For a firm elsewhere in the distribution, we add the interaction
-  coefficient times its initial task share. So the economically interesting
-  object is the slope across firms, not that intercept by itself.
+  Of course, no firm goes from nothing to everything. So let me translate. \Pause\
+  Take a firm with little communication work, one standard deviation below the
+  average. For this firm, we predict a difference of \PredLow\ percent. Now take a firm
+  with a lot of it, one standard deviation above. Here we predict \PredHigh\ percent.
+  Neither of them is unusual. In the first one, about a fifth of the wage bill goes to
+  communication jobs. In the second one, it is about three fifths. And the difference is about one
+  and a half times as large.
 
-  A one-standard-deviation comparison puts the slope in useful units. The
-  standard deviation of communication intensity is \ResCommSD. Multiply that by
-  \ResInteraction, and the post-arrival difference is \ResCommSDGap\ log points
-  larger. In percentage terms, that is about 0.64 percentage points. Compared
-  with the pooled 3.4 percent difference, it is roughly one-fifth as large.
+  You may ask why both numbers are lower than most of the bars from before. That is
+  the regression: it uses connected towns as controls, and it comes out low. So do not
+  look at the level here. Look at the gap between the two firms.
 
-  Think again about the two firms in the model. Moving one standard deviation
-  toward the communication-intensive firm does not replace the average result;
-  it adds about 0.64 percentage points to it. This is a comparison that lives
-  well inside the observed distribution, rather than an extreme contrast
-  between a firm with no communication tasks and one made up entirely of them.
+  This is the pattern that the model asks for. Where a firm has more work to hand over,
+  the difference is larger. And it also helps with the early rise. If a town simply grows faster, that lifts all of its
+  firms. To get this table without broadband, the early towns would
+  have to become better places for communication work in particular. That is possible,
+  but it is a much more special story.
 
-  Fixing task intensity in 2008 is important for the interpretation. Firms are
-  ranked by the work they did before broadband, so later workforce
-  reorganization does not mechanically create the interaction. The initial
-  task share delivers the cross-firm pattern the model told us to look for:
-  the broadband difference is larger where communication-intensive work was
-  initially more important.
-  \Cue{Orient columns; positive interaction; one-SD equals 0.64 points; model prediction.}
+  What we do not see is the task itself. We have no contracts with specialists in
+  these data, so I cannot show you a task as it leaves the firm. What I can show you is
+  which firms change, and they are the ones that the model picks.
+  \Watch{Point at the bold number, then at the first line below the table}
 }
 
-\begin{samepage}
-\scriptframe{Conclusion}{1.2 min}{%
-  Let me close with the paper's main message. Each of the first five rollout
-  cohorts is more productive after broadband arrives than places connected
-  later; the pooled summary, about 3.4 percent, sits by eye at the low end. The difference
-  is larger for firms that entered the rollout with more communication-intensive
-  work: one standard deviation adds \ResCommSDGap\ log points, about one-fifth
-  of the pooled difference.
+\scriptframe{Conclusion}{1.1 min, to 21:15}{%
+  Let me conclude. We asked whether broadband makes small firms more productive. We
+  see that \ResultHeadlineSpoken, and we see it in every cohort that we can compare.
+  Then we asked for which firms the difference is larger. It is the firms with a lot of
+  communication work, as in the model, where these firms have more to hand over.
 
-  The model explains why that cross-firm pattern is economically meaningful.
-  Better connectivity can make a distant specialist practical and move tasks
-  across the boundary of the firm. Firms with more eligible tasks have more to
-  gain when that coordination cost falls.
+  Think one last time of the firm with ten people. The firm next door only
+  runs machines. Both have the same connection, but the first one has more to do with
+  it, because there is a specialist at the other end.
 
-  The broader contribution is to connect public infrastructure with the
-  organization of production, not only access. In the data, \ResultImplicationSpoken. More generally, the value of a network
-  depends on which production constraint it relaxes and which firms face that
-  constraint most strongly. This broadens the policy question from coverage alone to
-  the organizational frictions that determine whether firms can turn a
-  connection into higher productivity.
-  \Cue{Each 2011--2015 cohort higher; larger for communication-intensive firms; organization; broader implication.}
+  The number of connections is only half of the story. \Memo{So
+  \ResultImplicationSpoken.} Thank you very much.
+  \Watch{Look at the audience, not at the slide}
 }
-\end{samepage}
-
-% A standalone single-column cue sheet for use after full-script rehearsal.
-\Needspace{12\baselineskip}
-\section*{Live cue layer}
-\textcolor{ScriptGray}{Frame title and first spoken sentence, in deck order.}
-\raggedright\small
-\begin{enumerate}\setlength{\itemsep}{0.55em}\setlength{\topsep}{0.50em}
-  \item \textbf{Key question} --- Think about a small manufacturer that needs an accountant, software support, and help coordinating with suppliers.
-  \item \textbf{This paper} --- Here is what we do.
-  \item \textbf{Roadmap} --- I will make three stops.
-  \item \textbf{Broadband reached every municipality in eight waves} --- The rollout gives us a simple piece of timing variation.
-  \item \textbf{Data} --- We build the analysis from three administrative sources.
-  \item \textbf{The design follows firms as local backbone service arrives} --- The design asks how a firm's productivity changes when local service arrives.
-  \item \textbf{Each \ResCohortYears\ cohort is more productive after arrival} --- This figure is the paper's cleanest timing comparison.
-  \item \textbf{Productivity rises before and after broadband arrives} --- Now open up the timing.
-  \item \textbf{The model predicts larger gains for communication-intensive firms} --- The model puts one organizational choice at the center of the paper.
-  \item \textbf{The broadband association is larger for communication-intensive firms} --- This table takes the prediction directly to the data.
-  \item \textbf{Conclusion} --- Let me close with the paper's main message.
-\end{enumerate}
-\normalsize
 
 \ScriptAppendix
 
-\scriptframe{The balanced panel describes surviving small firms}{if asked}{%
-  The source requires at least four consecutive observations, then reports
-  a balanced panel of \ResFirms\ firms observed in every year from 2008 through
-  2019. It does not explain that added balance restriction. The final panel
-  accounts exactly for \ResFirmYears\ firm-years, but it excludes
-  entry, exit, and firms that fail the restrictions. Table 1 also reports an impossible
-  employment combination: a mean of 23.4 and a maximum of 19. I do not use
-  those employment moments in the talk. The productivity comparison therefore
-  applies to selected survivors.
+\scriptframe{Related literature}{if asked}{%
+  \Question{Do we not know this already from Norway?}{%
+    We know that broadband changes the work inside a firm. Akerman and coauthors show
+    that it makes skilled workers more productive and replaces simple tasks. We look only
+    at small firms, and we ask which kind of work makes the difference. The two findings
+    fit together: in both cases, tasks move.}
 }
 
-\scriptframe{Projected growth helped determine rollout order}{if asked}{%
-  The 2010 Act committed the government to universal coverage by 2018. The RDDF
-  then sequenced municipalities with a score that favored places below the
-  median in current productivity but above the median in projected growth.
-  Distance and terrain also constrained construction, but the paper does not
-  isolate their independent role in timing. A natural next step would be to
-  separate engineering variation from the growth score and ask whether
-  productivity is stable before the resulting timing change.
+\scriptframe{Rollout order}{if asked}{%
+  \Question{Is the timing as good as random?}{%
+    No, and you can see it in the years before arrival. The score favored places with
+    strong projected growth. Two things are hard to explain with growth alone: the jump
+    in the year of arrival, which is larger than any step before it, and the pattern
+    across firms. The best design would use only distance and terrain, and it would be
+    the natural next step.}
 }
 
-\scriptframe{The pooled two-way estimate sits at the low end}{if asked}{%
-  Table 2 reports \ResBaseline\ log points, and \ResTrends\ to \ResControls\
-  with controls or regional trends. A pooled coefficient also compares against
-  places already served, which pulls it down when differences grow. So the
-  cohort comparisons carry the headline.
+\scriptframe{Sample}{if asked}{%
+  \Question{What about firms that enter or close?}{%
+    They are not in the sample. We follow firms that we see in every year from 2008 to
+    2019. So we cannot say whether broadband helps new firms to start or weak firms to
+    survive. If it mainly helped weak firms to survive, we would miss that gain.}
 }
 
-\scriptframe{Rounded placebo entries cannot confirm the prose}{if asked}{%
-  Table 3 reports a placebo coefficient of \ResPlacebo\ with a standard error
-  of \ResPlaceboSE. Using the rounded entries, that is about two standard
-  errors below zero, but rounding allows anything from about 1.4 to 3. The
-  prose calls it statistically indistinguishable from zero, and the source
-  supplies no exact p-value or confidence interval. I therefore do not read the placebo as a clean
-  validation or rejection of the design.
+\scriptframe{One regression for all cohorts gives about 3 percent}{if asked}{%
+  \Question{Why do you not start with this table?}{%
+    Because connected towns are controls in it. If their firms are still improving,
+    the estimate comes out too low. The cohort figure avoids most of this, since it
+    compares each cohort only with towns that come at least three years later.}
+  \Question{How stable is this number?}{%
+    It stays between 3.0 and 3.7 percent. Region trends bring it down a little, and
+    leaving out the first two cohorts brings it up. If we cluster by municipality, the
+    standard error goes from 0.002 to 0.003. So precision is not the concern here. The
+    concern is who comes first.}
+  \Question{What are the black lines in the cohort figure?}{%
+    They show the uncertainty around each bar. The paper does not state their level, and
+    it should; we will add it. So my claim does not rest on them. It rests on the
+    sign and the size, which are similar in five separate groups. For precision, look at
+    this table: with standard errors clustered by municipality, we have 0.034 with a
+    standard error of 0.003.}
 }
 
-\scriptframe{Two numerical inconsistencies require correction}{if asked}{%
-  The abstract says 34 percent, the body says 3.4 percent, and Table 2 reports
-  0.034 log points. The region-trend prose also says 0.024 while Table 2 reports
-  0.030. The talk therefore uses the exact table units and cells: 0.034 log
-  points for the baseline and 0.030 for region trends. Both narrative values
-  require correction before publication.
+\scriptframe{Derivation}{if asked}{%
+  \Question{Does every firm gain in the model?}{%
+    No. A firm gains only if its tasks move. If the specialist was already the better
+    choice before broadband, nothing changes. If she is still too expensive afterwards,
+    nothing changes either. Among the firms that switch, the gain rises with the share
+    of communication tasks.}
 }
 
-\scriptframe{Municipal assignment calls for municipal-level inference}{if asked}{%
-  Treatment timing varies across \ResMunicipalities\ municipalities, while the
-  baseline clusters by firm. Table 2 provides a municipality-clustered column:
-  the point estimate remains \ResMunicipalCluster\ and the standard error rises
-  from \ResBaselineSE\ to \ResMunicipalClusterSE. Because arrival varies by
-  municipality, I would emphasize the municipality-clustered uncertainty. It
-  does not solve selection in the rollout score or the visible pretrend.
-}
-
-\scriptframe{Larger gains require tasks to switch providers}{if asked}{%
-  The proof covers the threshold-crossing case: remote sourcing is too expensive
-  before broadband and becomes worthwhile afterward. Only then does lower
-  coordination cost move eligible tasks to the specialized provider. If remote
-  sourcing is worthwhile in both periods, or in neither, the sourcing decision
-  does not change and this channel can generate zero gain. The proposition is
-  therefore conditional.
-}
-
-\scriptframe{The interaction is consistent with, not unique to, outsourcing}{if asked}{%
-  The interaction shows that the post-arrival difference is larger for firms
-  with higher pre-program communication intensity. That sign matches the model.
-  But the data do not observe which tasks move outside the firm, payments to
-  remote providers, or task reorganization around arrival. Other characteristics
-  of communication-intensive firms could generate the same pattern. Direct
-  sourcing measures before and after arrival would distinguish the proposed
-  mechanism from those alternatives.
-}
-
-\scriptframe{The six-year payback is not traceable from the reported inputs}{if asked}{%
-  The paper compares a claimed annual flow of \ResPolicyValue\ with construction
-  cost of \ResPolicyCost. But it does not report the aggregate firm value-added
-  input needed to reproduce the flow. The calculation also moves from a
-  labor-productivity level association to TFP, annual growth, and fiscal return
-  without causality, persistence, discounting, maintenance, coverage, or
-  incidence assumptions. Gross output is not government revenue. I therefore
-  exclude the payback and cost-effectiveness claims from the talk's conclusion.
-}
-
-\Needspace{7\baselineskip}
-\section*{Standing Q\&A stance}
-Hear the whole question and count to three. Answer the strongest version in
-one sentence before adding detail. Concede a genuine limitation directly,
-then separate the paper's supported pattern from what remains to be shown.
+\Needspace{8\baselineskip}% keep the heading with its question
+\subsection*{Questions without a slide}
+\Question{Could communication intensity stand for something else?}{%
+  It could. Firms with more communication work may also be younger, or have more
+  educated workers. We fix the measure in 2008, so it does not react to broadband, but
+  that does not separate it from other traits. Data on purchased services before and
+  after arrival would settle it.}
+\Question{Was the program worth its cost?}{%
+  I would not take that from this paper. We measure productivity in small firms that
+  stay in business. For the full answer you also need large firms and households, the
+  cost of running the network, and an estimate that is free of the early rise. What we
+  can say is for which firms the difference is larger.}
 
 \end{document}

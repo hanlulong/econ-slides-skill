@@ -6,7 +6,7 @@
 \begin{document}
 
 % VIOLATION 1: frame title wraps to two lines
-\begin{frame}{This frame title is far too long to fit on a single line and therefore wraps onto a second line which the skill forbids}
+\begin{frame}{This frame title is far too long to fit on a single line and therefore wraps onto a second line at a place the author did not choose}
   \begin{itemize}
     \item Short bullet
   \end{itemize}
@@ -15,7 +15,7 @@
 % VIOLATION 2: wrapped bullet + too many bullets
 \begin{frame}{Too many bullets and one that wraps}
   \begin{itemize}
-    \item This bullet goes on and on with clause after clause after clause so that it cannot possibly fit on one line at this font size and must wrap
+    \item This bullet goes on and on with clause after clause after clause so that it cannot possibly fit on one line at this font size and must wrap, and then goes on with clause after clause until a third line is needed for it
     \item Second bullet
     \item Third bullet
     \item Fourth bullet
@@ -43,7 +43,7 @@
 % VIOLATION 5: wrapped enumerate item (the punchline-slide failure mode)
 \begin{frame}{Wrapped numbered contribution}
   \begin{enumerate}
-    \item This numbered contribution rambles through clause after clause after clause until it cannot fit on one line and wraps
+    \item This numbered contribution rambles through clause after clause after clause until it wraps
     \item Short item
   \end{enumerate}
 \end{frame}
@@ -72,8 +72,8 @@
   \KeyIdea{First key idea} and \KeyIdea{second key idea} cannot both dominate.
 \end{frame}
 
-% VIOLATION 8: a result box and a KeyIdea compete as primary emphasis
-\begin{frame}{A box and a key phrase cannot both dominate}
+% CONTROL: a framed result is structure, so one key phrase beside it is fine
+\begin{frame}{A box and a key phrase}
   \KeyIdea{First primary treatment}
   \begin{ResultBox}[Second primary treatment]
     One frame still needs one visual hierarchy.
@@ -102,32 +102,12 @@
   \end{itemize}
 \end{frame}
 
-% VIOLATION 10: prohibited opening label
-\begin{frame}{The economic question}
-  This structural object must be called the Key question.
-\end{frame}
-
-% REVIEW: a concise question belongs in the frame title, not its subtitle
-\begin{frame}{Key question}
-  \framesubtitle{Can a \textcolor{cAccentA}{short title} state the question directly?}
-  The subtitle hides the opening object.
-\end{frame}
-
 % NON-VIOLATION: setup may accompany a question written in the body
 \begin{frame}{Key question}
   Can a short title state the question directly?
 \end{frame}
 
-% REVIEW: a roadmap is an orientation device, not an emphasis hierarchy
-\begin{frame}{Roadmap}
-  \begin{enumerate}
-    \item \textbf{Setting and data}
-    \item \textbf{Design and result}
-    \item \textbf{Interpretation}
-  \end{enumerate}
-\end{frame}
-
-% NON-VIOLATION: regular-weight Roadmap entries are the default
+% NON-VIOLATION: a plain roadmap
 \begin{frame}{Roadmap}
   \begin{enumerate}
     \item Setting and data
@@ -146,7 +126,7 @@
 \end{frame}
 
 % REVIEW 3: a static exhibit needs a bottom interpretation line
-\begin{frame}{A table without an economic reading}
+\begin{frame}{A bare table}
   \centering
   \begin{tabular}{lc}
     \toprule
@@ -155,7 +135,7 @@
   \end{tabular}
 \end{frame}
 
-% VIOLATION 12: the conclusion is not a navigation hub
+% CONTROL: a button on the conclusion is the author's choice
 \begin{frame}{Conclusion}
   \begin{itemize}
     \item Main answer

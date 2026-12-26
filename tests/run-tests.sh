@@ -1,10 +1,49 @@
 #!/usr/bin/env bash
 # econ-slides test suite. Requires a TeX Live engine, Python 3, and PyMuPDF.
-#   bash tests/run-tests.sh
+#   bash tests/run-tests.sh                    all sections, four at a time
+#   bash tests/run-tests.sh --jobs 1           one after another, in this folder
+#   bash tests/run-tests.sh --only glyphs,todo only the named sections
+#   bash tests/run-tests.sh --list             names and number of checks
 # With PyMuPDF in a venv, put that venv first on PATH:
 #   PATH="$HOME/.venvs/econ-slides/bin:$PATH" bash tests/run-tests.sh
+#
+# Each section is a function sec_<name> and must not use files that another
+# section made: with --jobs above 1 every section runs in its own copy of the
+# repository. SECTIONS gives the number of checks each one reports. The run
+# fails if a section did not run exactly once or reported another number, so
+# a check cannot disappear unnoticed. What could not run here is listed at the
+# end. RunnerTest in test_static.py breaks this script on purpose to prove it.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+
+# name:checks, slowest first, so that the last job to start is a short one.
+SECTIONS="static:1 bibliography:11 engines:6 checker:12 templates:7 errors:1 theory:1
+baseline:3 interface:3 compat:2 undefined:4 titles:3 sample:1 glyphs:2 builds:1
+engine-choice:4 passes:1 compare:1 handout:1 todo:1 conclusion:1 script:13 decks:4 layout:4"
+JOBS=4; ONLY=""; TALLY=""
+usage() { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; }
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --jobs) JOBS="${2:-}"; shift 2 || shift ;;
+    --only) ONLY="${2:-,}"; shift 2 || shift ;;
+    --tally) TALLY="${2:-}"; shift 2 || shift ;;   # used by the parent run
+    --list) for s in $SECTIONS; do printf '%-14s %s\n' "${s%:*}" "${s#*:}"; done; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "error: unknown option $1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+case "$JOBS" in ''|*[!0-9]*|0) echo "error: --jobs needs a positive number" >&2; exit 2 ;; esac
+expected_checks() { for s in $SECTIONS; do [ "${s%:*}" = "$1" ] && echo "${s#*:}"; done; }
+NAMES=""
+if [ -n "$ONLY" ]; then
+  for name in $(echo "$ONLY" | tr ',' ' '); do
+    [ -n "$(expected_checks "$name")" ] || { echo "error: no section '$name'; see --list" >&2; exit 2; }
+    case " $NAMES " in *" $name "*) ;; *) NAMES="$NAMES $name" ;; esac
+  done
+else
+  for s in $SECTIONS; do NAMES="$NAMES ${s%:*}"; done
+fi
+[ -n "$NAMES" ] || { echo "error: --only names no section; see --list" >&2; exit 2; }
 # Every PDF check needs PyMuPDF; fail once, clearly, rather than test by test.
 if ! python3 -c 'import pymupdf' 2>/dev/null; then
   echo "error: PyMuPDF is not importable by python3 ($(command -v python3))." >&2
@@ -17,13 +56,13 @@ fi
 # Python snippets below import its helpers as ``scripts.*``.
 SKILL_DIR=skills/econ-slides
 export PYTHONPATH="$PWD/$SKILL_DIR${PYTHONPATH:+:$PYTHONPATH}"
-PASS=0; FAIL=0
-# Generated sources live beside their originals so relative \input paths
-# resolve; remove them even when the run is interrupted.
-cleanup() { rm -f skills/econ-slides/templates/_swap-*.tex tests/_*.tex; rm -rf tests/bib-subdir/build; }
-trap cleanup EXIT
-ok()  { echo "  PASS  $1"; PASS=$((PASS+1)); }
-bad() { echo "  FAIL  $1"; FAIL=$((FAIL+1)); }
+export PYTHONDONTWRITEBYTECODE=1
+PASS=0; FAIL=0; SKIP=0
+ok()   { echo "  PASS  $1"; PASS=$((PASS+1)); }
+bad()  { echo "  FAIL  $1"; FAIL=$((FAIL+1)); }
+skip() { echo "  SKIP  $1"; SKIP=$((SKIP+1)); not_run "$1"; }
+# Listed at the end of the run; "name" is the section that is running.
+not_run() { echo "skip $name $1" >> "$TALLY"; }
 
 compile_clean() {
   local output
@@ -43,6 +82,31 @@ raise SystemExit(0 if r.get("verdict")=="ship" and not r.get("blockers") else 1)
     <<<"$output"
 }
 
+# An unfilled starter has exactly one kind of blocking fault: its prompts.
+only_prompts_left() {
+  local output    # the checker exits 1 here, so no pipe under pipefail
+  output=$(python3 skills/econ-slides/scripts/check_deck.py "$1" --tex "$2" --log "$3" --json 2>/dev/null)
+  python3 -c 'import json,sys
+r=json.load(sys.stdin)
+raise SystemExit(0 if set(r.get("blockers")) == {"placeholder-text"} else 1)' <<<"$output"
+}
+
+# Run a Python check that prints its own "  PASS  " and "  FAIL  " lines, and
+# add those lines to the totals. A crash also exits 1, but without a FAIL line.
+count_lines() {
+  local out status failed
+  out=$("$@" 2>&1); status=$?
+  printf '%s\n' "$out"
+  failed=$(printf '%s\n' "$out" | grep -c '^  FAIL  ')
+  PASS=$((PASS + $(printf '%s\n' "$out" | grep -c '^  PASS  ')))
+  FAIL=$((FAIL + failed))
+  if [ "$status" -gt 1 ] || { [ "$status" = 1 ] && [ "$failed" = 0 ]; }; then
+    bad "$2 stopped with status $status"
+  fi
+}
+
+# ---- sections ----------------------------------------------------------
+sec_interface() {
 echo "== semantic interface under bundled themes and engines =="
 for theme in econ-slides-house econ-slides-clean econ-slides-boxed; do
   src="tests/_iface-$theme.tex"
@@ -57,7 +121,9 @@ for theme in econ-slides-house econ-slides-clean econ-slides-boxed; do
   fi
   rm -f "$src"
 done
+}
 
+sec_titles() {
 echo "== multi-author title metadata stays mapped and readable =="
 for theme in econ-slides-house econ-slides-clean econ-slides-boxed; do
   src="tests/_title-$theme.tex"
@@ -72,7 +138,10 @@ for theme in econ-slides-house econ-slides-clean econ-slides-boxed; do
   fi
   rm -f "$src"
 done
+}
 
+sec_engines() {
+echo "== the interface under pdfLaTeX and LuaLaTeX =="
 for theme in econ-slides-house econ-slides-clean econ-slides-boxed; do
   for engine in pdflatex lualatex; do
     src="tests/_engine-$theme-$engine.tex"
@@ -86,7 +155,9 @@ for theme in econ-slides-house econ-slides-clean econ-slides-boxed; do
     rm -f "$src"
   done
 done
+}
 
+sec_handout() {
 echo "== handout mode collapses, rather than overprinting, builds =="
 sed 's/\\documentclass\[11pt, aspectratio=169\]{beamer}/\\documentclass[11pt, aspectratio=169, handout]{beamer}/' \
     tests/interface-test.tex > tests/_handout.tex
@@ -98,7 +169,9 @@ else
   bad "handout compile"
 fi
 rm -f tests/_handout.tex
+}
 
+sec_compat() {
 echo "== compatibility adapter on stock themes =="
 for stock in Madrid CambridgeUS; do
   src="tests/_compat-$stock.tex"
@@ -119,17 +192,19 @@ PY
   fi
   rm -f "$src"
 done
+}
 
+sec_templates() {
 echo "== templates embody the rendered standard under every theme =="
 for tpl in paper-talk discussion; do
   for theme in econ-slides-house econ-slides-clean econ-slides-boxed; do
     src="skills/econ-slides/templates/_swap-$tpl-$theme.tex"
-    sed "s/\\\\usepackage{econ-slides-[a-z]*}/\\\\usepackage{$theme}/" \
+    sed "s/{econ-slides-house}/{$theme}/" \
         "skills/econ-slides/templates/$tpl.tex" > "$src"
     stem="_swap-$tpl-$theme"
     if compile_clean "$src" --build-dir tests/build-suite \
-        && ship_clean "tests/build-suite/$stem.pdf" "$src" "tests/build-suite/$stem.log"; then
-      ok "$tpl template is overfull-free and ships [$theme]"
+        && only_prompts_left "tests/build-suite/$stem.pdf" "$src" "tests/build-suite/$stem.log"; then
+      ok "$tpl template: nothing but its prompts blocks [$theme]"
     else
       bad "$tpl template quality [$theme]"
     fi
@@ -142,196 +217,86 @@ if compile_clean skills/econ-slides/templates/script.tex --build-dir tests/build
 else
   bad "speaker-script template compile"
 fi
+}
 
+sec_theory() {
+echo "== theory deck and script starters =="
 if bash tests/run-theory-template-tests.sh >/dev/null; then
   ok "optional theory deck/script starters compile, ship, and stay synchronized"
 else
   bad "theory deck/script starter regression"
 fi
-
-benchmark_contract() {
-  local label="$1" source_dir="$2" expected_deck_pages="$3"
-  local expected_main="$4" expected_script_pages="$5" expected_qa="$6"
-  local build="tests/build-suite/benchmark-$label"
-  mkdir -p "$build"
-  if ! compile_clean "$source_dir/conference-30min.tex" --build-dir "$build" \
-      || ! compile_clean "$source_dir/script.tex" --build-dir "$build"; then
-    return 1
-  fi
-  python3 - "$source_dir" "$build" "$expected_deck_pages" \
-      "$expected_main" "$expected_script_pages" "$expected_qa" <<'PY'
-import pymupdf as fitz
-import json
-from pathlib import Path
-import subprocess
-import sys
-
-source = Path(sys.argv[1])
-build = Path(sys.argv[2])
-expected_deck_pages = int(sys.argv[3])
-expected_main = int(sys.argv[4])
-expected_script_pages = int(sys.argv[5])
-expected_qa = int(sys.argv[6])
-
-deck = json.loads(subprocess.check_output([
-    sys.executable, "skills/econ-slides/scripts/check_deck.py",
-    str(build / "conference-30min.pdf"),
-    "--tex", str(source / "conference-30min.tex"),
-    "--log", str(build / "conference-30min.log"), "--json",
-], text=True))
-script = json.loads(subprocess.check_output([
-    sys.executable, "skills/econ-slides/scripts/check_script.py", str(source / "script.tex"),
-    "--deck", str(source / "conference-30min.tex"),
-    "--slot-minutes", "30", "--json",
-], text=True))
-
-assert fitz.open(build / "conference-30min.pdf").page_count == expected_deck_pages
-script_pdf = fitz.open(build / "script.pdf")
-assert script_pdf.page_count == expected_script_pages
-for page in list(script_pdf)[1:]:
-    opening_lines = [line.strip() for line in page.get_text().splitlines()[:4]]
-    assert not any(line.startswith("Live cue:") for line in opening_lines)
-assert deck["pages"] == expected_deck_pages
-assert deck["score"] == 100 and deck["verdict"] == "ship"
-assert not deck["blockers"]
-assert {item["check"] for item in deck["findings"]} <= {"layout-balance"}
-assert script["main_blocks"] == expected_main
-assert script["qa_blocks"] == expected_qa
-assert script["timing_mode"] == "total-session"
-assert 22.5 <= script["talking_minutes"] <= 24.0
-assert script["qa_minutes"] == [6.0, 7.5]
-assert not script["findings"]
-PY
 }
 
-if benchmark_contract primary docs/sample-talk 23 11 9 9; then
-  ok "30-minute staggered-rollout benchmark compiles, ships, and stays synchronized"
-else
-  bad "30-minute staggered-rollout benchmark contract"
-fi
-
-if python3 - <<'PY'
-from pathlib import Path
-from scripts.check_script import deck_frames, script_blocks, tex_tree
-frames = deck_frames(tex_tree(Path("skills/econ-slides/templates/paper-talk.tex")))
-_opening, blocks = script_blocks(tex_tree(Path("skills/econ-slides/templates/script.tex")))
-main = [frame["title"] for frame in frames if not frame["appendix"]]
-appendix = [frame["title"] for frame in frames if frame["appendix"]]
-scripted = [block["title"] for block in blocks if block["kind"] == "main"]
-qa = [block["title"] for block in blocks if block["kind"] == "qa"]
-selected = [title for title in appendix if title in set(qa)]
-raise SystemExit(0 if main == scripted and qa == selected else 1)
-PY
-then
-  ok "paper and script templates have identical title order"
-else
-  bad "paper/script template synchronization"
-fi
-
-if python3 - <<'PY'
+sec_sample() {
+echo "== the sample talk =="
+# Properties only, no numbers of slides, pages or words: the sample may change.
+if python3 - docs/sample-talk tests/build-suite/sample <<'PY'
+import json
+import subprocess
+import sys
 from pathlib import Path
 
-paper = Path("skills/econ-slides/templates/paper-talk.tex").read_text()
-discussion = Path("skills/econ-slides/templates/discussion.tex").read_text()
-script = Path("skills/econ-slides/templates/script.tex").read_text()
-results = Path("skills/econ-slides/templates/results.tex").read_text()
-main = paper.split(r"\AppendixStart", 1)[0]
-themes = [Path(path).read_text() for path in (
-    "skills/econ-slides/themes/econ-slides-house.sty",
-    "skills/econ-slides/themes/econ-slides-clean.sty",
-    "skills/econ-slides/themes/econ-slides-boxed.sty",
-    "skills/econ-slides/themes/econ-slides-compat.sty",
-)]
-interface = Path("tests/interface-test.tex").read_text()
+import pymupdf
 
-assert r"\title[\PaperShortTitle]{\PaperTitle}" in paper
-assert r"\newcommand{\PaperTitle}{[Exact paper title]}" in results
-assert r"\subtitle" not in paper
-assert r"\newcommand{\TitleDisclaimer}{}" in results
-assert r"\begin{columns}" not in paper
-assert r"\begin{columns}" not in discussion
-assert "[Comment 1" not in discussion and "[Comment 2" not in discussion
-assert "[State the first actionable comment]" in discussion
-assert "[State the second actionable comment]" in discussion
-assert r"\begin{minipage}" not in script
-assert r"\begin{columns}" not in script
-assert r"\newcommand{\Cue}[1]{\par\nobreak" in script
-assert r"\begin{samepage}" + "\n" + r"\scriptframe{Conclusion}" in script
-assert main.count(r"\begin{ResultBox}") <= 1
-assert discussion.count(r"\begin{ResultBox}") <= 2
-assert "design diagram" not in paper.lower()
-assert "dag" not in paper.lower()
-assert r"\item[$\Rightarrow$]" not in paper
-assert r"\item[$\rightarrow$]" not in paper
-assert "economic question" not in paper.lower()
-assert "economic question" not in script.lower()
-assert all(r"\newcommand{\KeyIdea}[1]{\textcolor{cHighlight}" not in src
-           for src in themes)
-assert all(r"\newlength{\ExhibitReadingGapRoomy}" in src for src in themes)
-assert all(r"\newcommand{\Takeaway}[2][\ExhibitReadingGap]" in src
-           for src in themes)
-assert all(r"\newcommand{\TakeawayWithNav}[2][\ExhibitReadingGap]" in src
-           for src in themes)
-assert r"\TakeawayWithNav[\ExhibitReadingGapRoomy]" in interface
-punch = paper.split(r"\begin{frame}{This paper}", 1)[1].split(
-    r"\end{frame}", 1)[0]
-close = paper.split(r"\begin{frame}{Conclusion}", 1)[1].split(
-    r"\end{frame}", 1)[0]
-assert punch.count(r"\KeyIdea") == 1
-assert close.count(r"\KeyIdea") == 1
-assert not any(token in close for token in (
-    r"\PlaceNav", r"\hyperlink", r"\beamergotobutton", r"\beamerbutton",
-    r"\BackButton"))
-assert "[What the paper adds.]" not in punch + close
-assert r"here at \VenueShort" in script
+source, build = map(Path, sys.argv[1:])
+deck, script = source / "conference-30min.tex", source / "script.tex"
 
-main_titles = []
-import re
-for match in re.finditer(
-        r"\\begin\{frame\}(?:<[^>]*>)?(?:\[[^]]*\])?\s*\{([^{}]+)\}",
-        main):
-    main_titles.append(match.group(1))
-assert "not a mandatory sequence" in paper.splitlines()[0].lower()
-assert main_titles[:4] == [r"\KeyQuestion", "This paper", "Roadmap", "Data"]
-roadmap = paper.split(r"\begin{frame}{Roadmap}", 1)[1].split(
-    r"\end{frame}", 1)[0]
-assert len(re.findall(r"\\item(?![A-Za-z@])", roadmap)) == 3
-assert r"\textbf" not in roadmap and r"\bfseries" not in roadmap
-for required in ("Sources and linkage", r"\RunIn{Sample:}",
-                 r"\RunIn{Outcome:}", r"\RunIn{Treatment or exposure:}",
-                 r"\RunIn{Key measure:}"):
-    assert required in paper
-assert len(re.findall(r"\\item(?![A-Za-z@])", close)) <= 3
+
+def run(tool, *args):
+    done = subprocess.run(
+        [sys.executable, f"skills/econ-slides/scripts/{tool}.py", *map(str, args), "--json"],
+        capture_output=True, text=True, encoding="utf-8")
+    return done.returncode, json.loads(done.stdout)
+
+
+def letters(pdf):
+    """All letters and digits in order, without running heads and page numbers."""
+    with pymupdf.open(pdf) as doc:
+        pages = [[line.strip() for line in page.get_text().splitlines()] for page in doc]
+    running = set.intersection(*map(set, pages))
+    return "".join(c for page in pages for line in page
+                   if line not in running and not line.isdigit() for c in line if c.isalnum())
+
+
+for tex in (deck, script):
+    status, built = run("compile_deck", tex, "--build-dir", build)
+    assert status == 0 and built["ok"], built
+assert built["overfull"] == 0, "a line of the script runs into the margin"
+status, result = run("check_deck", build / f"{deck.stem}.pdf", "--tex", deck,
+                     "--log", build / f"{deck.stem}.log")
+assert status == 0 and result["blockers"] == [], result["blockers"]
+status, result = run("check_script", script, "--deck", deck, "--slot-minutes", 30)
+assert status == 0 and result["findings"] == [], result["findings"]
+assert result["talking_minutes"] <= result["speech_window_minutes"][1], "too long for the slot"
+# The committed PDFs are builds of the committed sources.
+for tex in (deck, script):
+    shown, rebuilt = letters(tex.with_suffix(".pdf")), letters(build / f"{tex.stem}.pdf")
+    at = next((k for k, pair in enumerate(zip(shown, rebuilt)) if pair[0] != pair[1]),
+              min(len(shown), len(rebuilt)))
+    assert shown and shown == rebuilt, (
+        f"{tex.stem}.pdf is not a build of {tex.name}: it has {shown[at:at + 40]!r}, "
+        f"the source gives {rebuilt[at:at + 40]!r}")
+# No page of the script starts with a cue that belongs to the page before.
+for page in list(pymupdf.open(build / "script.pdf"))[1:]:
+    first = [line.strip() for line in page.get_text().splitlines()[:4]]
+    assert not any(line.startswith(("Live cue:", "Watch:")) for line in first), first
 PY
 then
-  ok "empirical starter contract: exact title, explicit adaptability, clean conclusion"
+  ok "the sample talk builds, has no blocking fault, fits its slot, and matches its PDFs"
 else
-  bad "empirical starter contract"
+  bad "the sample talk"
 fi
+}
 
-if python3 - <<'PY'
-from pathlib import Path
-
-skill = Path("skills/econ-slides/SKILL.md").read_text()
-assert "For a **mixed paper**" in skill
-mixed = skill.split("For a **mixed paper**", 1)[1].split("### Phase 2", 1)[0]
-for concept in ("dependency", "mechanism", "disciplines or identifies",
-                "quantifies", "prerequisite"):
-    assert concept in mixed
-PY
-then
-  ok "mixed-paper workflow orders model and evidence by economic dependency"
-else
-  bad "mixed-paper dependency workflow contract"
-fi
-
+sec_checker() {
 echo "== deck checker positive and negative gates =="
 compile_clean tests/interface-test.tex --build-dir tests/build-suite >/dev/null
-SCORE=$(python3 skills/econ-slides/scripts/check_deck.py tests/build-suite/interface-test.pdf \
+CLEAN=$(python3 skills/econ-slides/scripts/check_deck.py tests/build-suite/interface-test.pdf \
     --tex tests/interface-test.tex --log tests/build-suite/interface-test.log \
-    --json 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin)['score'])")
-[ "$SCORE" = "100" ] && ok "clean deck score is 100" \
-                         || bad "clean deck score is $SCORE (want 100)"
+    --json 2>/dev/null | python3 -c "import json,sys; r=json.load(sys.stdin); print(r['verdict'], r['blockers'])")
+[ "$CLEAN" = "ship []" ] && ok "a clean deck has no blocking fault" \
+                         || bad "clean deck: $CLEAN"
 
 compile_clean tests/violations-test.tex --build-dir tests/build-suite >/dev/null
 CHECKS=$(python3 skills/econ-slides/scripts/check_deck.py tests/build-suite/violations-test.pdf \
@@ -342,12 +307,10 @@ r=json.load(sys.stdin)
 found={f["check"] for f in r["findings"]}
 want={"wrapped-title", "wrapped-bullet", "edge-overflow", "density",
       "overfull", "pause-chain", "dead-link", "emphasis-overuse",
-      "prose-columns", "arrow-bullet", "question-label",
-      "question-subtitle", "roadmap-emphasis",
-      "exhibit-reading", "conclusion-link",
-      "conclusion-density"}
+      "prose-columns", "arrow-bullet",
+      "exhibit-reading"}
 print("OK" if want <= found and r["verdict"]=="must fix"
-      and sum(f["check"]=="emphasis-overuse" for f in r["findings"]) >= 2
+      and sum(f["check"]=="emphasis-overuse" for f in r["findings"]) == 1
       and sum(f["check"]=="prose-columns" for f in r["findings"]) >= 2
       else "MISSING:"+",".join(sorted(want-found)))')
 [ "$CHECKS" = "OK" ] && ok "review detectors fire and objective violations block shipping" \
@@ -355,24 +318,19 @@ print("OK" if want <= found and r["verdict"]=="must fix"
 
 if python3 - <<'PY'
 from pathlib import Path
-from scripts.check_deck import DEDUCT, HARD_BLOCKERS, check_tex, score_findings, verdict_for
+from scripts.check_deck import DEDUCT, HARD_BLOCKERS, check_tex
 
-findings = check_tex(Path("tests/violations-test.tex"))
-soft = {"question-subtitle", "roadmap-emphasis", "conclusion-density"}
-selected = [finding for finding in findings if finding["check"] in soft]
-counts = {name: sum(finding["check"] == name for finding in selected)
-          for name in soft}
-assert counts == {name: 1 for name in soft}
-assert all(DEDUCT[name] == 0 and name not in HARD_BLOCKERS for name in soft)
-assert verdict_for(score_findings(selected), []) == "ship"
-conclusion = next(finding for finding in selected
-                  if finding["check"] == "conclusion-density")
-assert "rare case" in conclusion["detail"]
+style = {"arrow-bullet",
+         "prose-columns", "emphasis-overuse", "pause-chain", "exhibit-reading"}
+found = {f["check"] for f in check_tex(Path("tests/violations-test.tex"))}
+assert style <= found, style - found
+assert not style & HARD_BLOCKERS, style & HARD_BLOCKERS
+assert not any(DEDUCT.get(name, 0) for name in style)
 PY
 then
-  ok "question placement, Roadmap weight, and conclusion density stay soft and scoped"
+  ok "house style is reported, costs nothing, and never blocks"
 else
-  bad "soft deck-review diagnostic contract"
+  bad "house style must stay a prompt"
 fi
 
 compile_clean tests/static-footer-test.tex --build-dir tests/build-suite >/dev/null
@@ -431,18 +389,6 @@ else
   bad "modular navigation target"
 fi
 
-if python3 - <<'PY'
-from pathlib import Path
-from scripts.check_deck import check_tex
-checks = check_tex(Path("tests/ordinary-economic-question.tex"))
-raise SystemExit(0 if not any(x["check"] == "question-label" for x in checks) else 1)
-PY
-then
-  ok "ordinary prose may use economic question without relabeling the opening"
-else
-  bad "question-label scope regression"
-fi
-
 if python3 skills/econ-slides/scripts/check_deck.py tests/build-suite/interface-test.pdf \
      --tex tests/does-not-exist.tex >/dev/null 2>&1; then
   bad "explicitly missing checker input is rejected"
@@ -461,7 +407,7 @@ import json, sys
 status, text = int(sys.argv[1]), sys.argv[2]
 r = json.load(open("tests/build-suite/partial.json"))
 assert status == 1 and r["verdict"] == "incomplete" and r["complete"] is False
-assert "dead-link" in r["skipped_checks"] and "overfull" in r["skipped_checks"]
+assert "arrow-bullet" in r["skipped_checks"] and "overfull" in r["skipped_checks"]
 assert "— incomplete" in text and "ship" not in text.splitlines()[0]
 assert "partial check: pass --tex" in text and "overfull" not in text.split("partial check")[1].split(";")[0]
 PY
@@ -507,7 +453,9 @@ then
 else
   bad "checker depends on Rect.get_area"
 fi
+}
 
+sec_baseline() {
 echo "== existing-deck baseline comparison separates inherited regressions =="
 BASELINE_FIXTURES_OK=1
 for fixture in baseline-regression-base baseline-regression-shifted baseline-regression-new; do
@@ -586,11 +534,11 @@ import sys
 status = int(sys.argv[1])
 result = json.load(open("tests/build-suite/baseline-regression-new.json"))
 assert status == 1 and result["verdict"] == "must fix"
-assert result["blockers"] == ["arrow-bullet"]
+assert result["blockers"] == ["dead-link"]
 assert {x["check"] for x in result["inherited_blockers"]} == {
     "edge-overflow", "overfull"
 }
-assert [x["check"] for x in result["new_blockers"]] == ["arrow-bullet"]
+assert [x["check"] for x in result["new_blockers"]] == ["dead-link"]
 PY
   then
     ok "a genuinely new objective blocker still fails against the baseline"
@@ -602,7 +550,7 @@ else
   bad "new-blocker baseline fixture compile"
 fi
 
-CROP_ERR=$(python3 skills/econ-slides/scripts/crop_figure.py tests/build-suite/interface-test.pdf \
+CROP_ERR=$(python3 skills/econ-slides/scripts/crop_figure.py docs/sample-talk/conference-30min.pdf \
   --page 1 --bbox bad,input --out tests/build-suite/invalid.png 2>&1)
 CROP_STATUS=$?
 if [ "$CROP_STATUS" != "0" ] && [[ "$CROP_ERR" != *Traceback* ]]; then
@@ -610,7 +558,9 @@ if [ "$CROP_STATUS" != "0" ] && [[ "$CROP_ERR" != *Traceback* ]]; then
 else
   bad "crop malformed-coordinate handling"
 fi
+}
 
+sec_script() {
 echo "== script checker counts opening/main, excludes Q&A, and syncs builds =="
 SCHECKS=$(python3 skills/econ-slides/scripts/check_script.py tests/script-sync/mini-script.tex \
     --deck tests/script-sync/mini-deck.tex --slot-minutes 15 --json 2>/dev/null | python3 -c '
@@ -708,43 +658,58 @@ else
   ok "explicit speaking allocation blocks overruns"
 fi
 
-# The speech window depends on genre and fails only on overruns.
+# The speech window depends on genre and fails only on overruns. An invented
+# script with ten blocks of about 270 words takes a little over 20 minutes.
 if python3 - <<'PY'
-import json, subprocess, sys
+import json, subprocess, sys, tempfile
+from pathlib import Path
+folder = tempfile.TemporaryDirectory()
+deck, script = Path(folder.name, "deck.tex"), Path(folder.name, "script.tex")
+titles = [f"Rents in region {name}" for name in "ABCDEFGHJK"]
+deck.write_text("\\documentclass{beamer}\n\\begin{document}\n" + "\n".join(
+    f"\\begin{{frame}}{{{t}}}Rents rise\\end{{frame}}" for t in titles) + "\n\\end{document}\n")
+script.write_text(r"""\documentclass{article}
+\newcommand{\scriptopening}[2]{#2}
+\newcommand{\scriptframe}[3]{#3}
+\begin{document}
+\scriptopening{0.2 min}{Thank you for having me. Today I show you what happened to rents
+after the reform, and I start with the regions.}
+""" + "\n".join(f"\\scriptframe{{{t}}}{{2 min}}{{" + "Rents rise in this region after the reform. " * 33
+                + "Few people move away. Why?}" for t in titles) + "\n\\end{document}\n")
 def run(*extra):
     proc = subprocess.run(
-        [sys.executable, "skills/econ-slides/scripts/check_script.py",
-         "docs/sample-talk/script.tex", "--deck",
-         "docs/sample-talk/conference-30min.tex", "--json", *extra],
-        capture_output=True, text=True)
+        [sys.executable, "skills/econ-slides/scripts/check_script.py", str(script),
+         "--deck", str(deck), "--json", *map(str, extra)],
+        capture_output=True, text=True, encoding="utf-8")
     return proc.returncode, json.loads(proc.stdout)
 def timing(result, bucket):
     return [x for x in result[bucket] if x.startswith("[total-time]")]
-# 22.5 min of speech. Under the 32-min conference window: a warning only,
-# and no fill target for the declared minute labels.
-status, r = run("--slot-minutes", "32")
-assert status == 0 and timing(r, "warnings") and not timing(r, "findings")
+# A conference session keeps at least 20% for questions, a seminar at least 30%.
+# Under the conference window: a warning only, and no fill target.
+status, r = run("--slot-minutes", 30)
+assert 20 < r["talking_minutes"] < 21, r["talking_minutes"]
 assert r["genre"] == "conference" and r["wpm"] == 135
+assert status == 0 and timing(r, "warnings") and not timing(r, "findings"), r["findings"]
 assert not any("target about" in w for w in r["warnings"])
-# Far below a 90-min seminar window: the warning names Piazzesi's 10 minutes.
-status, r = run("--slot-minutes", "90", "--genre", "seminar")
-assert status == 0 and "10 minutes early" in timing(r, "warnings")[0]
-# Over the 28-min conference ceiling (22.4): a finding.
-status, r = run("--slot-minutes", "28")
+# Far below a 90-min seminar window: the warning says so.
+status, r = run("--slot-minutes", 90, "--genre", "seminar")
+assert status == 0 and "well short of the slot" in timing(r, "warnings")[0]
+# Above the conference ceiling: a finding.
+status, r = run("--slot-minutes", 22)
 assert status == 1 and timing(r, "findings")
-# Two thirds of a 34-min seminar slot fits the 60--70% seminar window.
-status, r = run("--slot-minutes", "34", "--genre", "seminar")
+# Two thirds of a seminar slot fits its 60--70% window.
+status, r = run("--slot-minutes", 31, "--genre", "seminar")
 assert status == 0 and not timing(r, "warnings") + timing(r, "findings")
-assert r["speech_window_minutes"] == [20.4, 23.8]
-# The same script overruns a 30-min seminar slot (at most 21 min).
-status, r = run("--slot-minutes", "30", "--genre", "job-talk")
+assert r["speech_window_minutes"] == [18.6, 21.7]
+# The same script overruns a shorter job-talk slot.
+status, r = run("--slot-minutes", 26, "--genre", "job-talk")
 assert status == 1 and timing(r, "findings")
 # A discussant has a ceiling and no floor.
-status, r = run("--slot-minutes", "60", "--genre", "discussant")
+status, r = run("--slot-minutes", 60, "--genre", "discussant")
 assert status == 0 and not timing(r, "warnings") and r["qa_minutes"][1] is None
-# A slower speaker turns a fitting script into an overrun.
-status, r = run("--slot-minutes", "30", "--wpm", "115")
-assert status == 1 and "115 wpm" in timing(r, "findings")[0]
+# A much slower speaker turns a fitting script into an overrun.
+status, r = run("--slot-minutes", 30, "--wpm", 100)
+assert status == 1 and "100 wpm" in timing(r, "findings")[0]
 PY
 then
   ok "speech windows follow the genre, and only overruns fail"
@@ -755,11 +720,8 @@ fi
 if python3 - <<'PY'
 from scripts.check_script import (
     clean_title, has_semantic_build, overlay_max, overlay_specs, spoken_text,
-    zero_arg_macros, ROADMAP_HARD_MIN, ROADMAP_PREFERRED_LO,
-    ROADMAP_PREFERRED_HI, ROADMAP_HARD_MAX,
+    zero_arg_macros,
 )
-assert (ROADMAP_HARD_MIN, ROADMAP_PREFERRED_LO,
-        ROADMAP_PREFERRED_HI, ROADMAP_HARD_MAX) == (20, 25, 45, 60)
 assert overlay_specs(r"$0 < x < 2, y > 0$") == []
 assert overlay_max(r"$x<2$ and later $y>0$") == 1
 assert not has_semantic_build(r"$0 < x < 2$")
@@ -785,7 +747,7 @@ else
   bad "script overlay/macro parser regression"
 fi
 
-sed -E 's/\\Click\{[0-9]+\}//g' tests/script-sync/good-script.tex \
+sed -E 's/\\Click\{3\}//g' tests/script-sync/good-script.tex \
   > tests/_missing-click-script.tex
 MISSING_CLICK=$(python3 skills/econ-slides/scripts/check_script.py tests/_missing-click-script.tex \
     --deck tests/script-sync/mini-deck.tex --slot-minutes 3 --json 2>/dev/null | python3 -c '
@@ -794,7 +756,7 @@ r=json.load(sys.stdin)
 print("OK" if any("semantic builds require" in f for f in r["findings"])
       else "MISSED")')
 rm -f tests/_missing-click-script.tex
-[ "$MISSING_CLICK" = "OK" ] && ok "semantic build requires ordered click markers" \
+[ "$MISSING_CLICK" = "OK" ] && ok "a missing click mark is reported" \
                                 || bad "missing-click regression"
 
 MISSING_QA=$(python3 skills/econ-slides/scripts/check_script.py tests/script-sync/missing-qa-script.tex \
@@ -857,7 +819,9 @@ then
 else
   bad "wrapped multi-digit page-count regression"
 fi
+}
 
+sec_errors() {
 echo "== a TeX error in the log blocks, and only this PDF's log is trusted =="
 CE_OK=1
 # compile_deck halts at the error; xelatex has still written page 1.
@@ -920,7 +884,9 @@ then
 else
   bad "compile-error blocker or log validation"
 fi
+}
 
+sec_undefined() {
 echo "== undefined citations and references never ship =="
 UNDEF_COMPILE=$(python3 skills/econ-slides/scripts/compile_deck.py tests/undefined-ref-test.tex \
     --build-dir tests/build-suite --json 2>/dev/null)
@@ -1065,7 +1031,10 @@ then
 else
   bad "undefined-reference parser regression"
 fi
+}
 
+sec_bibliography() {
+echo "== bibliographies and time limits =="
 BIB_COMPILE=$(python3 skills/econ-slides/scripts/compile_deck.py tests/bib-test.tex \
     --build-dir tests/build-suite --json 2>/dev/null)
 if python3 -c '
@@ -1132,7 +1101,7 @@ if biber --version >/dev/null 2>&1; then
     bad "source-relative Biber datasource"
   fi
 else
-  echo "  SKIP  source-relative Biber datasource (biber does not run here)"
+  skip "source-relative Biber datasource (biber does not run here)"
 fi
 inplace=tests/build-suite/bbl-in-place
 rm -rf "$inplace"; mkdir -p "$inplace"
@@ -1170,7 +1139,9 @@ if python3 skills/econ-slides/scripts/compile_deck.py tests/interface-test.tex -
 else
   ok "nonpositive compile timeout is rejected"
 fi
+}
 
+sec_engine_choice() {
 echo "== engine choice and non-UTF-8 locales =="
 # A % !TEX program line picks the engine when --engine is not given.
 printf '%s\n' '% !TEX program = pdflatex' '\documentclass{beamer}' \
@@ -1203,6 +1174,31 @@ else
 fi
 rm -f tests/_directive.tex
 
+# A paper built with pdfLaTeX in the same folder does not choose the engine of
+# a new deck. pdfLaTeX would stop at the name on this slide.
+beside=tests/build-suite/beside-a-paper
+rm -rf "$beside"; mkdir -p "$beside"
+printf '%s\n' '\documentclass{article}' '\begin{document}' 'An invented paper.' \
+  '\end{document}' > "$beside/paper.tex"
+printf '%s\n' '\documentclass[11pt,aspectratio=169]{beamer}' '\usepackage{econ-slides-house}' \
+  '\begin{document}' '\begin{frame}{Rents rise after the reform}' \
+  'Nguyễn (2019) finds the same for flats.' '\end{frame}' '\end{document}' > "$beside/talk.tex"
+(cd "$beside" && pdflatex -interaction=batchmode paper.tex >/dev/null 2>&1)
+BESIDE_OUT=$(python3 skills/econ-slides/scripts/compile_deck.py "$beside/talk.tex" --json 2>/dev/null)
+if python3 - "$beside/paper.pdf" "$BESIDE_OUT" <<'PY'
+import json, sys, unicodedata
+import pymupdf
+paper, r = sys.argv[1], json.loads(sys.argv[2])
+assert "pdfTeX" in pymupdf.open(paper).metadata["producer"], "the fixture is not a pdfTeX PDF"
+assert r["ok"] and r["engine"] == "xelatex", (r["engine"], r.get("engine_source"), r.get("error"))
+assert "Nguyễn" in unicodedata.normalize("NFC", pymupdf.open(r["pdf"])[0].get_text())
+PY
+then
+  ok "a new deck beside a pdfLaTeX paper.pdf is built with XeLaTeX"
+else
+  bad "a paper beside the deck chose its engine"
+fi
+
 # TeX output is UTF-8 whatever the locale: a GBK locale and a CJK folder name
 # used to crash the helper (exit 3) while decoding the engine's output.
 GBK=$(locale -a 2>/dev/null | grep -i -m1 -E '^zh_CN\.gbk$')
@@ -1219,9 +1215,115 @@ if [ -n "$GBK" ]; then
     bad "non-UTF-8 locale compile"
   fi
 else
-  echo "  SKIP  non-UTF-8 locale compile (no zh_CN.GBK locale here)"
+  skip "non-UTF-8 locale compile (no zh_CN.GBK locale here)"
 fi
+}
 
+sec_passes() {
+echo "== passes, \include folders, handout and broken links =="
+SETTLE=tests/build-suite/settle
+rm -rf "$SETTLE"; mkdir -p "$SETTLE/src/sections"
+cat > "$SETTLE/src/talk.tex" <<'TEX'
+\documentclass{beamer}
+\begin{document}
+\include{sections/a}
+\begin{frame}[label=last]{Last}\only<1>{x}\only<2>{y}\hyperlink{gone}{Go}\end{frame}
+\end{document}
+TEX
+printf '%s\n' '\begin{frame}{First}Total \inserttotalframenumber, page \pageref{last}\end{frame}' \
+  > "$SETTLE/src/sections/a.tex"
+if python3 - "$SETTLE" <<'PY'
+import json
+import subprocess
+import sys
+from pathlib import Path
+import pymupdf
+
+root = Path(sys.argv[1])
+talk = root / "src/talk.tex"
+
+def build(*args, code=0):
+    proc = subprocess.run(
+        [sys.executable, "skills/econ-slides/scripts/compile_deck.py", str(talk),
+         "--engine", "pdflatex", "--build-dir", str(root / "out"), "--json", *args],
+        capture_output=True, text=True, encoding="utf-8")
+    assert proc.returncode == code, proc.stdout + proc.stderr
+    return json.loads(proc.stdout)
+
+first = build()
+assert first["settled"] and 2 <= first["passes"] <= 3, first
+assert first["dead_links"] == ["gone"], first
+assert build()["passes"] == 1
+talk.write_text(talk.read_text().replace("{x}", "{another word}"))
+assert build()["passes"] == 1
+talk.write_text(talk.read_text().replace(
+    r"\include", "\\begin{frame}{New}n\\end{frame}\n\\include"))
+assert build()["passes"] >= 2
+exact = build("--passes", "2")
+assert exact["passes"] == 2 and exact["settled"]
+source = talk.read_bytes()
+handout = build("--handout")
+assert handout["pdf"].endswith("talk-handout.pdf")
+assert pymupdf.open(handout["pdf"]).page_count == 3
+assert pymupdf.open(root / "out/talk.pdf").page_count == 4
+assert talk.read_bytes() == source
+aux = root / "out/talk.aux"
+aux.write_text(aux.read_text() + "\\newlabel{cut")  # an interrupted run
+again = build()
+assert again["ok"] and again["restarted"], again
+talk.write_text(talk.read_text().replace("{Last}", "{Last}\\nosuchcommand"))
+broken = build(code=1)
+assert "Undefined control sequence" in broken["error"] and not broken["restarted"]
+PY
+then ok "passes stop when settled; \\include, --handout, dead links and a cut-off .aux work"
+else bad "passes, \\include, handout or dead-link regression"; fi
+}
+
+sec_compare() {
+echo "== compare_decks.py finds each planted change and nothing else =="
+sed 's/{\\seed}\[2\]{#1}/{\\seed}[2]{#2}/' tests/compare-decks-test.tex > tests/_compare-after.tex
+if compile_clean tests/compare-decks-test.tex --build-dir tests/build-suite \
+    && compile_clean tests/_compare-after.tex --build-dir tests/build-suite; then
+  COMPARE=$(python3 skills/econ-slides/scripts/compare_decks.py \
+      tests/build-suite/compare-decks-test.pdf tests/build-suite/_compare-after.pdf \
+      --slides 2,3 --allow numbers,buttons --json 2>/dev/null)
+  COMPARE_STATUS=$?
+  cp tests/build-suite/compare-decks-test.pdf tests/build-suite/compare-same.pdf
+  python3 skills/econ-slides/scripts/compare_decks.py \
+      tests/build-suite/compare-decks-test.pdf tests/build-suite/compare-same.pdf \
+      --slides "" >/dev/null 2>&1; SAME_STATUS=$?
+else
+  COMPARE="{}"; COMPARE_STATUS=compile; SAME_STATUS=compile
+fi
+if [ "$COMPARE_STATUS/$SAME_STATUS" = "1/0" ] && python3 - "$COMPARE" <<'PY'
+import json, sys
+rows = json.loads(sys.argv[1])["slides"]
+kinds = {(r["before"] or r["after"])["title"]: r["kinds"] for r in rows}
+outside = {(r["before"] or r["after"])["title"] for r in rows if r["outside_request"]}
+expected = {
+    "Prices rise after entry": ["title"], "Wording": ["wording"], "Numbers": ["numbers"],
+    "Math": ["math"], "Diagram": ["figure"], "Views": ["builds"],
+    "Reveal order": ["builds"], "Lost button": ["buttons", "layout"],
+    "Redirected button": ["buttons"], "Smaller type": ["type", "layout"],
+    "Colour": ["type"], "Spacing": ["layout"], "Two items swapped": ["wording"],
+    "This slide is cut": ["removed"], "This slide is new": ["added"]}
+found = {t: k for t, k in kinds.items() if k}
+moved = [t for t, k in found.items() if k == ["order"]]
+assert len(moved) == 1 and moved[0] in ("Backup one", "Backup two"), moved
+del found[moved[0]]
+assert found == expected, found
+assert not outside & {"Prices rise after entry", "Wording", "Numbers", "Redirected button"}
+assert len(outside) == 12, sorted(outside)
+PY
+then
+  ok "15 planted changes and one move found, five control slides silent"
+else
+  bad "compare_decks fixture [$COMPARE_STATUS/$SAME_STATUS]"
+fi
+rm -f tests/_compare-after.tex
+}
+
+sec_glyphs() {
 echo "== characters missing from the font =="
 # A β or ≥ typed in text is dropped by the house theme's text font: a blocker.
 printf '%s\n' '\documentclass[aspectratio=169,11pt]{beamer}' \
@@ -1264,8 +1366,10 @@ else
   bad "lost-char note [$NULL_STATUS]"
 fi
 rm -f tests/_glyph.tex tests/_nullfont.tex
+}
 
-echo "== conclusion and roadmap title variants =="
+sec_conclusion() {
+echo "== buttons on the conclusion =="
 printf '%s\n' '\documentclass[aspectratio=169,11pt]{beamer}' \
   '\usepackage{econ-slides-house}' '\begin{document}' \
   '\begin{frame}{Conclusions}' '\begin{itemize}' \
@@ -1281,13 +1385,15 @@ if compile_clean tests/_conclusions.tex --build-dir tests/build-suite; then
 else
   CONC_OUT=""; CONC_STATUS=compile
 fi
-if [ "$CONC_STATUS" = "1" ] && [[ "$CONC_OUT" == *"[conclusion-link]"* ]]; then
-  ok "a navigation button on a 'Conclusions' slide blocks delivery"
+if [ "$CONC_STATUS" = "0" ] && [[ "$CONC_OUT" != *"button on the conclusion"* ]]; then
+  ok "a button on the conclusion is the author's choice and is not reported"
 else
-  bad "conclusion title variant [$CONC_STATUS]"
+  bad "a button on the conclusion is reported [$CONC_STATUS]"
 fi
 rm -f tests/_conclusions.tex
+}
 
+sec_todo() {
 echo "== TODO placeholders are listed, never scored =="
 printf '%s\n' '\documentclass[aspectratio=169,11pt]{beamer}' \
   '\usepackage{econ-slides-house}' \
@@ -1321,14 +1427,16 @@ else
   bad "todo-placeholder prompt [$TODO_STATUS]"
 fi
 rm -f tests/_todo.tex
+}
 
+sec_builds() {
 echo "== overlay builds without a frame counter (.nav) =="
 if python3 skills/econ-slides/scripts/compile_deck.py tests/nav-builds-test.tex \
      --build-dir tests/build-suite --json >/dev/null 2>&1; then
   NAVB_JSON=$(python3 skills/econ-slides/scripts/check_deck.py tests/build-suite/nav-builds-test.pdf \
       --tex tests/nav-builds-test.tex --log tests/build-suite/nav-builds-test.log --json 2>/dev/null)
   NAVB_STATUS=$?
-  # The same build without its .nav: every page is audited as final.
+  # The same build without its .nav: pages are grouped by title and text.
   rm -rf tests/build-suite/no-nav; mkdir -p tests/build-suite/no-nav
   cp tests/build-suite/nav-builds-test.pdf tests/build-suite/nav-builds-test.log \
      tests/build-suite/no-nav/
@@ -1352,7 +1460,7 @@ layout = pages(nav, "layout-balance")
 # final build of the frame is still reviewed.
 assert not layout & {2, 3, 10}, layout
 assert 4 in layout, layout
-assert {2, 3} <= pages(no_nav, "layout-balance")
+assert pages(no_nav, "layout-balance") == layout   # the text alone finds the same slides
 # Frame-break pages are separate slides: the ?? on the third one blocks.
 marker = [f["page"] for f in nav["findings"]
           if f["check"] == "undefined-ref" and f["page"]]
@@ -1367,39 +1475,111 @@ then
 else
   bad "nav-based build detection [$NAVB_STATUS]"
 fi
+}
 
-echo "== plugin packaging stays consistent =="
-if python3 - <<'PY'
-import json
-import re
-from pathlib import Path
+sec_decks() {
+echo "== decks that say what the checker must report =="
+count_lines python3 tests/deck_cases.py
+}
 
-claude = json.loads(Path(".claude-plugin/plugin.json").read_text())
-codex = json.loads(Path(".codex-plugin/plugin.json").read_text())
-skill = Path("skills/econ-slides/SKILL.md").read_text()
-front = skill.split("---", 2)[1]
-assert re.search(r"^name: econ-slides$", front, re.M)
-version = re.search(r'^  version: "([^"]+)"$', front, re.M).group(1)
-assert claude["name"] == codex["name"] == "econ-slides"
-assert claude["version"] == codex["version"] == version
-assert claude["skills"] == codex["skills"] == "./skills/"
-assert claude["license"] == codex["license"] == "MIT"
-assert {k: v for k, v in codex.items() if k != "interface"} == claude
-prompts = codex["interface"]["defaultPrompt"]
-assert 1 <= len(prompts) <= 3
-assert all(len(p) <= 128 and "econ-slides" in p for p in prompts)
-# One copy of the skill: no root SKILL.md shim, no top-level Beamer themes/.
-assert not Path("SKILL.md").exists() and not Path("themes").exists()
-assert [p.parent.name for p in Path("skills").glob("*/SKILL.md")] == ["econ-slides"]
-changelog = Path("CHANGELOG.md").read_text()
-assert f"## {version} " in changelog
+sec_layout() {
+echo "== rendered layout of the bundled themes =="
+count_lines python3 tests/theme_geometry.py
+}
+
+sec_static() {
+echo "== checks that need no TeX (the ones CI also runs) =="
+# The same tests as python3 -m unittest discover, with the names of skipped ones.
+local line skipped=tests/build-suite/skipped-unit-tests
+: > "$skipped"
+if python3 - "$skipped" <<'PY'
+import sys, unittest
+skipped = sys.argv[1]      # read now: some tests set sys.argv
+result = unittest.TextTestRunner().run(unittest.defaultTestLoader.discover("tests", "test_*.py"))
+with open(skipped, "w", encoding="utf-8") as handle:
+    for test, reason in result.skipped:
+        print(f"{test.id()}: {reason}", file=handle)
+sys.exit(not (result.testsRun and result.wasSuccessful()))
 PY
 then
-  ok "plugin manifests, skill metadata, and CHANGELOG agree on name and version"
+  ok "all tests/test_*.py"
 else
-  bad "plugin packaging consistency"
+  bad "tests/test_*.py"
+fi
+while IFS= read -r line; do not_run "$line"; done < "$skipped"
+}
+
+# ---- run ---------------------------------------------------------------
+# The functions and the SECTIONS list must name the same sections.
+defined=$(declare -F | sed -n 's/^declare -f sec_//p' | tr '_' '-' | sort)
+listed=$(for s in $SECTIONS; do echo "${s%:*}"; done | sort)
+if [ "$defined" != "$listed" ]; then
+  echo "error: SECTIONS and the sec_ functions differ:" >&2
+  diff <(echo "$listed") <(echo "$defined") >&2
+  exit 2
 fi
 
+if [ "$JOBS" = 1 ]; then
+  # Generated sources live beside their originals so relative \input paths
+  # resolve; remove them even when the run is interrupted.
+  finished=0
+  cleanup() {
+    rm -f skills/econ-slides/templates/_swap-*.tex tests/_*.tex; rm -rf tests/bib-subdir/build
+    [ "$finished" = 1 ] || { echo "  FAIL  the run stopped inside section ${name:-?}" >&2; exit 1; }
+  }
+  trap cleanup EXIT
+  own=""
+  [ -n "$TALLY" ] || { own=$(mktemp); TALLY=$own; }
+  mkdir -p tests/build-suite
+  for name in $NAMES; do
+    p=$PASS; f=$FAIL; k=$SKIP; t=$SECONDS
+    "sec_${name//-/_}"
+    echo "$name $((PASS-p)) $((FAIL-f)) $((SKIP-k)) $((SECONDS-t))" >> "$TALLY"
+  done
+  finished=1
+  [ -n "$own" ] || exit $((FAIL > 0))     # a child run: the parent reports
+else
+  work=$(mktemp -d "${TMPDIR:-/tmp}/econ-slides-tests.XXXXXX")
+  TALLY="$work/tally"; mkdir "$TALLY"
+  # The public files only: tracked and new files, never ignored folders.
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    git -c core.quotepath=off ls-files -co --exclude-standard
+  else
+    find . -type f ! -path './.git/*' ! -path './tests/build-*' ! -name '*.pyc' | sed 's|^\./||'
+  fi | sort -u | while IFS= read -r file; do [ -e "$file" ] && printf '%s\n' "$file"; done > "$work/files"
+  tar -cf "$work/repo.tar" -T "$work/files"
+  export WORK="$work"
+  # shellcheck disable=SC2016
+  printf '%s\n' $NAMES | xargs -P "$JOBS" -n 1 bash -c '
+    mkdir "$WORK/$1" && tar -xf "$WORK/repo.tar" -C "$WORK/$1" &&
+    bash "$WORK/$1/tests/run-tests.sh" --jobs 1 --only "$1" --tally "$WORK/tally/$1" \
+      > "$WORK/$1.log" 2>&1
+    echo "  done  $1" >&2' _
+  for name in $NAMES; do cat "$work/$name.log"; done
+  cat "$TALLY"/* > "$work/all" 2>/dev/null; TALLY="$work/all"
+fi
+
+# Each selected section must have run once, with the number of checks above.
+PASS=0; FAIL=0; SKIP=0; wrong=0
 echo
-echo "$PASS passed, $FAIL failed"
-exit $((FAIL > 0))
+for name in $NAMES; do
+  line=$(grep "^$name " "$TALLY"); n=$(grep -c "^$name " "$TALLY")
+  if [ "$n" != 1 ]; then echo "  FAIL  section $name ran $n times"; wrong=1; continue; fi
+  read -r _ p f k t <<<"$line"
+  want=$(expected_checks "$name")
+  if [ $((p+f+k)) != "$want" ]; then
+    echo "  FAIL  section $name reported $((p+f+k)) checks, SECTIONS says $want"; wrong=1
+  fi
+  printf '  %-14s %2d passed %2d failed %2d skipped %4ds\n' "$name" "$p" "$f" "$k" "$t"
+  PASS=$((PASS+p)); FAIL=$((FAIL+f)); SKIP=$((SKIP+k))
+done
+if grep -q '^skip ' "$TALLY"; then
+  echo; echo "not run here:"
+  sed -n 's/^skip \([^ ]*\) /  \1: /p' "$TALLY"
+fi
+if [ -n "${own:-}" ]; then rm -f "$own"
+elif [ "$FAIL" = 0 ] && [ "$wrong" = 0 ]; then rm -rf "$work"
+else echo "kept for inspection: $work"; fi
+echo
+echo "$PASS passed, $FAIL failed, $SKIP skipped in $(echo $NAMES | wc -w | tr -d ' ') sections (${SECONDS}s)"
+exit $((FAIL > 0 || wrong > 0))

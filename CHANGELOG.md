@@ -4,6 +4,209 @@ All notable changes to econ-slides. Versions follow semantic versioning.
 From 0.2.0, release tags use the OpenEcon.ai catalog form
 `econ-slides--vX.Y.Z`; the earlier `v0.1.0` and `v0.1.1` tags stay as they are.
 
+## 0.4.0 — 2026-12-25
+
+The skill now starts from the deck you already have, when there is one. It asks and reads
+less before it works, checks and corrects its own draft in rounds before it comes back to
+you, blocks only on faults an audience would see, and keeps every slide it cuts. The macros,
+colors, script options, and JSON keys of 0.3.1 all still work.
+
+### If you have a deck made with 0.3.1
+
+It compiles as before, with the same pages, words, and accent colors. You will see:
+
+- The line under an exhibit (`\Takeaway`) is an ordinary bullet and starts about 12 pt
+  further right. A line that filled the full width can wrap, so look at those slides.
+  Other text and exhibits move by up to about 5 pt.
+- In `house`, `clean`, and `boxed`, buttons are in the bottom margin, where they no longer
+  cover text, and have no arrow sign. The page number is smaller. In `house`, the bullet
+  signs are a fifth larger. Buttons, page numbers, and gray citations are darker.
+- In `clean` and `boxed`, list numbers and links have the theme's color; in `boxed` also
+  the title on the title page. The subtitle in `clean` is no longer bold. With
+  `econ-slides-compat`, list text and the author and date on the title page are black
+  again, not in the theme's color.
+
+To keep a finished deck exactly as it is, copy its 0.3.1 theme file beside the `.tex`
+file. LaTeX uses that copy first.
+
+The scripts judge an old deck differently:
+
+- Arrows as bullets are now a prompt and no longer block. Five checks of taste are gone:
+  `question-label`, `question-subtitle`, `roadmap-emphasis`, `conclusion-density`, and
+  `conclusion-link`.
+- `compile_deck.py` builds a deck with the engine it was made with: `--engine`, then the
+  `% !TEX` line, then the deck's own PDF or log, then `latexmkrc`, then XeLaTeX. Before,
+  the PDF, log, and `latexmkrc` did not count.
+- `check_script.py` counts clicks by key press, from 1. A script that counts from 2 still
+  passes. A missing opening or missing click marks are now warnings.
+- A `--baseline-json` file from 0.3.1 still works, with a note to write it again.
+
+### Added
+
+- **Small edits.** The skill also starts for "fix slide 6" or "update the numbers". It
+  changes what was asked and shows other ideas as proposals.
+- **Rounds.** Before it hands over a talk, the skill collects what you have already decided,
+  corrects its own draft in up to three rounds, and comes back with one page: at most three
+  choices, one numbered list, and what you have to know, such as claims that changed,
+  content that left the talk, and errors in the paper. `round.py` runs the checks of a round
+  in one command, searches slides and script for wording you settled or refused, and lists
+  what is still open. Its reading sheet asks four things of each slide: what it teaches,
+  where a listener stops, what looks wrong, and whether it is true. It lists the boxes,
+  tints, small notes, and side columns of each slide and asks what they tell the room that
+  plain text would not. `--find "words"` shows every place of a phrase. On slides you wrote
+  or approved, the skill still changes only what you asked for.
+- **Drafts you have not reviewed** are material, not decisions. The skill corrects their
+  words, layout, notes, and choice of slides against the talks you gave before, and tells
+  you which main slides of those talks the draft had lost.
+- **`compare_decks.py`** shows what changed between two versions of a deck, slide by slide.
+  With `--slides 6` or `--slides 17-22`, any change outside the slides you name fails.
+  `--packet` makes a PDF with before and after side by side, and `--map` lists slide
+  numbers, PDF pages, and where each button goes. Its last line counts the slides kept,
+  changed, moved to the backups, new, and gone. It sees changed labels in PDF figures,
+  colors, arrows, and accents; small changes inside a figure may only be named in a note. It
+  also compares two speaker scripts.
+- **`check_numbers.py`** lists numbers on the slides that the paper does not contain.
+  Each line is a question, not an error. It reads `4,1 %`, `3 214`, and `18.204` in decks
+  that use decimal commas.
+- **`check_deck.py`** also blocks a slide that Beamer drops without an error
+  (`lost-frame`) and template text that was never filled in (`placeholder-text`), so a
+  starter with nothing filled in now fails. New prompts cover text over text, small, pale,
+  or shrunken text, exhibits off center, doubled words, Back buttons that return to the
+  wrong slide, backups without a button, and pointers such as "Table 5". `--all` prints
+  every finding.
+- **Waivers.** `% econ-slides: waive NAME -- reason` in the deck or script, or
+  `--waive NAME`, switches a prompt off.
+- **`compile_deck.py --handout`** builds a handout. Builds now repeat until slide numbers
+  and links settle.
+- **`check_script.py`** has `--own` to count how many sentences of a script come from your
+  recording or an earlier script and to list the numbers that the new script drops,
+  `--frames` for a script that covers part of the deck, `--qa-sheet` to check slide numbers
+  quoted in another file, `--ignore-macro` for your own note macros, and `--deck-pdf` to
+  find spoken numbers that no slide shows.
+- **Your own rules** in `templates/talk-preferences.md`, for all talks or for one deck.
+  `templates/structure-plan.md` and `templates/discussion-script.tex` are new too.
+- **Three text colors**, `cAccentBText`, `cAccentCText`, and `cAccentDText`, dark enough
+  for words. The four accent colors keep their values, for bars and lines.
+- **`econ-slides-charts.sty`** draws bar and waterfall charts from plain numbers, for parts
+  and shares that add up. It is not for regression estimates, because the bars have no
+  intervals. **`econ-slides-script.sty`** has the layout and macros of the speaker script.
+- **README:** what the first run does, how to see your version, and how to repair a link
+  from 0.1.x, when `SKILL.md` was still at the top of the repository.
+
+### Changed
+
+- If you give the paper and the length, the skill asks nothing more. It shows the headline,
+  the slide list, and its assumptions early, and goes on; ask to see the plan first and it
+  waits. On slides you wrote, it shows old and new wording and waits.
+- `SKILL.md` has eight principles, each with the question to ask before a line is drafted or
+  changed, and a short way to read a correction: its reason, its reach, and its limit. Most
+  rules now give their reason, so that an agent can judge a case the text does not name.
+- The conclusion is not a copy of "This paper": it drops the supporting lines and says what
+  follows. The two talk starters have room for that, and their roadmap carries no slide
+  number.
+- `slide-rules.md` says when text may stand beside an exhibit and what a box or a color
+  patch tells the room, and asks for one concrete case of each abstract idea.
+- `check_script.py` no longer flags ordinary words such as "crucial" or "pivotal". How early
+  a talk may end now depends on the length of the slot.
+- `check_deck.py` no longer takes credit such as "Smith (2019), Figure 3" for a pointer into
+  the paper.
+- Less to read before work starts: `SKILL.md` is more than a third shorter, and each
+  job reads about 35 percent fewer words. Each rule stands in one guide.
+  `beamer-layout-mechanics.md` is now part of `style-guide.md`.
+- `overfull` blocks when the page shows the fault: text or a figure runs off the page, or
+  something covers text. If the page does not prove a box harmless, or an `\hbox` is 28 pt
+  or more too wide, you get a prompt that names the slide. `edge-overflow` is about text cut
+  by the edge.
+- Findings name the number printed on the slide, then the PDF page. The text output has
+  no score; `--json` still has it.
+- `check_script.py` warns when a script fills more than 90 percent of a stated speaking
+  time, unless you give your own pace with `--wpm`. A script in a format it cannot read
+  stops with exit 2.
+- The starters have clearer prompts. The empirical starter has a slide for the test of
+  the design, such as an event study or a first stage. An index of backups is commented
+  out.
+- Discussions: at most three comments, each with a suggestion; an optional slide that
+  teaches the one idea the first comment needs; praise stands beside the thing it is about.
+- Button labels are centered, and a button inside a line stands on that line. Every starter
+  defines `\TODO`, which prints missing facts in red while you work; none is left in the PDF
+  that is handed over.
+- The sample talk is rewritten. Its figures have their axis text set in the slide font. It
+  presents its paper, shows the difference across firms as a table with standard errors, and
+  puts the problems found in the paper into a note to the authors, `handover.md`.
+
+### Fixed
+
+- `check_deck.py`: buttons made by a deck's own macros, commented-out slides, and text
+  after `\end{document}` no longer cause false faults. Text cut by the top or bottom edge
+  is found, and so are Greek letters in `\mathbf` that print as other letters. Links to
+  labels with accents or Chinese characters are no longer reported as dead, a date in the
+  footer is not read as a slide number, and errors are found in logs written with
+  `-file-line-error`. The findings are the same with PyMuPDF 1.26 and 2.3, which splits
+  text at every word gap.
+- `compile_deck.py`: a source that produces no page fails, also when an older PDF is in
+  the build folder. A typed character that pdfLaTeX does not know gets a hint. An error in
+  an `\input` file is reported with that file's name and line.
+- `check_script.py`: minute labels such as `1:30`, `1m30s`, and `45 sec` are read; formulas
+  do not count as speech or clicks; answers written with `\Question` are counted. A slot
+  given as a whole session no longer draws a warning for a script the guide calls right.
+- `crop_figure.py`: pages that the PDF shows turned, such as landscape tables, are cropped
+  correctly.
+- A PDF that is missing, broken, or protected by a password stops every script with one
+  line and exit 2.
+- A script compiled after a deck with the same job name, as on Overleaf, works.
+- Sources: the Dallas Fed guide does not say to repeat the summary for a mixed audience;
+  the "10% kinder" line is now quoted in ASHEcon's words; the "10–15 minute protected
+  window" of a seminar is replaced by data from Dupas, Modestino, Niederle, Wolfers, and
+  the Seminar Dynamics Collective; a statement on pre-analysis plans that the AEA registry
+  policy does not make is gone, and so is an "eight seconds" rule without a source.
+
+### Tests
+
+- `tests/run-tests.sh` runs its sections in parallel, fails if one is lost, and lists what
+  could not run.
+- `tests/decks/` has decks that state in comments what the checker must report: one with a
+  planted fault per slide and clean controls, one finished seminar talk, and the sample
+  talk of 0.3.1, which must still build with the same pages and colors.
+- `tests/test_docs.py` fails when a guide, a script, and the README disagree, or when the
+  required reading grows. CI has a new job that compiles the decks.
+
+### Known limits
+
+- `check_deck.py` does not see rows of one formula pulled into each other, a sign or
+  bracket over other text, or text that a clip path cuts inside the slide. Its results on
+  PDF pages with a `/Rotate` entry are not reliable.
+- `compare_decks.py` does not list a shape that only moved or changed size on a slide that
+  has another change. The before/after PDF shows it.
+
+### Not tested
+
+- The paid evals in `evals/` were not run for this version.
+- The full suite passes on macOS with TeX Live 2025 and on Ubuntu 24.04 with TeX Live
+  2023. Windows was not tried.
+- The sample script was timed by word count, not read aloud.
+- The skill was compared with 0.3.1 on seven requests from real work, one or two runs each,
+  by two judges who did not know which was which. It was better on five: updated results, a
+  new talk from a paper, a discussion, an accepted deck after the paper changed, and a talk
+  for a general audience. On that last one it also makes more changes than were asked for.
+  On a shorter version of a long draft and on a speaker script the two were about even, and
+  neither is good enough yet. Some rules were corrected after reading earlier scores, so
+  this is not an independent test. The last fixes before the release came after the
+  comparison, which was not run again.
+
+### Credits
+
+Ideas came from other projects; the words and code are our own. Planted faults with clean
+controls, and a check of the numbers separate from the writing: Pedro Sant'Anna's
+[workflow](https://github.com/pedrohcgs/claude-code-my-workflow) (MIT). A first-time
+listener who sees only the slides: Claes Bäckman's
+[AI-research-feedback](https://github.com/claesbackman/AI-research-feedback) (MIT).
+Measuring small text, also in figures: Paul Goldsmith-Pinkham's [Beamer
+tips](https://github.com/paulgp/beamer-tips). Reading the titles alone, stopping after three
+failed fixes of one error, and the warning about TikZ styles inside a frame: Scott
+Cunningham's [MixtapeTools](https://github.com/scunning1975/MixtapeTools). At most three
+comments in a discussion, for the room before the authors: James Choi's [How to Give a Good
+Paper Discussion](https://sangmino.github.io/Documents/r41.pdf).
+
 ## 0.3.1 — 2026-11-07
 
 Documentation corrections only: three statements about TeX behavior, each
