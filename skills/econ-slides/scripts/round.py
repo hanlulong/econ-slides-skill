@@ -504,17 +504,19 @@ def compiled(tex: Path, build: Path, engine: str | None, before: Path | None) ->
     return made
 
 
-def compared(before: Path, pdf: Path, slides: dict, names: dict, options: list[str], dated: int,
-             looks: list[str]) -> tuple[list, set, set, list]:
+def compared(before: Path, pdf: Path, slides: dict, names: dict, options: list[str], title_page: int,
+             dated: bool, looks: list[str]) -> tuple[list, set, set, list]:
     """The rows of compare_decks.py, the pages of changed slides and their neighbours,
-    the pages that look the same, and what is open. ``dated``: the page that prints \\today."""
+    the pages that look the same, and what is open. ``dated``: the title page prints \\today."""
     diff = differences(before, pdf, slides, *options)
     rows, near, same, kinds, still = diff["slides"], set(), set(), defaultdict(list), []
     for at, row in enumerate(rows):
         page, changed = row["page"], [k for k in row["kinds"] if k != "navigation"]
-        if changed and page == dated and set(changed) <= {"wording", "numbers", "layout"}:
-            looks.append(f"{names[page]}: prints the date of the day; did anything else change? " + "; ".join(
-                f"\"{c['before']}\" -> \"{c['after']}\"" for c in row["changes"] if "before" in c))
+        if changed and page == title_page and set(changed) <= {"wording", "numbers", "layout"}:
+            looks.append(f"{names[page]}: {'prints the date of the day; did' if dated else 'date and venue may change; did'}"
+                         " anything else change? " + "; ".join(
+                             f"\"{c.get('before', '')}\" -> \"{c.get('after', '')}\"" for c in row["changes"]
+                             if "before" in c or "after" in c))
             changed = row["outside_request"] = []
         name = names[page] if page else row["before"]["slide"]
         if row["outside_request"] in (["added"], ["removed"]):
@@ -873,7 +875,7 @@ def one_round(o: argparse.Namespace) -> int:
     first = sum(f["end"] <= title.start() for f in frames(source)) if title else len(deck)
     title_page, looks = ([*slides, 0])[min(first, len(deck))], []
     rows, near, same, still = compared(before, pdf, slides, names, [x for k in ("slides", "allow", "packet") if (
-        v := getattr(o, k)) is not None for x in (f"--{k}", v)], title_page if r"\today" in source else 0,
+        v := getattr(o, k)) is not None for x in (f"--{k}", v)], title_page, r"\today" in source,
         looks) if before else ([], None, set(), [])
     looks += look_elsewhere(before, slides, names, title_page, rows) if before else []
     looks += says_it_again(slides, names, title_page, same)

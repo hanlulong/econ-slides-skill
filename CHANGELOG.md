@@ -4,6 +4,36 @@ All notable changes to econ-slides. Versions follow semantic versioning.
 From 0.2.0, release tags use the OpenEcon.ai catalog form
 `econ-slides--vX.Y.Z`; the earlier `v0.1.0` and `v0.1.1` tags stay as they are.
 
+## Unreleased
+
+Better updates of a talk you have already given.
+
+### Added
+
+- **Text that jumps at a click.** `check_deck.py` compares each view of a slide with the next
+  and names what stays but moves, with the distance (`click-jump`).
+- An update also names what you never see on a single page and what was there before the edit:
+  such jumps, and Back buttons that lead to the wrong place. Your slide stays as it is; the
+  agent offers the repair.
+- `check_numbers.py` names whole numbers without a unit that the paper never prints. After a
+  new sample, those are the ones that go stale.
+
+### Changed
+
+- When the paper changes an assumption, the sample, or a definition, the agent reads every
+  result that rests on it again. One that only repeats the assumption is a proposal to cut.
+- After an update the agent judges every reworded sentence, and the conclusion whenever an
+  exhibit changed.
+- A changed exhibit has to show what its title claims. Two comparisons in one legend are two
+  panels.
+- The guides say in one place where new results go when nobody can answer.
+
+### Fixed
+
+- A new date or venue on the title page no longer counts as a change outside the request.
+- The reading sheet no longer drops a short sentence before another, such as "Blue: wet days."
+- An answer such as "none; all but two dots lie above zero" counts as "none".
+
 ## 0.5.0 — 2026-12-26
 
 Better first drafts of shorter talks and of speaker scripts. Decks look the same.

@@ -213,7 +213,8 @@ class Slide:
                     w.box.x0 - last.box.x1 > 0.8 * em if abs(down) < em / 2        # another cell
                     else not 0 < down < 1.9 * w.size or w.box.x1 < left)           # the next row
                 left = w.box.x0 if apart else min(left, w.box.x0)
-                if apart or re.search(r"[^\W_][.;!?]$", last.raw) and w.raw[:1].isupper():
+                # "Blue: wet days. Orange: dry days." is one line of a legend, not two short sentences.
+                if apart or len(parts[-1]) > 4 and re.search(r"[^\W_][.;!?]$", last.raw) and w.raw[:1].isupper():
                     parts.append([])
                 parts[-1] += [] if marker else [w]
                 last = w

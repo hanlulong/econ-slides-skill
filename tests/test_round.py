@@ -602,6 +602,21 @@ class CompareTest(Rounds):
         self.assertIn("OPEN      nothing, but judge the LOOK lines above.", said)
         self.round(deck.replace("Libraries", "Schools"), "--before", old, "--slides", "2", status=0)
 
+    def test_a_new_venue_is_no_change_outside_the_request(self):
+        deck = DECK.replace("\\titlepage", "\\titlepage\nSpring workshop, 4 May 2026")
+        self.round(deck, status=1)
+        old = self.keep_as("may.pdf")
+        said = self.round(deck.replace("Spring workshop, 4 May 2026", "Autumn meeting, 9 October 2026"),
+                          "--before", old, "--slides", "2", status=0)
+        self.assertRegex(said, "LOOK      1: date and venue may change; did anything else change\\? .*Autumn")
+
+    def test_a_short_sentence_before_another_is_asked_too(self):
+        deck = DECK.replace("\\figure{60,90,120}\n", "Blue: wet days. Orange: dry days. All towns together.\n\\figure{60,90,120}\n")
+        self.round(deck, status=1)
+        old = self.keep_as("may.pdf")
+        self.round(deck.replace("60,90,120", "120,90,60"), "--before", old, status=1)
+        self.assertIn("| Blue: wet days. Orange: dry days.", self.sheet.read_text(encoding="utf-8"))
+
     def test_slides_that_came_or_went(self):
         self.round(DECK, status=1)
         old = self.keep_as("may.pdf")
