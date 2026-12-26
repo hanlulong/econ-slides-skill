@@ -4,7 +4,7 @@ All notable changes to econ-slides. Versions follow semantic versioning.
 From 0.2.0, release tags use the OpenEcon.ai catalog form
 `econ-slides--vX.Y.Z`; the earlier `v0.1.0` and `v0.1.1` tags stay as they are.
 
-## 0.4.0 (unreleased)
+## 0.4.0 — 2026-12-25
 
 The skill now starts from the deck you already have, when there is one. It asks and reads
 less before it works, checks and corrects its own draft in rounds before it comes back to
@@ -190,7 +190,8 @@ The scripts judge an old deck differently:
   for a general audience. On that last one it also makes more changes than were asked for.
   On a shorter version of a long draft and on a speaker script the two were about even, and
   neither is good enough yet. Some rules were corrected after reading earlier scores, so
-  this is not an independent test.
+  this is not an independent test. The last fixes before the release came after the
+  comparison, which was not run again.
 
 ### Credits
 
