@@ -663,8 +663,9 @@ def accepted_talks(paths: list[Path], deck: list[Slide], names: dict[int, str], 
     here = [i for i, s in enumerate(deck) if not s.backup]
     related, met, paths = [], set(), list(dict.fromkeys(p.resolve() for p in paths))
     twins = len({p.stem for p in paths}) < len(paths)
-    root = os.path.commonpath([p.parent for p in paths])
-    calls = {p: os.path.relpath(p.with_suffix(""), root) if twins else p.stem for p in paths}
+    root = os.path.commonpath([p.parent for p in paths]) if twins and len({p.drive for p in paths}) == 1 else None
+    calls = {p: p.stem if not twins else os.path.relpath(p.with_suffix(""), root) if root else str(p.with_suffix(""))
+             for p in paths}
     for path in paths:
         old = talk_pdf(path)[1]
         pairs = match_slides(old, deck)
@@ -702,7 +703,8 @@ def accepted_talks(paths: list[Path], deck: list[Slide], names: dict[int, str], 
     only = [names[deck[i].pages[0] + 1] for i in here[1:] if i not in met]
     if only:
         print(f"NEW       main slides that no accepted talk has: {', '.join(only)}")
-    bare = sum(not first[1][i].title and first[2].get(i) not in here for i in first[3])
+    bare = sum(not first[1][i].title and first[2].get(i) not in here
+               and all(others[path].get(i) in main for path, _, _, main in related if path != first[0]) for i in first[3])
     print(f"ACCEPTED  main slides of {', '.join(calls[r[0]] for r in related)} that are not in the main part here: "
           f"{len(lost)}" + (f"; and {bare} without a title: compare by eye" if bare else ""))
     if len(related) < 2 or len(first[3]) > 1.4 * len(here):      # a much shorter talk has to cut
@@ -753,7 +755,8 @@ def style_of(path: Path, deck: list[Slide], doc, names: dict[int, str], plan: Pa
 
 def by_name(source: str) -> str:
     """A script with its Greek letters as words, so that $\\beta$ counts as "beta"."""
-    source = re.sub(r"(?<!\\)\$(?:\\.|[^$\\])*\$|\\\(.*?\\\)", lambda m: f" {' '.join(GREEK.findall(m[0]))} ", source)
+    source = re.sub(r"(?<!\\)((?:\\\\)*)(?:\$(?:\\.|[^$\\])*\$|\\\(.*?\\\))",
+                    lambda m: f"{m[1]} {' '.join(GREEK.findall(m[0]))} ", source)
     return re.sub("[\u03b1-\u03c9]", lambda m: f" {unicodedata.name(m[0]).split()[-1].lower().replace('lamda', 'lambda')} ",
                   source)
 

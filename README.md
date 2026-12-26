@@ -204,9 +204,9 @@ and numbers used more than once; `structure-plan.md`, with decisions and sources
 `old/<date>/` keeps the earlier version and `cut-frames.tex` the slides it cut.
 Proposals for your own slides wait in a copy, `talk-proposed.tex`. If new results make
 one of your sentences false, the whole update waits there, and your own file keeps the
-old results until you decide. If nobody can answer, the sentence is corrected in your
-file, and the message says so. For Overleaf, upload the `.sty` files, `results.tex`, and
-the figures too.
+old results until you decide. If nobody can answer, the update goes into your file with
+that sentence corrected, and the message says so. For Overleaf, upload the `.sty` files,
+`results.tex`, and the figures too.
 
 **Unpublished work.** Your agent sends what it reads to its model provider. Check that
 your coauthors, your data agreement, and the conference allow that, and whether you

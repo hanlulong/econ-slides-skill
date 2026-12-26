@@ -871,7 +871,8 @@ class SpeechTest(Rounds):
             wage = MODEL.replace("People weigh", r"$w = \alpha + \beta s +" + gap + r"\varepsilon_{it}$ and people weigh")
             self.assertNotRegex(self.looks("Thank you.", wage), "never names|one slide of the talk only")
         weight = MODEL.replace("People weigh", r"With $\lambda$ and $\mu$ people weigh")
-        for spelled in ("\u03bb and \u03bc say how fast they tire. ", r"At \$5 a visit, $\lambda$ and $\mu$ matter. "):
+        for spelled in ("\u03bb and \u03bc say how fast they tire. ", r"At \$5 a visit, $\lambda$ and $\mu$ matter. ",
+                        r"Say it slowly:\\$\lambda$ and $\mu$ matter. "):
             self.assertNotIn("never names", self.looks("Thank you.", weight, spelled))
         self.assertIn("never names lambda, mu", self.looks("Thank you.", weight, "They must not read much. "))
         self.assertIn('the speech never names kappa on "A visit costs an evening"', self.looks("Thank you.", MODEL.replace(

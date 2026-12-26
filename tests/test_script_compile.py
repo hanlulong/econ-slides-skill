@@ -583,6 +583,12 @@ rent effect alone suggests. And the rent data come from the housing office.
                 self.assertIn("0 are reworded, 0 are gone", done.stdout, done.stderr)
                 self.assertEqual("Now only under questions or backups:\n  Data: We use" in done.stdout, moved, done.stdout)
 
+    def test_headings_of_questions(self):
+        for title in ("Likely questions", "Question and answer", "Question period", "Question 1: Why not later years?", "Q&A"):
+            self.assertTrue(cs.no_slide(title), title)
+        for title in ("Research question", "Research questions", "The question", "Our question: who gains?"):
+            self.assertFalse(cs.no_slide(title), title)
+
     def test_reworded_and_moved_to_a_backup(self):
         (self.dir / "old.tex").write_text(HEADINGS, encoding="utf-8")
         line = "This table shows the rent effect of a new park."
@@ -595,6 +601,7 @@ rent effect alone suggests. And the rent data come from the housing office.
         (self.dir / "new.tex").write_text(script.replace("Thank you.", r"Thank you. \practice{You hurried through this part.}", 1),
                                           encoding="utf-8")
         for options, listed in (((), True), (("--ignore-macro", "practice"), False)):
+            self.assertEqual(cs.to_learn(self.dir / "new.tex", ["Memo", "memo", *options[1:]]) == [], not listed)
             said = run_script(self.dir / "new.tex", "--was", self.dir / "old.tex", *options).stdout
             self.assertEqual("New lines to learn by heart" in said, listed, said)
 

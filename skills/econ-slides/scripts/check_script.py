@@ -856,7 +856,8 @@ OWN_PIECE = 40         # words; a transcript without full stops is read in such 
 
 def no_slide(title: str) -> bool:
     """A heading of questions or backups; "Research question" is a slide."""
-    return bool(CONDITIONAL_HEADING_RE.search(re.sub(r"(?i)\bresearch questions\b|\bquestion\b", " ", title)))
+    slide = r"(?i)\bresearch questions\b|\bquestion\b(?!\s*(?:\d|\\?&|period|time|session)|[\s-]+and[\s-]+answer)"
+    return bool(CONDITIONAL_HEADING_RE.search(re.sub(slide, " ", title)))
 
 
 def spoken_parts(path: Path, planned: bool, notes: list[str]) -> list[tuple[str, str]]:
@@ -879,7 +880,7 @@ def spoken_parts(path: Path, planned: bool, notes: list[str]) -> list[tuple[str,
             return found
         body = body[:qa_start(body)]
     # An unfinished sentence ends with its block.
-    body = re.sub(r"(?=\\(?:scriptframe|scriptopening|(?:sub){0,2}section)(?![A-Za-z@]))", "\n\n", body)
+    body = re.sub(r"(?=\\(?:scriptframe|scriptopening|ScriptAppendix|(?:sub){0,2}section)(?![A-Za-z@]))", "\n\n", body)
     for name in HEADING_LEVELS:
         body = remove_command_with_arg(body, name)
     return [("", spoken_text(body, zero_arg_macros(src), note_macros(src, notes)))]
@@ -906,9 +907,9 @@ def to_learn(script: Path, notes: list[str]) -> list[tuple[str, list[str]]]:
     if script.suffix.lower() not in (".tex", ".ltx"):
         return []
     src = read_source(script).text
-    marks = {"Memo", "memo"} | {
+    marks = ({"Memo", "memo"} | {
         m[1] for m in re.finditer(r"\\(?:re)?newcommand\*?\{?\\(\w+)\}?\[1\]\{\\hl\{", src)
-        if not re.search(r"(?i)todo|note|fix|check|new|chang|ask|open", m[1])} - note_macros(src, notes).keys()
+        if not re.search(r"(?i)todo|note|fix|check|new|chang|ask|open", m[1])}) - note_macros(src, notes).keys()
     body, macros = src.partition(r"\begin{document}")[2] or src, zero_arg_macros(src)
     return [found for name in sorted(marks) for call in command_calls(body, name)
             for found in long_sentences(spoken_text(call["args"][0], macros), 1)]

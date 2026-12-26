@@ -2,7 +2,7 @@
 
 The conventions of a deck the author stands behind come first: there use this file only for
 the slides you were asked to change. An unreviewed draft keeps its theme and macros; its
-layout follows the accepted talks, then this file.
+layout follows the speaker's last talk (`--style-of`), then this file.
 
 ## Contents
 
