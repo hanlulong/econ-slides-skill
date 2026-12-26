@@ -925,10 +925,13 @@ def since(script: Path, old: Path, notes: list[str]) -> int:
         print(f"error: no sentence of {OWN_MIN_WORDS} words or more in {script if was else old}", file=sys.stderr)
         return 2
     before, after = {words for *_, words in was}, {words for *_, words in now}
-    fresh, changed, gone = [x for x in now if x[2] not in before], [], []
+    fresh, changed, gone, left = [x for x in now if x[2] not in before], [], [], []
+    talk = {words for title, _, words in now if title != "questions, backups"}
     was = list({words: (title, sentence, words) for title, sentence, words in reversed(was)}.values())[::-1]
     for title, sentence, words in was:
         if words in after:
+            if title != "questions, backups" and words not in talk:
+                left.append(f"  {title[:40] + ': ' if title else ''}{sentence}")
             continue
         near = [(SequenceMatcher(None, words, new, autojunk=False).ratio() - .15 * (there != title), s)
                 for there, s, new in fresh if 2 * len(set(words) & set(new)) > .5 * (len(set(words)) + len(set(new)))]
@@ -943,7 +946,7 @@ def since(script: Path, old: Path, notes: list[str]) -> int:
           f"{len(changed)} are reworded, {len(gone)} are gone" + (
               ". Put back each one that no new slide, number or note changes, and tell the speaker the others:"
               if changed or gone else "."))
-    for name, lines in (("Reworded:", changed), ("Gone:", gone)):
+    for name, lines in (("Reworded:", changed), ("Gone:", gone), ("Now only under questions or backups:", left)):
         print(*([name, *lines] if lines else []), sep="\n", end="\n" if lines else "")
     learned = {without_numbers(words) for _, words in to_learn(old)}
     new = [sentence for sentence, words in to_learn(script) if without_numbers(words) not in learned]

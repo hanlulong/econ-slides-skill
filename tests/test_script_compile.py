@@ -559,6 +559,12 @@ rent effect alone suggests. And the rent data come from the housing office.
         self.assertNotIn("by heart", self.since(r"\newcommand{\todo}[1]{\hl{#1}}" + block % (
             "Conclusion", "1.1 min", "Parks pay.") + r"\todo{Ask whether this holds for all the towns.}"))
 
+    def test_a_sentence_that_moved_to_a_backup_left_the_talk(self):
+        (self.dir / "old.tex").write_text(HEADINGS, encoding="utf-8")
+        line = "This table shows the rent effect of a new park."
+        said = self.since(HEADINGS.replace(line, "").replace("No. See A2,", line + " No. See A2,"))
+        self.assertRegex(said, r"0 are gone\.\nNow only under questions or backups:\n  .*This table shows the rent effect")
+
     def since(self, script: str, status: int = 0) -> str:
         (self.dir / "script.tex").write_text(script, encoding="utf-8")
         done = subprocess.run([sys.executable, str(SCRIPTS / "check_script.py"), "script.tex", "--was", "old.tex"],

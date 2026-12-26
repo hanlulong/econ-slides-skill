@@ -57,7 +57,7 @@ from tex_source import (  # noqa: E402
 
 SHEET = """\
 For the assistant, not the author: answer from the page images, not from memory, and run
-round.py again. STOP and LOOK stay open until their answer starts with "none".
+round.py again. STOP and LOOK close with an answer that starts with "none" and has no "but".
 POINT  what the slide teaches, in your own words
 STOP   the first words a listener cannot follow, quoted, and why; or: none. Look up which
        slide explained each new word, symbol and mark

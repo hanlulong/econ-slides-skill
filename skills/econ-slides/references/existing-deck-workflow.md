@@ -196,8 +196,8 @@ silently.
    shows where it still stands. A false count or list of names gets the new one, not a
    vaguer word: the listener counts the bars. If the method changed, search the whole deck
    for each mention of it.
-4. If steps 2 and 3 find nothing, update and report. If they find something, the content has
-   changed: finish the update in the copy (section 2), leave the live deck on the old
+4. If steps 2 and 3 find nothing, update and report. If they do, and the author can answer,
+   finish the update in the copy (section 2), leave the live deck on the old
    results, and open your message with the list, the cause (change one input at a time), one
    sentence of economics the speaker could say aloud, because the room asks why a number
    moved, and the choice of staying with the old results. If you cannot find the cause, the

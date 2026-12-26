@@ -17,7 +17,7 @@ Better first drafts of shorter talks and of speaker scripts. Decks look the same
   gray notes, text beside something, and words per slide. If your talks are plain, the new one
   is plain too, also when the draft came from a coauthor's deck.
 - **A script beside the one before.** `check_script.py --was OLD` lists every sentence that is
-  reworded or gone, and the lines to learn by heart that are new. The agent puts back what no
+  reworded, gone, or moved to a backup, and the lines to learn by heart that are new. The agent puts back what no
   new slide, number, or note changes, and tells you the rest.
 - Lines to learn by heart that are not in your own words now come first in `--own`.
 - `round.py` names lines that left the main talk while their slide stayed, symbols that the
