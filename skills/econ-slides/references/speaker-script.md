@@ -1,7 +1,7 @@
 # Speaker scripts
 
-A script is for rehearsal and safety, not for reading aloud. For a discussion, use the
-spoken part of `discussant.md`; the sections on timing, cues and sync here still apply.
+For a discussion, use the spoken part of `discussant.md`; the sections on timing, cues and sync
+here still apply.
 
 ## Contents
 
@@ -18,24 +18,27 @@ spoken part of `discussant.md`; the sections on timing, cues and sync here still
 
 ## Start from the speaker's words
 
-Under pressure people recall what they have said before; a sentence by somebody else has
-to be learned first.
+A sentence by somebody else has to be learned first.
 
 1. Settle the slides first, except the opening (below).
 2. Look for earlier scripts, transcripts, recordings and notes. Transcribe on the user's
    machine; ask before sending audio anywhere.
 3. Draft each block from these sources, in this order: what the speaker said;
-   their earlier scripts; the paper's wording; new prose. Take their sentences and
-   change what the deck has outdated. `check_script.py script.tex --own transcript.txt`
+   their earlier scripts; the paper's wording; new prose. A script that somebody else wrote
+   for them is new prose. `check_script.py script.tex --own transcript.txt`
    counts the sentences that are theirs and lists the others: each of those needs a reason.
-   Show the speaker which sentences are new. Say "I" or "we" as the speaker does.
-4. Remove fillers, restarts and slips. Name every point and number the new version drops;
-   `--own` lists the numbers. A recording is a source of wording, not of facts: correct
-   wrong numbers and units.
-5. If nothing exists, write the full draft in plain spoken words of the talk's language, and
+   Begin with the opening, the examples and the lines to learn by heart: those must be theirs.
+4. Remove fillers, restarts and slips. `check_script.py script.tex --was OLD.tex` lists what is
+   reworded or gone, and new lines to learn: put back what no new slide, number or note changes,
+   and tell the speaker the rest. A recording is a source of wording, not of facts: for numbers
+   and units, and for who, where and how many ("in each region" is not "from each region"), the
+   slide and the old script decide.
+5. **The speaker's notes are decisions,** a coauthor's are proposals. Give each a row `note` in
+   the plan: the thought behind it and every place it touches. A refused thought stays out in
+   other words too, and "slow" asks for fewer points.
+6. If nothing exists, write the full draft in plain spoken words of the talk's language, and
    offer to adapt it to two slides that the speaker says in their own words.
-6. If the speaker already works from short notes, fix errors, gaps and numbers
-   in place and keep the form. Offer full prose as a separate file.
+7. If the speaker works from short notes, correct them in place, in their form.
 
 ## One block per slide
 
@@ -78,7 +81,8 @@ one block, such as a linking sentence, holds for all blocks you have not shown y
   propose a cut; sources, units and formal conditions stay.
 - After a click, name the thing again instead of "this". Say what a mark, a sign or a
   share stands for before you use it.
-- *Equation:* say what each symbol means as it comes up, not the algebra.
+- *Equation:* say what each symbol means as it comes up, first the one on the left, not the
+  algebra.
 - *Data:* source, unit, period, sample, outcome, treatment, unusual measures, in ordinary
   words.
 - *Model or proposition:* who decides what, when and knowing what; the result in words; the
@@ -92,12 +96,10 @@ one block, such as a linking sentence, holds for all blocks you have not shown y
   rounding on the slide. Turn the rest into words: "about half", "it jumps, then levels
   off". Read a coefficient as a change the room can picture (treated or not, a typical
   difference in x) and what y does.
-- **Talk to the room.** "I", "you", "let me", "look here". "This figure shows"
-  is fine if the sentence goes on to say what is measured or where to look.
+- **Talk to the room.** "I", "you", "let me", "look here".
 - **Plain statements,** with the verb that `source-integrity.md` allows and the limit once:
   a hedge in every sentence tells the room that the authors doubt the result.
-- **Sell with the result, not with adjectives.** "First", "new" and "surprising" ask
-  listeners to take your word; the size and what it changes let them judge.
+- **Sell with the result,** its size and what it changes, not with "first" or "surprising".
 - **One running example** with round numbers can carry the puzzle, the
   mechanism and the result. Say that it is an example, and drop it where the
   setting differs.
@@ -117,13 +119,13 @@ on both: the room understands all the rest through these slides. Offer the openi
 that the speaker can try aloud as a whole. Test it on someone who does not know the paper;
 then change it only for a reason.
 
-**Conclusion:** return to the questions asked earlier and say what the answers mean; do not
-read the slide. No new claim. End on the implication; a short "thank you" after it is fine.
+**Conclusion:** the slide lists the points, so do not go through them. Say what the answers
+mean, with at most the headline number and the slide's own implication. No new
+claim. If the speaker's script goes through them, propose this version.
 
 ## Delivery cues
 
-Put each cue beside the words it belongs to: at the lectern there is time to look in one
-place only.
+Put each cue beside the words it belongs to.
 
 - A **Before you start** box: time marks, hard words, habits to watch.
 - `\Watch{...}`, one line of at most about 30 words per slide: where to point,
@@ -146,10 +148,9 @@ speech; `\Memo` and `\Optional` do.
   after the main result) and say what to skip if late.
 - Minutes at the board, and pauses to read a formula, are not in the word count: take them
   off the clock first.
-- Ending early is fine; never pad. For a small overrun cut repeated points, narration of
-  what is visible, side results. Keep links, examples and reasons: they look optional, but
-  they carry the listener. For a large one move whole slides (`talk-structures.md` §Changing
-  the length).
+- Never pad. For a small overrun cut repeated points, narration of what is visible, side results.
+  Keep links, examples and reasons: they carry the listener. For a large one move whole slides
+  (`talk-structures.md` §Changing the length).
 
 ## Sync with the deck
 
@@ -160,17 +161,16 @@ speech; `\Memo` and `\Optional` do.
   or the argument. Bullets that appear one by one need no mark if the text
   follows their order.
 - `check_script.py` (`--help`) has `--frames 4..9` for a script that covers one section,
-  `--qa-sheet FILE` for slide numbers quoted in another file, `--ignore-macro NAME` for your
-  own note macro, `--waive NAME` for one kind of finding, and `--deck-pdf FILE` when the PDF
-  is elsewhere. For a number "no slide shows", look at the page first.
-- Look at the compiled script: no heading apart from its text.
+  `--qa-sheet FILE` for slide numbers quoted in another file, `--ignore-macro NAME` (also in
+  `round.py`) for your own note macro, `--waive NAME` for one kind of finding, and `--deck-pdf
+  FILE` when the PDF is elsewhere. For a number "no slide shows", look first.
 
 ## Q&A
 
 Group likely questions by theme. For each: the question in bold, an answer of 30–90
 words, and the backup to open, by title. The first sentence answers (yes, no, or the
 number), also when the answer is no; then say what still holds. Mark questions people
-have already asked. This part is outside the speaking time.
+have already asked. After the last change, read each answer against the new script and slides.
 
 ## Rehearsal loop
 
@@ -183,10 +183,10 @@ Offer this after the first full script:
 
 ## Revising a script the speaker already uses
 
-- They may know it by heart. Change only what new slides or numbers force, and show old
-  and new side by side.
+- They may know it by heart. Change only what new slides or numbers force: a merged slide takes
+  whole sentences from both blocks. Show old and new side by side (`--was`).
 - Compare the new PDF with the last one the speaker approved (`compare_decks.py OLD.pdf
-  NEW.pdf --packet changes.pdf`) and list every sentence that is gone.
+  NEW.pdf --packet changes.pdf`).
 - A sentence the speaker wrote is theirs: send suggestions as a list. If it is
   inaccurate, offer a simpler true one. A changed slide changes its block, but a sentence
   the speaker prefers does not change the slide.

@@ -119,14 +119,13 @@ finished in the copy.
 Search the project folder and what you were given for the author's and coauthors' decks,
 scripts, and recordings on this paper; the author's other recent talks; a plan, decisions, or
 handoff file; and `talk-preferences.md` (beside the deck, then in `~/.config/econ-slides/`).
-Open them, say in one line what you found, and record in `templates/structure-plan.md`, or in
-the project's decisions file:
+Open them, and record in `templates/structure-plan.md`, or in the project's decisions file:
 
 - **decisions in force:** wording they approved, words and layouts they refused, and why;
 - **for each slide, the accepted slide it comes from.** A new one where an accepted one exists
-  needs a reason. **Then the other way,** for a new talk or an unreviewed draft:
-  `compare_decks.py ACCEPTED.pdf NEW.pdf` lists main slides that are gone or now backups. What a
-  remaining slide rests on comes back; your message names the rest.
+  needs a reason. **Then the other way,** for a new talk or an unreviewed draft: what every
+  accepted talk kept in its main part comes back (`round.py --accepted`);
+- **the look:** that of the last talk by the person who speaks now, on any paper (`--style-of`).
 
 **An accepted deck on this paper exists:** start from it, also when the request says "make a new
 talk". Only a wish such as "from scratch" means a new design.
@@ -169,8 +168,8 @@ python3 <skill-dir>/scripts/round.py talk.tex --plan structure-plan.md \
     --before old/2026-05-04/talk.pdf --script script.tex --speaking-minutes 20
 ```
 
-Leave out what you do not have; `--slides 6` says that only that slide may change. It compiles,
-checks the pages, compares the decks, searches for decided words, times the script, and writes
+Leave out what you do not have; `--slides 6` says that only that slide may change. For a new talk
+or length, or an unreviewed draft, add `--accepted A.pdf B.pdf` and `--style-of OWN.pdf`. It writes
 `build/reading.txt`. Exit 1 means something is open, 2 or 3 that it did not run; LOOK lines you
 judge. **Never change the author's text to clear its list. A clean run is not approval:** it cannot
 judge the talk. Then read, four times:

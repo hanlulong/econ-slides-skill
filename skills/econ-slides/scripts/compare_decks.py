@@ -481,7 +481,7 @@ def _split_footer(pages: list[dict]) -> str:
 
 def _counter(words: list[Word], number: str) -> list[Word]:
     """The words of the footer that print the slide number: 7, 7 / 18 or A3."""
-    shown = re.compile(r"\W?" + number.replace("A", r"A\s?") + rf"(?:\s*{COUNT_OF}\s*\d+)?\W?")
+    shown = re.compile(r"\W?" + number.replace("A", r"A\s?") + rf"(?:\s*{COUNT_OF}\s*A?\s?\d+)?\W?")
     for size in range(4 if number else 0, 0, -1):
         for k in range(len(words) - size, -1, -1):
             if shown.fullmatch(_text(words[k:k + size])):

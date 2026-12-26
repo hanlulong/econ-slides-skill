@@ -204,12 +204,8 @@ give depth to the part that carries it and one slide to the other.
 
 ## Changing the length
 
-"A 30 minute talk is not a 90 minute talk where you talk three times faster"
-(Shapiro, crediting Matthew Rabin).
-
 1. Work out the target number of main slides from the new clock. Show the
-   author a keep, merge, backup or cut table that reaches it. A new order
-   without cuts is not a plan for a shorter slot.
+   author a keep, merge, backup or cut table that reaches it.
 2. **Shorten by moving whole slides below `\appendix`, unchanged,** in a copy or in the
    author's master deck. Thinning every slide keeps the topics and loses the reasons.
    Name every slide that goes. A moved slide works better without clicks; propose that.
@@ -222,8 +218,10 @@ give depth to the part that carries it and one slide to the other.
    slide it supports, and repair the links that pointed to it.
 5. Read each kept slide as if the cut ones did not exist. Is every name, color,
    symbol and scenario introduced before it is used? Does anything point to what is gone:
-   "Case 1" without a second, "as we saw", a color or symbol nobody uses again? Keep the
-   paper's central exhibit in the main talk. The slide total must not count backups.
+   "Case 1" without a second, "as we saw", a color or symbol nobody uses again? Does a
+   main slide still show what the opening promises? If not, propose the smallest line that does.
+   A true clause of the conclusion may stay when its slide is now a backup. Keep the paper's
+   central exhibit in the main talk. The slide total must not count backups.
 6. To lengthen, first deepen the main result: how the comparison works or which step carries
    the proof, the strongest other explanation and the evidence on it, the mechanism. Then
    add the steps a newcomer lacks: the question, a small example. Bring in the backups this

@@ -1,10 +1,9 @@
 # Working on a deck that already exists
 
-Use this file whenever a deck for this paper exists, even if the request says
-"make a new talk". The author's deck sets the design, the wording and the
-order. Do not load a bundled theme, replace the preamble, change the engine or
-impose a standard arc unless the user asks; a request "from scratch" or for a
-redesign is such a wish, and keeps the settled wording and exhibits.
+Use this file whenever a deck for this paper exists. The author's deck sets the design, the
+wording and the order. Do not load a bundled theme, replace the preamble, change the engine or
+impose a standard arc unless the user asks for a new design; settled wording and exhibits stay
+even then.
 
 ## Contents
 
@@ -77,7 +76,8 @@ decide.
 - **A line that was wrong before you came** stays until the author decides, but it is the
   first point of your message. Outside small edits, put the corrected sentence under it in
   the source as `% PROPOSED: ...`. On a slide you have to rebuild or merge anyway, write the
-  correct line and list it.
+  correct line and list it. Build that slide from the author's own lines, formulas and symbols;
+  a shorter formula is a proposal.
 
 ## 3. Reference version, hand edits and copies
 
@@ -128,21 +128,20 @@ note in a few lines:
 - builds: the commands used and what happens to earlier content;
 - buttons, Back targets, appendix numbering; macros and label names.
 
-Then copy the closest existing slide and replace its content, label and source
-comments, using the deck's own macros, colors and spacing. Keep list, table and
-font settings inside the frame. Keep the author's devices even where `slide-rules.md`
-prefers another: in one slide with a different manner the room looks for a meaning. Change a
-shared macro only when every use should change, and then look at every page.
-`style-guide.md` §How Beamer reacts to an edit explains why one added word can
-move everything below it.
+Then copy the closest existing slide and replace its content, label and source comments. Keep
+list, table and font settings inside the frame. Keep the author's devices even where
+`slide-rules.md` prefers another: in one slide with a different manner the room looks for a
+meaning. Change a shared macro only when every use should change, and then look at every page.
+`style-guide.md` §How Beamer reacts to an edit explains why one added word can move everything
+below it.
 
 ## 5. Procedures
 
 ### New talk from earlier talks, or a draft put together from them
 
 1. Collect the decks, scripts and recordings for this paper, by the author and by
-   coauthors, and open them page by page. If it is unclear which version the author
-   accepts, ask; it is usually the last one presented.
+   coauthors, and open them page by page. The accepted version is usually the last one
+   presented; if unclear, ask.
 2. Copy that deck to the new file. The first draft you show is this deck with its title
    page, numbers and exhibits updated and the requested changes made. If you were given an
    unreviewed draft, work in its file. A copy has no PDF of its own beside it, so pass
@@ -150,32 +149,36 @@ move everything below it.
 3. In the slide table of `structure-plan.md`, note for each slide where it comes from
    and what happened to it: kept, numbers updated, edited, merged, moved to backup,
    cut, or new. The last five need a reason from the request, the clock or the paper.
-   Before you draw a new slide or layout, look for an accepted one with the same job,
-   in this deck, a coauthor's, or the author's other talks, and start from it.
-4. **Then go the other way,** because a draft does not show what it lost: run
-   `compare_decks.py ACCEPTED.pdf NEW.pdf` with the accepted talk nearest in length and
-   room. A main slide that is gone or now a backup comes back, with current numbers, if a
-   slide that stays rests on it: a term, a block of the model, the picture or example that
-   explained a step. If the clock forces a choice, keep what the main claim and this request
-   need, whichever deck has it: only the draft may have the new result or the topic of this
-   event. What the paper has dropped stays out; what the author cut or moved, you only
-   offer.
-5. Carry titles, definitions, quotations and key sentences over word for word, also where a
+   Before you draw a new slide or layout, look for an accepted one with the same job, also
+   in the author's other talks.
+4. **Then go the other way,** because a draft does not show what it lost. Run `round.py
+   talk.tex --plan structure-plan.md --accepted SHORT.pdf LONG.pdf --style-of OWN.pdf`, first on
+   the draft as it came. What every accepted talk kept in its main part, the short one too, is
+   what a room needs: it comes back in its accepted form, with current numbers, also if
+   another slide says it in words. The minutes come from slides that no
+   accepted talk has: of these keep the new results that carry the claim. With only one
+   accepted talk see `talk-structures.md` §Changing the length.
+5. **Lay it out as the speaker does.** If their own last talk is plain, so is this one, whatever
+   the draft inherited: bullets in one column, the exhibit alone across the slide.
+6. **Fill in "Why each part is there" in the plan** from the paper: what is studied, why each
+   part is needed, what an estimate means in words, the closing points. The words go on the
+   slides. What an earlier talk said for the theme of its own event stays behind.
+7. Carry titles, definitions, quotations and key sentences over word for word, also where a
    draft for a similar room rewords them: the speaker knows them, and coauthors have agreed
    to them. Change one only for a fault you can name; a term this room does not know is one.
    The older talk says how to put it, the newest paper what is true: a claim or number that
    the paper lacks or contradicts is corrected or asked about.
 
-If there is no deck for this paper but the author has others, take the style
-from the most recent comparable one.
+**A draft for another kind of room,** such as the public, keeps its own titles, stories and
+examples if they are true: steps 4 and 7 are for a similar room. Propose the rest.
 
 ### The same slides
 
-When the user says "use the same slides" or "copy them from deck X", copy the
+When the user says "use the same slides", copy the
 frames with the macros, figures, builds and link targets they need. Compare
 the source blocks with the originals and report "n of n frames identical" plus
 each edit that compiling required. Report stale numbers; do not change them
-silently, and do not improve anything.
+silently.
 
 ### New results or a replaced exhibit
 
@@ -273,10 +276,8 @@ the author's phrases, say so.
 
 **Comments from a practice talk, coauthors, or reviewers are proposals too.** Sort them:
 first what is false, then what several people did not follow, last what one person would do
-differently. Name the slide, say whether the cause lies in the slide, the script or the
-paper, and add the finished change; settle the slide before the words over it. Ask a reader
-where they stopped and what they took away, not for text or a verdict: readers pass
-sentences that the author refuses. A caveat the author declined stays out if the claim is
+differently. Name the slide and add the finished change; settle the slide before the words
+over it. A caveat the author declined stays out if the claim is
 true without it; if it is not, propose a weaker claim, once, with the evidence.
 
 **Update the script in the same round** if the user is working on both; otherwise list
@@ -314,12 +315,12 @@ python3 <skill-dir>/scripts/compare_decks.py old/2026-05-04/talk.pdf \
 `--slides` takes the slides you were asked to change, by the number printed in the
 reference; `--allow numbers` accepts one kind of change everywhere. For a shorter version
 use `--allow removed,backup,navigation`, for slides you were asked to add `--allow added`.
-Exit 1 lists every other change: restore it or propose it, never widen the options to
+Exit 1 lists every other change: restore or propose it, never widen the options to
 silence it. Read the notes too: "open both" means that a figure file differs but looks the
-same. Then look at each changed slide with all its builds and neighbors, and at every page
-after a change to a shared macro, font or theme, or before delivery. If the request named
+same. Then look at each changed slide with all its builds, and at every page after a change to a
+shared macro, font or theme. If the request named
 particular slides, report faults on the others and do not fix them.
 
-The report (`SKILL.md`, step 6) also says that the other slides are unchanged, where the
-live files and the saved copies are, and for each new result, in plain words: what is
-compared, what is held fixed, the number with its unit, and why it goes that way.
+The report (`SKILL.md`, step 6) also says where the live files and the saved copies are, and
+for each new result, in plain words: what is compared, what is held fixed, the number with its
+unit, and why it goes that way.

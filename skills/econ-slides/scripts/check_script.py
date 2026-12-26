@@ -8,10 +8,13 @@ Usage:
         [--frames FIRST..LAST] [--qa-sheet FILE] [--ignore-macro NAME]
         [--deck-pdf build/talk.pdf] [--waive NAME] [--json]
     python3 <skill-dir>/scripts/check_script.py script.tex --own SOURCE [SOURCE ...]
+    python3 <skill-dir>/scripts/check_script.py script.tex --was OLD_SCRIPT
 
 With --own, nothing else is checked: it counts the sentences of the script that
 come from the speaker and lists the others, and the numbers of the source that the
 talk no longer says. SOURCE is a transcript or an earlier script (.txt, .md, .tex).
+--was lists the sentences of the earlier script that are reworded (more than a
+number) or gone, and the lines to learn by heart that are new.
 
 Script blocks are \\scriptframe{Title}{1.5 min}{...} calls or, in a script
 without them, headings: \\subsection*{Slide 3: Title}, \\subsection*{A2 ---
@@ -850,10 +853,10 @@ OWN_SHARE = 0.6        # of the words, in the speaker's order
 OWN_PIECE = 40         # words; a transcript without full stops is read in such pieces
 
 
-def spoken_parts(path: Path, planned: bool) -> list[tuple[str, str]]:
+def spoken_parts(path: Path, planned: bool, notes: list[str]) -> list[tuple[str, str]]:
     """(block title, its words). ``planned``: without questions and backups."""
     if path.suffix.lower() not in (".tex", ".ltx"):
-        text = re.split(r"(?m)^#+[ \t]+(.*)$", "# \n" + path.read_text(encoding="utf-8"))
+        text = re.split(r"(?m)^(?:#+|=+)[ \t]+(.*)$", "# \n" + path.read_text(encoding="utf-8"))
         parts = list(zip(text[1::2], text[2::2]))           # Markdown headings
         return parts[:next((i for i, (title, _) in enumerate(parts) if planned
                             and CONDITIONAL_HEADING_RE.search(title)), None)]
@@ -863,7 +866,7 @@ def spoken_parts(path: Path, planned: bool) -> list[tuple[str, str]]:
         titles = [clean_title(call["args"][0])
                   for name in HEADING_LEVELS for call in command_calls(src, name)]
         opening, blocks = script_blocks(
-            src, [t for t in titles if not CONDITIONAL_HEADING_RE.search(t)])
+            src, [t for t in titles if not CONDITIONAL_HEADING_RE.search(t)], notes)
         found = [(b["title"], b["body"]) for b in (opening, *blocks)
                  if b and b["kind"] in ("opening", "main")]
         if found:
@@ -871,7 +874,7 @@ def spoken_parts(path: Path, planned: bool) -> list[tuple[str, str]]:
         body = body[:qa_start(body)]
     for name in HEADING_LEVELS:
         body = remove_command_with_arg(body, name)
-    return [("", spoken_text(body, zero_arg_macros(src), note_macros(src)))]
+    return [("", spoken_text(body, zero_arg_macros(src), note_macros(src, notes)))]
 
 
 def long_sentences(text: str) -> list[tuple[str, list[str]]]:
@@ -889,9 +892,61 @@ def long_sentences(text: str) -> list[tuple[str, list[str]]]:
     return found
 
 
-def own_words(script: Path, sources: list[Path]) -> int:
+def to_learn(script: Path) -> list[tuple[str, list[str]]]:
+    """The sentences marked to be learned word for word."""
+    if script.suffix.lower() not in (".tex", ".ltx"):
+        return []
+    src = read_source(script).text
+    marks = {"Memo", "memo", "hl"} | {
+        m[1] for m in re.finditer(r"\\(?:re)?newcommand\*?\{?\\(\w+)\}?\[1\]\{\\hl\{", src)}
+    body, macros = src.partition(r"\begin{document}")[2] or src, zero_arg_macros(src)
+    return [found for name in sorted(marks) for call in command_calls(body, name)
+            for found in long_sentences(spoken_text(call["args"][0], macros))]
+
+
+def since(script: Path, old: Path, notes: list[str]) -> int:
+    """Which sentences of an earlier script are gone or reworded, and which lines to learn are new."""
+    def sentences(path: Path) -> list[tuple[str, str, tuple[str, ...]]]:
+        places = {tuple(words): title for title, text in spoken_parts(path, True, notes)
+                  for _, words in long_sentences(text)}
+        return [(places.get(tuple(words), "questions, backups"), sentence, tuple(words))
+                for _, text in spoken_parts(path, False, notes) for sentence, words in long_sentences(text)]
+
+    was, now = sentences(old), sentences(script)
+    if not was or not now:
+        print(f"error: no sentence of {OWN_MIN_WORDS} words or more in {script if was else old}", file=sys.stderr)
+        return 2
+    before, after = {words for *_, words in was}, {words for *_, words in now}
+    fresh, changed, gone = [(s, words) for _, s, words in now if words not in before], [], []
+    was = list({words: (title, sentence, words) for title, sentence, words in reversed(was)}.values())[::-1]
+    for title, sentence, words in was:
+        if words in after:
+            continue
+        near = [(SequenceMatcher(None, words, new, autojunk=False).ratio(), s) for s, new in fresh
+                if 2 * len(set(words) & set(new)) > .5 * (len(set(words)) + len(set(new)))]
+        share, new = max(near, default=(0, ""))
+        where = title[:40] + ": " if title else ""
+        if share > .5:
+            changed.append(f"  {where}{sentence}\n      now: {new}")
+        else:
+            gone.append(f"  {where}{sentence}")
+    print(f"{len(was) - len(changed) - len(gone)} of {len(was)} sentences of {old.name} stand word for word, "
+          f"{len(changed)} are reworded, {len(gone)} are gone" + (
+              ". Put back each one that no new slide, number or note changes, and tell the speaker the others:"
+              if changed or gone else "."))
+    for name, lines in (("Reworded:", changed), ("Gone:", gone)):
+        print(*([name, *lines] if lines else []), sep="\n", end="\n" if lines else "")
+    learned = {tuple(words) for _, words in to_learn(old)}
+    new = [sentence for sentence, words in to_learn(script) if tuple(words) not in learned]
+    if learned and new:
+        print(f"New lines to learn by heart, {len(new)}; the speaker already knows {len(learned)} others:")
+        print(*(f"  {sentence}" for sentence in new), sep="\n")
+    return 0
+
+
+def own_words(script: Path, sources: list[Path], notes: list[str]) -> int:
     """Count the sentences that come from the speaker and list the others."""
-    pieces = [words[i:i + OWN_PIECE] for path in sources for _, text in spoken_parts(path, False)
+    pieces = [words[i:i + OWN_PIECE] for path in sources for _, text in spoken_parts(path, False, notes)
               for _, words in long_sentences(text)
               for i in range(0, max(len(words) - OWN_PIECE // 2, 1), OWN_PIECE // 2)]
     known = [(set(piece), SequenceMatcher(b=piece, autojunk=False)) for piece in pieces]
@@ -907,19 +962,27 @@ def own_words(script: Path, sources: list[Path]) -> int:
                 return True        # close together, not scattered over a long piece
         return False
 
-    checked = [(title, sentence, said(words)) for title, text in spoken_parts(script, True)
+    checked = [(title, sentence, said(words)) for title, text in spoken_parts(script, True, notes)
                for sentence, words in long_sentences(text)]
     if not known or not checked:
         empty = script if known else ", ".join(map(str, sources))
         print(f"error: no sentence of {OWN_MIN_WORDS} words or more in {empty}", file=sys.stderr)
         return 2
     others = [(title, sentence) for title, sentence, own in checked if not own]
+    learned = to_learn(script)
+    new = [sentence for sentence, words in learned if not said(words)]
+    if new:
+        print(f"To learn by heart, but not in the speaker's words ({len(new)} of {len(learned)}); take what they "
+              "said on that slide:")
+        print(*(f"  {sentence[:160]}" for sentence in new), sep="\n")
     print(f"{len(checked) - len(others)} of {len(checked)} sentences come from the speaker"
           + (". The others, each of which needs a reason:" if others else "."))
     for title, sentence in others:
         print(f"  {title[:40] + ': ' if title else ''}{sentence[:160]}")
-    says = {value for _, text in spoken_parts(script, True) for _, value, _ in spoken_numbers(text)}
-    gone = dict.fromkeys(number for path in sources for _, text in spoken_parts(path, True)
+    says = {value for _, text in spoken_parts(script, True, notes) for _, value, _ in spoken_numbers(text)}
+    parts = [spoken_parts(path, True, notes) for path in sources]
+    gone = dict.fromkeys(number for part in parts for title, text in part
+                         if title or len(part) == 1               # not the head of a transcript
                          for sentence, _ in long_sentences(text)          # without its time marks
                          for number, value, decimals in spoken_numbers(sentence)
                          if (value > 3 or decimals) and value not in says)
@@ -929,25 +992,30 @@ def own_words(script: Path, sources: list[Path]) -> int:
 
 
 def own_main() -> int:
-    """``--own`` needs neither the deck nor a clock."""
-    ap = argparse.ArgumentParser(usage="check_script.py script.tex --own SOURCE [SOURCE ...]")
+    """``--own`` and ``--was`` need neither the deck nor a clock."""
+    ap = argparse.ArgumentParser(usage="check_script.py script.tex --own SOURCE [SOURCE ...] | "
+                                 "--was OLD_SCRIPT  [--ignore-macro NAME]")
     ap.add_argument("script", type=Path)
-    ap.add_argument("--own", type=Path, nargs="+", required=True, metavar="SOURCE")
+    against = ap.add_mutually_exclusive_group(required=True)
+    against.add_argument("--own", type=Path, nargs="+", metavar="SOURCE")
+    against.add_argument("--was", type=Path, metavar="OLD_SCRIPT")
+    ap.add_argument("--ignore-macro", action="append", default=[], metavar="NAME")
     args = ap.parse_args()
     try:
-        for path in (args.script, *args.own):
+        for path in (args.script, *(args.own or [args.was])):
             path.stat()        # read_source passes over a file that is missing
-        return own_words(args.script, args.own)
+        return since(args.script, args.was, args.ignore_macro) if args.was else \
+            own_words(args.script, args.own, args.ignore_macro)
     except OSError as exc:
         print(f"error: cannot read {exc.filename}: {exc.strerror}", file=sys.stderr)
     except UnicodeDecodeError:
-        print("error: --own reads plain text in UTF-8; save the script and each "
+        print("error: --own and --was read plain text in UTF-8; save the script and each "
               "source as .txt, .md or .tex", file=sys.stderr)
     return 2
 
 
 def main() -> int:
-    if any(arg.partition("=")[0] == "--own" for arg in sys.argv[1:]) \
+    if any(arg.partition("=")[0] in ("--own", "--was") for arg in sys.argv[1:]) \
             and not {"-h", "--help"} & set(sys.argv):
         return own_main()
     ap = argparse.ArgumentParser(
