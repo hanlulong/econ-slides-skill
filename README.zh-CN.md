@@ -175,6 +175,8 @@ Use econ-slides to build my discussion of the attached paper. I have 7 minutes.
 
 制作整套演讲时，智能体分轮检查。`round.py` 编译幻灯片，用 `check_deck.py` 查找听众会看到的缺陷，并生成 `build/reading.txt`；智能体对照每一页的图像，在其中逐页回答：这一页讲明了什么，听众会在哪里跟不上，哪里看着不对，内容是否属实。幻灯片上的数字另外单独与论文核对一遍。小幅修改之后，它会查看改动的页及其前后页，并用 `compare_decks.py` 确认其他页没有变化。
 
+制作新演讲或缩短版时，智能体还会把草稿与你以前讲过的版本对照：哪些页每次都在，你自己的幻灯片有多简洁。修改讲稿时，它会列出旧讲稿中被改写或删去的每一句话。
+
 ### 哪些问题会阻止交付
 
 | 检查项 | 缺陷 |
@@ -241,7 +243,7 @@ skills/econ-slides/          技能本体（手动安装时链接这个文件夹
     round.py                 运行一轮检查，并列出仍未解决的问题
     compile_deck.py          编译幻灯片并解释 TeX 错误
     check_deck.py            查找 PDF 中看得见的缺陷
-    check_script.py          对照讲稿与幻灯片，并为讲稿计时
+    check_script.py          将讲稿与幻灯片和旧讲稿对照，并计时
     compare_decks.py         逐页显示两个版本之间的变化
     check_numbers.py         列出幻灯片上论文中没有的数字
     crop_figure.py           从 PDF 中裁出图形

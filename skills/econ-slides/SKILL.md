@@ -3,7 +3,7 @@ name: econ-slides
 description: "Builds and edits economics research talks in LaTeX/Beamer: turns a paper into a conference, seminar, or job-market talk; edits an existing deck, from one title, number, table, or figure to a full update, a shorter cut, or a new venue; builds discussant slides; writes or revises the speaker script; compiles and checks every slide. Use when the user wants a talk, presentation, deck, or slides in Beamer or LaTeX for an economics or social-science paper, or asks about slides that already exist in a .tex deck, including small requests such as 'fix slide 6', 'shorten this title', 'update the numbers', 'move this to the appendix', 'cut this to 20 minutes', or 'check my slides'. Not for PowerPoint, Keynote, or Google Slides decks. For writing or editing the paper itself, use econ-write; for a referee report or paper review, use econ-review."
 license: MIT
 metadata:
-  version: "0.4.1"
+  version: "0.5.0"
 ---
 
 # econ-slides
@@ -119,14 +119,14 @@ finished in the copy.
 Search the project folder and what you were given for the author's and coauthors' decks,
 scripts, and recordings on this paper; the author's other recent talks; a plan, decisions, or
 handoff file; and `talk-preferences.md` (beside the deck, then in `~/.config/econ-slides/`).
-Open them, say in one line what you found, and record in `templates/structure-plan.md`, or in
-the project's decisions file:
+Open them, say in one line what you found, and record in `templates/structure-plan.md`, or in the project's decisions file:
 
 - **decisions in force:** wording they approved, words and layouts they refused, and why;
 - **for each slide, the accepted slide it comes from.** A new one where an accepted one exists
-  needs a reason. **Then the other way,** for a new talk or an unreviewed draft:
-  `compare_decks.py ACCEPTED.pdf NEW.pdf` lists main slides that are gone or now backups. What a
-  remaining slide rests on comes back; your message names the rest.
+  needs a reason. **Then the other way,** for a new talk or an unreviewed draft: what every
+  accepted talk kept in its main part comes back (`round.py --accepted`);
+- **the look of new slides and unreviewed drafts:** that of the speaker's last talk, on any
+  paper (`--style-of`).
 
 **An accepted deck on this paper exists:** start from it, also when the request says "make a new
 talk". Only a wish such as "from scratch" means a new design.
@@ -169,8 +169,8 @@ python3 <skill-dir>/scripts/round.py talk.tex --plan structure-plan.md \
     --before old/2026-05-04/talk.pdf --script script.tex --speaking-minutes 20
 ```
 
-Leave out what you do not have; `--slides 6` says that only that slide may change. It compiles,
-checks the pages, compares the decks, searches for decided words, times the script, and writes
+Leave out what you do not have; `--slides 6` says that only that slide may change. For a new talk
+or length, or an unreviewed draft, add `--accepted A.pdf B.pdf` and `--style-of OWN.pdf`. It writes
 `build/reading.txt`. Exit 1 means something is open, 2 or 3 that it did not run; LOOK lines you
 judge. **Never change the author's text to clear its list. A clean run is not approval:** it cannot
 judge the talk. Then read, four times:
@@ -183,19 +183,20 @@ judge the talk. Then read, four times:
 3. **As a listener,** for a new or much changed deck. Give a new subagent only the page images in
    order, the spoken words, and one line on audience and time. It says what each page tells, where
    it got lost, and the takeaway in one sentence; it suggests no text. No subagent? Do it from the
-   images: look up which slide explained each word, symbol, and mark, and which one
-   raised the question that this slide answers.
+   images: which slide explained each word, symbol, and mark, and raised the question
+   that this slide answers?
 4. **For truth.** Check the numbers in a separate pass (`source-integrity.md` §Numbers pass). Where
    a result changed, judge every sentence about it, on every slide.
 
 **Correct by kind.** A broken page, or what fails in an unreviewed text: correct it, by cutting,
-moving, or going back to the author's words before adding a clause. Their sentence that new results
-make false: correct it in the copy, old beside new. Anything else they wrote or approved: a finished
+moving, or going back to the author's words before adding a clause. Their sentence or formula
+that the new paper makes false: correct it in the copy, old beside new; in the deck if
+nobody answers. Anything else they wrote or approved: a finished
 proposal, or nothing. Then look for its twins (`--find "old words"`): sibling slide, conclusion,
 backup, script.
 
 Run it again. **Stop after three rounds,** or when only taste is left; from the second on, look only
-for errors and places where a listener stops. Show what three attempts did not fix.
+for errors and where a listener stops. Show what is left.
 
 ### 6. Hand over
 

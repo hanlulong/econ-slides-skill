@@ -220,6 +220,10 @@ listener stop, what looks wrong, is it true? The numbers on the slides are check
 the paper in a separate pass. After a small edit, it looks at the changed slides and their
 neighbors, and `compare_decks.py` shows whether any other slide changed.
 
+For a new or shorter talk, it also compares the draft with the talks you gave before: which
+slides did all of them have, and how plain do your own slides look? For a script, it lists
+each sentence of the old one that is reworded or gone.
+
 ### What blocks a deck
 
 | Check | Fault |
@@ -302,7 +306,7 @@ skills/econ-slides/          the skill (link this folder for a manual install)
     round.py                 runs one round of checks and lists what is still open
     compile_deck.py          builds the deck and explains TeX errors
     check_deck.py            finds visible faults in the PDF
-    check_script.py          compares script and slides, and times the script
+    check_script.py          compares a script with the slides and the script before, and times it
     compare_decks.py         shows what changed between two versions, slide by slide
     check_numbers.py         lists numbers on the slides that the paper lacks
     crop_figure.py           cuts a figure out of a PDF

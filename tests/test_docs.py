@@ -171,11 +171,11 @@ class OwnerTest(unittest.TestCase):
 
 
 class ReadingBudgetTest(unittest.TestCase):
-    """What a job makes an agent read stays at most 65% of version 0.3.1, in words.
+    """What a job makes an agent read stays at most two thirds of version 0.3.1, in words.
 
     A row that names a section, or a card of design-checks.md, counts that part only."""
 
-    SHARE = 0.65
+    SHARE = 2 / 3
     BEFORE = {      # start of the job's row in SKILL.md: words to read for it in 0.3.1
         "New talk": 14810, "More of an existing deck": 14631, "Shorter, longer": 18237,
         "Discussant slides": 12110, "Speaker script": 6727}

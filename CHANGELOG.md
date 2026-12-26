@@ -4,6 +4,46 @@ All notable changes to econ-slides. Versions follow semantic versioning.
 From 0.2.0, release tags use the OpenEcon.ai catalog form
 `econ-slides--vX.Y.Z`; the earlier `v0.1.0` and `v0.1.1` tags stay as they are.
 
+## 0.5.0 — 2026-12-26
+
+Better first drafts of shorter talks and of speaker scripts. Decks look the same.
+
+### Added
+
+- **What your earlier talks had.** For a new talk, a new length, or a draft you have not
+  reviewed, the agent compares the deck with the talks you accepted (`round.py --accepted`).
+  A slide that all of them kept in the main part comes back, or gets a reason.
+- **Your look.** It also compares the deck with your own last talk (`--style-of`): boxes, small
+  gray notes, text beside something, and words per slide. If your talks are plain, the new one
+  is plain too, also when the draft came from a coauthor's deck.
+- **A script beside the one before.** `check_script.py --was OLD` lists every sentence that is
+  reworded, gone, or moved to a backup, and the lines to learn by heart that are new. The agent puts back what no
+  new slide, number, or note changes, and tells you the rest.
+- Lines to learn by heart that are not in your own words now come first in `--own`.
+- `round.py` names lines that left the main talk while their slide stayed, symbols that the
+  script never names, and a conclusion that is only read aloud.
+- The plan has rows for your notes and for why each part of the talk is there.
+
+### Changed
+
+- A draft for another kind of audience, such as the public, keeps its own titles and stories.
+- A merged slide is built from your own lines, formulas, and symbols. A shorter formula is a
+  proposal.
+- Your notes on a script are decisions: each gets an answer.
+- The conclusion of a script says what the answers mean; it does not go through the points on
+  the slide. The two script starters and the sample script follow this.
+- If nobody can answer, a sentence or formula that the new paper makes false is corrected in
+  the deck, and the message says so.
+
+### Fixed
+
+- Slide numbers such as "A3 / A17" are read as A3.
+- `round.py` takes `--ignore-macro` for your own notes in a script; so does `--own`.
+- `--own` no longer counts slide numbers and dates in the headings of a transcript.
+- A "Back" button that gets a new name because its slide became a backup is no longer
+  reported as an unasked change.
+- The reading sheet says which answer closes a point.
+
 ## 0.4.1 — 2026-12-25
 
 Fewer things to type, install, and read. Decks look the same.

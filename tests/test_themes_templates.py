@@ -177,11 +177,11 @@ class Templates(unittest.TestCase):
         for path in THEMES.glob("*.sty"):    # a deck may define \TODO itself
             self.assertNotIn(r"\TODO", path.read_text(encoding="utf-8"), path.name)
 
-    def test_scripts_return_to_the_questions(self):
+    def test_scripts_end_with_what_the_answers_mean(self):
         for script in SCRIPTS[:2]:
             text = code(script)
             close = block(text, "Conclusion")
-            self.assertIn("[Take the questions you asked before the results", close)
+            self.assertIn("[Say what the answers mean", close)
             self.assertNotIn("HeadlineSpoken", close)
             self.assertRegex(close, r"\\ResultImplicationSpoken\.\s+Thank you")
             self.assertNotIn("little introduction", re.sub(r"\s+", " ", text))

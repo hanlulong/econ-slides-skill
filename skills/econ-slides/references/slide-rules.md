@@ -54,8 +54,8 @@ main number with one comparison, in the title or the line below.
   Under each, what supports it: a number, a comparison, or the force behind it.
 - **The conclusion is not a copy of that slide:** the room has now seen the evidence. Give
   the answer under the same names, one line each, without what stood below, in at most three
-  points. Then say what follows, as the paper or an earlier talk puts it. An implication of
-  your own is one more claim the speaker must defend: propose it in your message.
+  points. Then say what follows, as the paper's own conclusion puts it. Another implication, also
+  one from an earlier talk, is one more claim to defend: propose it in your message.
 - It brings no new evidence. Links to backups are small, at the edge or on an index after
   it.
 
