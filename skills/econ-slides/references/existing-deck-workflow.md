@@ -203,12 +203,13 @@ silently, and do not improve anything.
    for each mention of it.
 4. If steps 2 and 3 find nothing, update and report. If they do, finish the update in the copy
    (section 2) and leave the live deck on the old results; if nobody can answer, finish it in
-   the deck and save the old one. Open your message with the list, the cause (change one input at a time), one
-   sentence of economics the speaker could say aloud, because the room asks why a number
-   moved, and the choice of staying with the old results. If you cannot find the cause, the
-   author decides which result stands; a likely cause from the new paper is named as likely.
-   Rewrite only what became false, in its place, and move bold and color with the story. If
-   the new evidence is weaker, reduce the title to what still holds and say what was lost.
+   the deck and save the old one. Open your message with the list, the cause (change one input
+   at a time), one sentence of economics the speaker could say aloud, because the room asks
+   why a number moved, and the choice of staying with the old results. If you cannot find the
+   cause, the author decides which result stands; a likely cause from the new paper is named
+   as likely. Rewrite only what became false, in its place, and move bold and color with the
+   story. If the new evidence is weaker, reduce the title to what still holds and say what
+   was lost.
 5. Use one generation of results in figures, numbers, text, backups and script. If the
    author stays on older ones, tell them which numbers differ from the paper.
 6. Put the new number inside the author's sentence, with its rounding and unit: the room

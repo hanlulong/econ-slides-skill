@@ -237,7 +237,11 @@ def check(deck: str, papers: list[str]) -> dict:
     comma = next((s for s in (style, *own) if s is not None), False)
     notes = [f"this deck writes decimals with a comma: {commas[0].translate(SHOWN)} is "
              "read as one number"] if comma and commas else []
-    printed = {n for lines in sources for _, text in lines for n in re.findall(r"\d+", text.replace(",", ""))}
+    # Whole numbers the paper prints, also as 18,204 or 18 204, but not the digits of 2.49.
+    printed = {n for lines, theirs in zip(sources, own) for _, text in lines
+               for form in (text, re.sub(rf"(?<=\d)[{GROUPS}](?=\d{{3}})", "",
+                                         plain(text, comma if theirs is None else theirs)))
+               for n in re.findall(rf"(?<![\d.{POINT}])\d+(?!\d|[.{POINT}]\d*[1-9])", form)}
     bare = defaultdict(list)
     for slide in slides:
         for n in dict.fromkeys(n for view in slide.views for n in counts(plain(view_text(view), comma))):

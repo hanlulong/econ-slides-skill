@@ -110,8 +110,8 @@ or script:** the procedure in the guide, within steps 1, 5, 6, and 7. **A new ta
 unreviewed draft, or a discussion:** every step.
 
 **Nobody there to answer?** Finish the job, and start your message with what you had to decide: a
-shorter talk includes its cuts, new results the sentences they make false. Where a question stays
-open, the deck shows the author's page, or else what you can trace; the alternative stands
+shorter talk includes its cuts, new results the sentences they make false. Where another question
+stays open, the deck shows the author's page, or else what you can trace; the alternative stands
 finished in the copy.
 
 ### 1. Gather what the author has already decided

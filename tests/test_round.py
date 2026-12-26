@@ -585,8 +585,29 @@ class CompareTest(Rounds):
         self.sheet.unlink()                                          # an edit of one slide asks less
         self.round(new, "--before", old, "--slides", "4", status=0)
 
+    def test_a_new_title_is_judged_too(self):
+        self.round(DECK, status=1)
+        old = self.keep_as("may.pdf")
+        self.round(DECK.replace("Small towns gain", "Large towns gain"), "--before", old, status=1)
+        self.assertIn("| Large towns gain most | TRUE?", self.sheet.read_text(encoding="utf-8"))
+
+    def test_the_conclusion_stands_before_the_thanks(self):
+        thanks = "\\begin{frame}{Thank you}\nQuestions are welcome at any time of the day\n\\end{frame}\n"
+        self.round(TITLE + CHART + END + thanks, status=1)
+        old = self.keep_as("may.pdf")
+        self.round(TITLE + CHART.replace("60,90,120", "120,90,60") + END + thanks, "--before", old, status=1)
+        sheet = self.sheet.read_text(encoding="utf-8")
+        self.assertIn("Parents come after eight at night | TRUE?", sheet)
+        self.assertNotIn("Questions are welcome at any time of the day | TRUE?", sheet)
+
+    def test_an_answer_that_opens_with_on_this_page(self):
+        block = "STOP: \"SMC\"\nOn this page nobody says what it means\nLOOK: none\n"
+        self.assertEqual(rd.answer(block, "STOP"), "\"SMC\" On this page nobody says what it means")
+        self.assertEqual(rd.answer("STOP: none\non this page: a changed exhibit\nLOOK: none\n", "STOP"), "none")
+
     def test_none_with_a_but(self):
-        for text, none in (("none; all but two dots lie above zero", True), ("none; every dot except one is above", True),
+        for text, none in (("none; all but two dots lie above zero", True), ("none; every dot except one is above", False),
+                           ("none; the labels are all but unreadable", False),
                            ("none, but the label is small", False), ("none except the label", False),
                            ("none; it fits, though barely", False), ("no axis has a name", False), ("None.", True)):
             self.assertEqual(rd.says_none(text), none, text)
@@ -609,6 +630,19 @@ class CompareTest(Rounds):
         said = self.round(deck.replace("Spring workshop, 4 May 2026", "Autumn meeting, 9 October 2026"),
                           "--before", old, "--slides", "2", status=0)
         self.assertRegex(said, "LOOK      1: date and venue may change; did anything else change\\? .*Autumn")
+        self.assertRegex(said, "date or venue: 1\\n")
+
+    def test_the_title_and_the_names_are_settled(self):
+        for date in ("4 May 2026", "\\today"):
+            deck = "\\title{Libraries at night}\\author{Ann Example\\inst{1} \\and Bo Sample}\n" + DECK.replace(
+                "\\titlepage", f"\\titlepage\nAnn Example\nBo Sample\nSpring workshop, {date}")
+            self.round(deck, status=1)
+            old = self.keep_as("may.pdf")
+            for was, now in (("Libraries at night", "Libraries by day"), ("\nBo Sample", ""),
+                             ("Ann Example\nBo Sample", "Bo Sample\nAnn Example"), ("Bo Sample", "Cy Sample")):
+                with self.subTest(date=date, now=now):
+                    said = self.round(deck.replace(was, now), "--before", old, "--slides", "2", status=1)
+                    self.assertRegex(said, "OPEN[\\s\\S]* 1: .*changed outside the request")
 
     def test_a_short_sentence_before_another_is_asked_too(self):
         deck = DECK.replace("\\figure{60,90,120}\n", "Blue: wet days. Orange: dry days. All towns together.\n\\figure{60,90,120}\n")

@@ -22,16 +22,19 @@ Better updates of a talk you have already given.
 
 - When the paper changes an assumption, the sample, or a definition, the agent reads every
   result that rests on it again. One that only repeats the assumption is a proposal to cut.
-- After an update the agent judges every reworded sentence, and the conclusion whenever an
-  exhibit changed.
+- After an update the agent judges every reworded title and sentence, and the conclusion
+  whenever an exhibit changed.
 - A changed exhibit has to show what its title claims. Two comparisons in one legend are two
   panels.
-- The guides say in one place where new results go when nobody can answer.
+- When nobody can answer, new results go into the deck and the old one is saved; the workflow
+  guide now says so where it treats new results.
 
 ### Fixed
 
-- A new date or venue on the title page no longer counts as a change outside the request.
-- The reading sheet no longer drops a short sentence before another, such as "Blue: wet days."
+- A new date or venue on the title page no longer counts as a change outside the request. A
+  changed title or name still does.
+- The reading sheet no longer drops a short sentence before a longer one, or in a legend, such
+  as "Blue: wet days."
 - An answer such as "none; all but two dots lie above zero" counts as "none".
 
 ## 0.5.0 — 2026-12-26
