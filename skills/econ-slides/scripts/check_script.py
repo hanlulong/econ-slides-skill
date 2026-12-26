@@ -13,8 +13,9 @@ Usage:
 With --own, nothing else is checked: it counts the sentences of the script that
 come from the speaker and lists the others, and the numbers of the source that the
 talk no longer says. SOURCE is a transcript or an earlier script (.txt, .md, .tex).
---was lists the sentences of the earlier script that are reworded (more than a
-number) or gone, and the lines to learn by heart that are new.
+--was lists the sentences of the earlier script, from six words up, that are
+reworded (more than a number) or gone, and new lines to learn by heart (\\Memo, or
+a macro of yours that is defined with \\hl).
 
 Script blocks are \\scriptframe{Title}{1.5 min}{...} calls or, in a script
 without them, headings: \\subsection*{Slide 3: Title}, \\subsection*{A2 ---
@@ -384,7 +385,7 @@ SILENT_ARGS = {
     "textcolor": 1, "color": 1, "colorbox": 1, "vspace": 1, "hspace": 1,
     "label": 1, "ref": 1, "hyperlink": 1, "hypertarget": 1, "href": 1,
     "fontsize": 2, "setlength": 2, "setcounter": 2, "addtocounter": 2,
-    "rule": 2, "Needspace": 1, "needspace": 1, "includegraphics": 1, "url": 1,
+    "rule": 2, "scriptframe": 2, "scriptopening": 1, "Needspace": 1, "needspace": 1, "includegraphics": 1, "url": 1,
 }
 # Formulas are read aloud in other words; they are left out of the count.
 FORMULA_RE = re.compile(
@@ -877,7 +878,7 @@ def spoken_parts(path: Path, planned: bool, notes: list[str]) -> list[tuple[str,
     return [("", spoken_text(body, zero_arg_macros(src), note_macros(src, notes)))]
 
 
-def long_sentences(text: str) -> list[tuple[str, list[str]]]:
+def long_sentences(text: str, least: int = OWN_MIN_WORDS) -> list[tuple[str, list[str]]]:
     """(sentence, its words) without times such as [12:30], click marks and numbers. In
     Chinese and Japanese each character counts as a word."""
     text = re.sub(r"(?i)\[\s*(?:click|pause|beat|breathe)\b[^]]*\]"
@@ -887,29 +888,36 @@ def long_sentences(text: str) -> list[tuple[str, list[str]]]:
                              re.sub(r"\s+", " ", text)):
         words = re.findall(rf"[{CJK}]|[^\W\d_{CJK}]+(?:'[^\W\d_{CJK}]+)*",
                            unicodedata.normalize("NFC", sentence).lower().replace("\u2019", "'"))
-        if len(words) >= OWN_MIN_WORDS:
+        if len(words) >= least:
             found.append((sentence.strip(), words))
     return found
 
 
 def to_learn(script: Path) -> list[tuple[str, list[str]]]:
-    """The sentences marked to be learned word for word."""
+    """The sentences marked to be learned word for word: \\Memo, or a macro made with \\hl
+    whose name does not say that it marks open work."""
     if script.suffix.lower() not in (".tex", ".ltx"):
         return []
     src = read_source(script).text
-    marks = {"Memo", "memo", "hl"} | {
-        m[1] for m in re.finditer(r"\\(?:re)?newcommand\*?\{?\\(\w+)\}?\[1\]\{\\hl\{", src)}
+    marks = {"Memo", "memo"} | {
+        m[1] for m in re.finditer(r"\\(?:re)?newcommand\*?\{?\\(\w+)\}?\[1\]\{\\hl\{", src)
+        if not re.search(r"(?i)todo|note|fix|check|new|chang|ask|open", m[1])}
     body, macros = src.partition(r"\begin{document}")[2] or src, zero_arg_macros(src)
     return [found for name in sorted(marks) for call in command_calls(body, name)
-            for found in long_sentences(spoken_text(call["args"][0], macros))]
+            for found in long_sentences(spoken_text(call["args"][0], macros), 1)]
 
 
 def since(script: Path, old: Path, notes: list[str]) -> int:
     """Which sentences of an earlier script are gone or reworded, and which lines to learn are new."""
+    number_words = ONES.keys() | TENS.keys() | {"hundred", "thousand", "point"}
+
+    def without_numbers(words: list[str]) -> tuple[str, ...]:
+        return tuple(w for w in words if w not in number_words)
+
     def sentences(path: Path) -> list[tuple[str, str, tuple[str, ...]]]:
-        places = {tuple(words): title for title, text in spoken_parts(path, True, notes)
+        places = {without_numbers(words): title for title, text in spoken_parts(path, True, notes)
                   for _, words in long_sentences(text)}
-        return [(places.get(tuple(words), "questions, backups"), sentence, tuple(words))
+        return [(places.get(key := without_numbers(words), "questions, backups"), sentence, key)
                 for _, text in spoken_parts(path, False, notes) for sentence, words in long_sentences(text)]
 
     was, now = sentences(old), sentences(script)
@@ -917,29 +925,30 @@ def since(script: Path, old: Path, notes: list[str]) -> int:
         print(f"error: no sentence of {OWN_MIN_WORDS} words or more in {script if was else old}", file=sys.stderr)
         return 2
     before, after = {words for *_, words in was}, {words for *_, words in now}
-    fresh, changed, gone = [(s, words) for _, s, words in now if words not in before], [], []
+    fresh, changed, gone = [x for x in now if x[2] not in before], [], []
     was = list({words: (title, sentence, words) for title, sentence, words in reversed(was)}.values())[::-1]
     for title, sentence, words in was:
         if words in after:
             continue
-        near = [(SequenceMatcher(None, words, new, autojunk=False).ratio(), s) for s, new in fresh
-                if 2 * len(set(words) & set(new)) > .5 * (len(set(words)) + len(set(new)))]
+        near = [(SequenceMatcher(None, words, new, autojunk=False).ratio() - .15 * (there != title), s)
+                for there, s, new in fresh if 2 * len(set(words) & set(new)) > .5 * (len(set(words)) + len(set(new)))]
         share, new = max(near, default=(0, ""))
         where = title[:40] + ": " if title else ""
-        if share > .5:
+        if share > .5:                       # on another slide only if it is much alike
             changed.append(f"  {where}{sentence}\n      now: {new}")
         else:
             gone.append(f"  {where}{sentence}")
-    print(f"{len(was) - len(changed) - len(gone)} of {len(was)} sentences of {old.name} stand word for word, "
+    print(f"{len(was) - len(changed) - len(gone)} of {len(was)} sentences of {old.name} (from {OWN_MIN_WORDS} words up) "
+          "stand word for word, "
           f"{len(changed)} are reworded, {len(gone)} are gone" + (
               ". Put back each one that no new slide, number or note changes, and tell the speaker the others:"
               if changed or gone else "."))
     for name, lines in (("Reworded:", changed), ("Gone:", gone)):
         print(*([name, *lines] if lines else []), sep="\n", end="\n" if lines else "")
-    learned = {tuple(words) for _, words in to_learn(old)}
-    new = [sentence for sentence, words in to_learn(script) if tuple(words) not in learned]
-    if learned and new:
-        print(f"New lines to learn by heart, {len(new)}; the speaker already knows {len(learned)} others:")
+    learned = {without_numbers(words) for _, words in to_learn(old)}
+    new = [sentence for sentence, words in to_learn(script) if without_numbers(words) not in learned]
+    if new:
+        print(f"New lines to learn by heart: {len(new)}; marked in {old.name}: {len(learned)}")
         print(*(f"  {sentence}" for sentence in new), sep="\n")
     return 0
 
@@ -969,7 +978,7 @@ def own_words(script: Path, sources: list[Path], notes: list[str]) -> int:
         print(f"error: no sentence of {OWN_MIN_WORDS} words or more in {empty}", file=sys.stderr)
         return 2
     others = [(title, sentence) for title, sentence, own in checked if not own]
-    learned = to_learn(script)
+    learned = [(sentence, words) for sentence, words in to_learn(script) if len(words) >= OWN_MIN_WORDS]
     new = [sentence for sentence, words in learned if not said(words)]
     if new:
         print(f"To learn by heart, but not in the speaker's words ({len(new)} of {len(learned)}); take what they "

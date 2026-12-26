@@ -782,7 +782,7 @@ def compare_buttons(a: Slide, b: Slide, old: list[Slide], new: list[Slide],
 
     was, now = targets(a, old, pairs), targets(b, new, None)
     lost = {k: v for k, v in was.items() if k not in now}
-    extra = {k: v for k, v in now.items() if k not in was}
+    extra, moved = {k: v for k, v in now.items() if k not in was}, []
     notes = [f"button \"{k[0]}\" opened {was[k][0]}, now {now[k][0]}"
              for k in was if k in now and was[k][1] != now[k][1]]
     for (text, goal), (where, _) in lost.items():
@@ -792,10 +792,13 @@ def compare_buttons(a: Slide, b: Slide, old: list[Slide], new: list[Slide],
             notes.append(f"button \"{text}\" opened {where}, now {extra.pop(same_text)[0]}")
         elif same_goal:
             extra.pop(same_goal)
-            notes.append(f"button \"{text}\" is now called \"{same_goal[0]}\"")
+            home = next((k for k, v in pairs.items() if v == goal), None)
+            demoted = home is not None and new[goal].backup and not old[home].backup      # "Back to talk" is wrong now
+            (moved if demoted else notes).append(f"button \"{text}\" is now called \"{same_goal[0]}\"" + (
+                ", because its slide is a backup now" if demoted else ""))
         else:
             notes.append(f"button \"{text}\" (to {where}) is gone")
-    return notes, [f"new button \"{k[0]}\" to {v[0]}" for k, v in extra.items()]
+    return notes, moved + [f"new button \"{k[0]}\" to {v[0]}" for k, v in extra.items()]
 
 
 def redrawn(x_page: fitz.Page, y_page: fitz.Page, moved: float = 0) -> bool:

@@ -28,14 +28,14 @@ A sentence by somebody else has to be learned first.
    for them is new prose. `check_script.py script.tex --own transcript.txt`
    counts the sentences that are theirs and lists the others: each of those needs a reason.
    Begin with the opening, the examples and the lines to learn by heart: those must be theirs.
-4. Remove fillers, restarts and slips. `check_script.py script.tex --was OLD.tex` lists what is
+4. Remove fillers and slips. `check_script.py script.tex --was OLD.tex` lists what is
    reworded or gone, and new lines to learn: put back what no new slide, number or note changes,
-   and tell the speaker the rest. A recording is a source of wording, not of facts: for numbers
-   and units, and for who, where and how many ("in each region" is not "from each region"), the
-   slide and the old script decide.
+   and tell the speaker the rest. A recording is a source of wording, not of facts: the slide
+   and the paper decide on numbers and units, and on who, where and how many ("in each region" is
+   not "from each region").
 5. **The speaker's notes are decisions,** a coauthor's are proposals. Give each a row `note` in
    the plan: the thought behind it and every place it touches. A refused thought stays out in
-   other words too, and "slow" asks for fewer points.
+   other words too, and "slow" may ask for fewer points.
 6. If nothing exists, write the full draft in plain spoken words of the talk's language, and
    offer to adapt it to two slides that the speaker says in their own words.
 7. If the speaker works from short notes, correct them in place, in their form.
@@ -184,11 +184,11 @@ Offer this after the first full script:
 ## Revising a script the speaker already uses
 
 - They may know it by heart. Change only what new slides or numbers force: a merged slide takes
-  whole sentences from both blocks. Show old and new side by side (`--was`).
+  whole sentences from both blocks, and what moves to a backup takes its sentences along. Show
+  old beside new (`--was`).
 - Compare the new PDF with the last one the speaker approved (`compare_decks.py OLD.pdf
   NEW.pdf --packet changes.pdf`).
 - A sentence the speaker wrote is theirs: send suggestions as a list. If it is
-  inaccurate, offer a simpler true one. A changed slide changes its block, but a sentence
-  the speaker prefers does not change the slide.
+  inaccurate, offer a simpler true one. A sentence they prefer does not change the slide.
 - For a new venue, rewrite the opening and keep the example and the explanation of the
   mechanism. A broader room needs new explanations, not a longer script.

@@ -140,7 +140,7 @@ below it.
 ### New talk from earlier talks, or a draft put together from them
 
 1. Collect the decks, scripts and recordings for this paper, by the author and by
-   coauthors, and open them page by page. The accepted version is usually the last one
+   coauthors, and open them page by page. The accepted one is usually the last
    presented; if unclear, ask.
 2. Copy that deck to the new file. The first draft you show is this deck with its title
    page, numbers and exhibits updated and the requested changes made. If you were given an
@@ -158,8 +158,9 @@ below it.
    another slide says it in words. The minutes come from slides that no
    accepted talk has: of these keep the new results that carry the claim. With only one
    accepted talk see `talk-structures.md` §Changing the length.
-5. **Lay it out as the speaker does.** If their own last talk is plain, so is this one, whatever
-   the draft inherited: bullets in one column, the exhibit alone across the slide.
+5. **Lay it out as the speaker does.** If their own last talk is plain, so are new slides
+   and an unreviewed draft: bullets in one column, the exhibit alone. Accepted slides
+   stay.
 6. **Fill in "Why each part is there" in the plan** from the paper: what is studied, why each
    part is needed, what an estimate means in words, the closing points. The words go on the
    slides. What an earlier talk said for the theme of its own event stays behind.

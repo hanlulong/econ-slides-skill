@@ -538,9 +538,9 @@ rent effect alone suggests. And the rent data come from the housing office.
 
     def test_what_became_of_the_earlier_script(self):
         (self.dir / "old.tex").write_text(HEADINGS, encoding="utf-8")
-        self.assertRegex(self.since(HEADINGS), r"^(\d+) of \1 sentences of old\.tex stand word for word, 0 are reworded, "
+        self.assertRegex(self.since(HEADINGS), r"^(\d+) of \1 sentences of old\.tex \(from 6 words up\) stand word for word, 0 are reworded, "
                                                r"0 are gone\.\n$")
-        self.assertRegex(self.since(HEADINGS.replace("2.4 percent", "3 percent")), "0 are reworded")      # a new number
+        self.assertIn("0 are reworded", self.since(HEADINGS.replace("two point four percent", "three percent")))
         said = self.since(HEADINGS.replace("Parks raise rents, and building decides who gains.",
                                            "Parks raise rents, and building alone decides who gains.")
                           .replace("tenants gain less than the rent effect alone suggests.", ""))
@@ -548,6 +548,16 @@ rent effect alone suggests. And the rent data come from the housing office.
         self.assertRegex(said, r"Reworded:\n  .*Parks raise rents, and building decides who gains\.\n"
                                r"      now: Parks raise rents, and building alone decides who gains\.\nGone:\n")
         self.assertIn("no sentence of", self.since("Thank you.", status=2))
+
+    def test_the_blocks_of_the_script_layout(self):
+        block = (r"\begin{document}\scriptopening{0.2 min}{Thank you all for coming here this morning.}"
+                 r"\scriptframe{%s}{%s}{Let me conclude with what this means for a town. \Memo{%s}}\end{document}")
+        (self.dir / "old.tex").write_text(block % ("Conclusion", "1.1 min", "Parks pay."), encoding="utf-8")
+        said = self.since(block % ("What we learn", "1.3 min, to 20:00", "Parks do pay."))
+        self.assertIn("2 of 2 sentences of old.tex", said)                # neither title nor time is speech
+        self.assertIn("New lines to learn by heart: 1; marked in old.tex: 1\n  Parks do pay.", said)
+        self.assertNotIn("by heart", self.since(r"\newcommand{\todo}[1]{\hl{#1}}" + block % (
+            "Conclusion", "1.1 min", "Parks pay.") + r"\todo{Ask whether this holds for all the towns.}"))
 
     def since(self, script: str, status: int = 0) -> str:
         (self.dir / "script.tex").write_text(script, encoding="utf-8")
@@ -562,7 +572,7 @@ rent effect alone suggests. And the rent data come from the housing office.
         (self.dir / "old.tex").write_text(old, encoding="utf-8")
         self.assertNotIn("to learn by heart", self.since(old))
         said = self.since(HEADINGS.replace("Let me stop here.", r"\Memo{Let me stop here with the parks.}"))
-        self.assertIn("New lines to learn by heart, 1; the speaker already knows 1 others:\n  Let me stop here with", said)
+        self.assertIn("New lines to learn by heart: 1; marked in old.tex: 1\n  Let me stop here with", said)
 
     def test_numbers_that_were_dropped_are_named(self):
         (self.dir / "old.md").write_text(

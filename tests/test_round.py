@@ -728,13 +728,58 @@ class AcceptedTest(Rounds):
         self.assertIn("other.pdf: too different", said)
         self.assertNotIn("ACCEPTED", said)
 
+    def test_odd_input_to_accepted(self):
+        self.round(DECK, status=1)
+        for flag in ("--accepted", "--style-of"):
+            self.assertIn("this round writes that file", self.round(None, flag, "build/my talk.pdf", status=2))
+            (self.dir / "empty.pdf").write_bytes(b"")
+            self.assertNotIn("Traceback", self.round(None, flag, "empty.pdf", status=2))
+        one = self.talk("one.pdf", TITLE + CLAIM + self.GAME + END)
+        (self.dir / "b").mkdir()
+        same = Path(shutil.copyfile(one, self.dir / "b" / "one.pdf"))
+        self.round(BACKUP, status=0)
+        backups = self.keep_as("backups.pdf")
+        said = self.round(TITLE + CLAIM + CHART + END, "--accepted", backups, one, one, same, status=1)
+        self.assertIn("main slides of old/one, b/one that are not in the main part here: 1\n", said)
+        self.assertIn('"How a family plans its evening" (old/one 3, b/one 3): not in this deck', said)
+        self.assertIn("backups.pdf: too different", said)
+
+    def test_titles_in_a_cut_row(self):
+        title = "Longer hours | a very long title that says how the towns with a library changed after the reform of the year"
+        slide = self.GAME.replace("How a family plans its evening", title)
+        old = [self.talk(f"{k}.pdf", TITLE + CLAIM + slide + END) for k in "ab"]
+        deck = TITLE + CLAIM + CHART + END
+        said = self.round(deck, "--accepted", *old, status=1)
+        shown = re.search(r'"(Longer hours .*)" \(a 3', said)[1]
+        plan = self.write("plan.md", f"| cut | {shown} | main talk | [...] |\n")
+        self.assertIn(shown, self.round(None, "--accepted", *old, "--plan", plan, status=1))         # still a prompt
+        plan.write_text(f"| cut | {shown} | main talk | old |\n", encoding="utf-8")
+        self.assertNotIn("a very long title", self.round(None, "--accepted", *old, "--plan", plan, status=1))
+        # A title that was corrected by a letter is the same slide.
+        near = TITLE + CLAIM + CHART.replace("Small towns gain most", title.replace("changed", "change")) + END
+        self.assertNotIn("not in this deck", self.round(near, "--accepted", *old, status=1))
+
+    def test_a_sibling_slide_is_not_counted_twice(self):
+        men = self.GAME.replace("a family plans its evening", "men fill the evening classes")
+        women = men.replace("men", "women")
+        short, long = self.talk("s.pdf", TITLE + CLAIM + men + women + END), self.talk("l.pdf", TITLE + CLAIM + women + END)
+        self.assertNotIn("How men fill", self.round(TITLE + CLAIM + women + CHART + END, "--accepted", short, long, status=1)
+                         .partition("OPEN")[2])
+
+    def test_the_empty_form_opens_nothing(self):
+        form = (SCRIPTS.parent / "templates" / "structure-plan.md").read_text(encoding="utf-8")
+        self.write("plan.md", form)
+        self.assertNotIn("plan.md", self.round(DECK, "--plan", "plan.md", status=1).partition("OPEN")[2])
+        first = self.talk("first.pdf", DECK)
+        self.assertIn('no filled row "why"', self.round(DECK + "%", "--plan", "plan.md", "--accepted", first, status=1))
+
     def test_the_look_of_the_speakers_own_talk(self):
         slides = [CLAIM, self.GAME, MODEL, self.MORE, END]
         own = self.talk("own.pdf", TITLE + "".join(slides))
         boxed = TITLE + "".join(s.replace("\n\\end{frame}", "\n\\framed\n\\end{frame}") for s in slides)
         said = self.round(boxed, "--style-of", own, status=1)
         self.assertIn("box or tint on 5 of 5 slides (there 0 of 5): 2, 3, 4, 5, 6", said.partition("OPEN")[2])
-        plan = self.write("plan.md", "| look | box or tint | slides | the box holds the one formula of the talk |\n")
+        plan = self.write("plan.md", "| look | small note, box or tint | slides | the box holds the one formula of the talk |\n")
         self.assertNotIn("does without", self.round(None, "--style-of", own, "--plan", plan, status=1))
         said = self.round(TITLE + "".join(slides), "--style-of", own, status=1)
         self.assertIn("STYLE OF  own.pdf: box or tint on 0 of 5", said)
@@ -743,7 +788,8 @@ class AcceptedTest(Rounds):
 
     def test_the_plan_says_why_each_part_is_there(self):
         first = self.talk("first.pdf", TITLE + CLAIM + CHART + END)
-        plan = self.write("plan.md", """| Kind | Where | What the paper says there | Words on the slide |
+        plan = self.write("plan.md", """## Why each part is there
+| Kind | Where | What the paper says there | Words on the slide |
 |---|---|---|---|
 | note | too slow on 3 | slide 3 | |
 | note | say "evening" | slide 2 | done, slide 2 |
@@ -756,12 +802,17 @@ class AcceptedTest(Rounds):
         points = [line[4:] for line in said.partition("OPEN\n")[2].splitlines() if line.startswith("  - ")]
         self.assertEqual(points[:-1], [
             'note "too slow on 3": say in plan.md what was done with it',
-            'plan.md, why, the model: "stay at home because it is late" stands on no slide',
-            'plan.md has no row "ending": the paper\'s own closing points'])
-        self.assertNotIn('no row "ending"', self.round(None, "--plan", plan, status=1))      # an edit needs none
+            'plan.md, why, the model: "stay at home because it is late" stands on no main slide',
+            'plan.md has no filled row "ending": the paper\'s own closing points. If the talk needs none, write none and '
+            'why'])
+        self.assertNotIn('no filled row', self.round(None, "--plan", plan, status=1))      # an edit needs none
 
 
 class SpeechTest(Rounds):
+    def test_a_deck_of_backups_has_no_last_slide(self):
+        script = self.write("script.tex", SCRIPT)
+        self.assertNotIn("Traceback", self.round(BACKUP, "--script", script, "--speaking-minutes", 3, status=1))
+
     """What the script does with the slide beside it."""
 
     LAST = r"""\begin{frame}{Conclusion}
@@ -790,6 +841,11 @@ class SpeechTest(Rounds):
         self.assertIn('the speech never names epsilon, kappa on "A visit costs an evening"', said)
         self.assertIn("stand on one slide of the talk only: epsilon, kappa", said)
         self.assertNotIn("never names", self.looks("Thank you."))
+        for spelled in ("Here $\\varepsilon$ and $\\kappa$ say how fast they tire. ", "\u03b5 and \u03ba say how fast they tire. ",
+                        "\u7cfb\u6570epsilon\u548ckappa\u5f88\u91cd\u8981\u3002 "):
+            self.assertNotIn("never names", self.looks("Thank you.", model, spelled))
+        wage = MODEL.replace("People weigh", r"$w = \alpha + \beta s + \varepsilon_{it}$ and people weigh")
+        self.assertNotRegex(self.looks("Thank you.", wage), "never names|one slide of the talk only")
         self.assertIn('the speech never names kappa on "A visit costs an evening"', self.looks("Thank you.", MODEL.replace(
             "People weigh", r"With $\varepsilon$ and $\kappa$ people weigh"), "Epsilon is how fast they tire. "))
 

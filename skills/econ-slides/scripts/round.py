@@ -57,7 +57,7 @@ from tex_source import (  # noqa: E402
 
 SHEET = """\
 For the assistant, not the author: answer from the page images, not from memory, and run
-round.py again.
+round.py again. STOP and LOOK stay open until their answer starts with "none".
 POINT  what the slide teaches, in your own words
 STOP   the first words a listener cannot follow, quoted, and why; or: none. Look up which
        slide explained each new word, symbol and mark
@@ -79,9 +79,10 @@ CHANGES = {"look": """what your change did to the page: tiny labels, uneven gaps
 ALL = "all of this slide"
 GREEK = re.compile(r"\\(?:var)?(alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho"
                    r"|sigma|tau|upsilon|phi|chi|psi|omega)(?![A-Za-z])")
-CLOSING = re.compile(r"(?i)(?:summary|conclu\w+|(?:key )?take-?aways?)\b")
+CLOSING = re.compile(r"(?i)(?:(?:summary|conclu\w+|(?:key )?take-?aways?)\b|\u7ed3\u8bba|\u603b\u7ed3|\u5c0f\u7ed3)")
 NO_CONTENT = re.compile(r"(?i)(?:(?:selected |main )?references|bibliography|outline|road ?map|agenda|plan of (?:the )?"
-                        r"talk|thank(?:s| you)\b.*|questions\??|appendix|backup(?: slides)?)\W*$")
+                        r"talk|thank(?:s| you)\b.*|questions\??|appendix|backup(?: slides)?|\u63d0\u7eb2|\u76ee\u5f55|\u8c22\u8c22.*"
+                        r"|\u53c2\u8003\u6587\u732e|\u9644\u5f55)\W*$")
 NONE = re.compile(r"(?!.*\b(?:but|except|though)\b)(?:(?:none|nothing|n/?a)\b|no\s*(?:[.,;:(-]|$)|-+$)")
 SIGN = cs.CJK + "\u0370-\u03ff"                    # each is a word: \u03bb in \u03bbt
 TOKEN = re.compile(rf"[{SIGN}]|\d+(?:[.,]\d+)*|[^\W\d_{SIGN}]+|%")
@@ -194,23 +195,34 @@ def plan_rows(path: Path, kind: str) -> list[list[str]]:
             and len(row) > 1 and row[1] and not row[1].startswith("[")]
 
 
-def plan_open(path: Path, macros: dict[str, str], words: dict[int, list[str]], whole: bool) -> list[str]:
+def filled(cell: str) -> bool:
+    """Not empty, nor a prompt such as [...]."""
+    return bool(re.search(r"[^\W\d_]{2}", re.sub(r"\[.*?\]", "", cell)))
+
+
+def plan_open(path: Path, macros: dict[str, str], words: list[list[str]], whole: bool) -> list[str]:
     """Rows of the plan without an outcome: a note nobody answered, and what a part of the talk
-    is there for ("studied", "why", "means", "ending") if its words stand on no slide."""
+    is there for ("studied", "why", "means", "ending") if its words stand on no main slide.
+    ``whole``: a new talk, whose plan has to fill these rows."""
     still = [f"note \"{short(row[1], 80)}\": say in {path.name} what was done with it"
-             for row in plan_rows(path, "note") if not re.search(r"[^\W\d_]{2}", re.sub(r"\[.*?\]", "", row[3]))]
-    for kind, asks in (("studied", "the event, policy or task that is studied, by slide 2"),
+             for row in plan_rows(path, "note") if not filled(row[3])]
+    whole = whole and "Why each part is there" in path.read_text(encoding="utf-8", errors="replace")
+    for kind, asks in (("studied", "what is studied (an event, a policy, a choice, a market, a method), by slide 2"),
                        ("why", "why each part of the talk is needed, on its first slide"),
                        ("means", ""), ("ending", "the paper's own closing points")):
-        rows = plan_rows(path, kind)
+        rows = [row for row in plan_rows(path, kind) if filled(row[2]) or filled(row[3])]
         if not rows and asks and whole:
-            still.append(f"{path.name} has no row \"{kind}\": {asks}")
+            still.append(f"{path.name} has no filled row \"{kind}\": {asks}. If the talk needs none, write none and why")
         for row in rows:
+            where = f"{path.name}, {kind}, {short(row[1], 60)}"
+            if re.match(r"(?i)none\b", row[2]) or re.match(r"(?i)none\b", row[3]):
+                continue
             said = re.findall("[\"\u201c](.+?)[\"\u201d]", row[3]) or [row[3]]
             find = [pattern(printed(x, macros)) for x in said]
-            if not row[3] or row[3].startswith("[") or not all(
-                    f and any(f.search(text) for texts in words.values() for text in texts) for f in find):
-                still.append(f"{path.name}, {kind}, {short(row[1], 60)}: \"{short(' / '.join(said), 80)}\" stands on no slide")
+            if filled(row[3]) and None in find:
+                still.append(f"{where}: was not searched; write the words as they print")
+            elif not filled(row[3]) or not all(any(f.search(t) for texts in words for t in texts) for f in find):
+                still.append(f"{where}: \"{short(' / '.join(said), 80)}\" stands on no main slide")
     return still
 
 
@@ -636,19 +648,28 @@ def says_it_again(slides: dict[int, Slide], names: dict[int, str], title_page: i
     return []
 
 
+def talk_pdf(path: Path) -> tuple:
+    try:
+        return read_deck(str(path))
+    except (ValueError, RuntimeError) as exc:
+        raise Stop(f"{path.name}: {exc}") from None
+
+
 def accepted_talks(paths: list[Path], deck: list[Slide], names: dict[int, str], plan: Path | None,
-                   looks: list[str]) -> list[str]:
+                   macros: dict[str, str], looks: list[str]) -> list[str]:
     """What every accepted talk on this paper kept in its main part is what the author
     thinks a room needs. Open: those slides that are a backup or gone here. A talk that shares
     little with this deck is only named: its slides have to be compared by eye."""
     here = [i for i, s in enumerate(deck) if not s.backup]
-    related, met = [], set()
+    related, met, paths = [], set(), list(dict.fromkeys(p.resolve() for p in paths))
+    twins = len({p.stem for p in paths}) < len(paths)
+    calls = {p: f"{p.parent.name}/{p.stem}" if twins else p.stem for p in paths}
     for path in paths:
-        old = read_deck(str(path))[1]
+        old = talk_pdf(path)[1]
         pairs = match_slides(old, deck)
         met |= {pairs[i] for i in pairs}
         main = [i for i, s in enumerate(old) if not s.backup and s.pages[0] > 0]
-        if sum(i in pairs for i in main) * 3 < len(main):
+        if len(main) < 2 or sum(i in pairs for i in main) * 3 < len(main):
             looks.append(f"{path.name}: too different for a comparison of slides by script. Open it beside this deck: "
                          "which of its slides does the same job better?")
         else:
@@ -656,34 +677,39 @@ def accepted_talks(paths: list[Path], deck: list[Slide], names: dict[int, str], 
     if not related:
         return []
     first = min(related, key=lambda r: len(r[3]))                # the shortest talk
-    settled = [TOKEN.findall(plain(row[1])) for row in plan_rows(plan, "cut") if len(row[3]) > 3] if plan else []
+    settled = [TOKEN.findall(plain(printed(row[1], macros) or row[1])) for row in plan_rows(plan, "cut")
+               if filled(row[3])] if plan else []
     ends = any(CLOSING.match(deck[i].title) for i in here)
+    titles = [plain(deck[i].title) for i in here if len(deck[i].title) > 20]
+    others = {path: match_slides(first[1], old) for path, old, *_ in related if path != first[0]}
     lost = []
     for i in first[3]:
         slide, at = first[1][i], first[2].get(i)
         if at in here or not slide.title or TOKEN.findall(plain(slide.title)) in settled \
-                or NO_CONTENT.match(slide.title) or ends and CLOSING.match(slide.title):
+                or NO_CONTENT.match(slide.title) or ends and CLOSING.match(slide.title) \
+                or any(difflib.SequenceMatcher(None, plain(slide.title), t).ratio() > .92 for t in titles):
             continue
-        where = [f"{first[0].stem} {slide.number}"]
+        where = [f"{calls[first[0]]} {slide.number}"]
         for path, old, _, main in related:
             if path != first[0]:
-                k = match_slides([slide], old).get(0)
-                where += [f"{path.stem} {old[k].number}"] if k in main else []
+                k = others[path].get(i)
+                where += [f"{calls[path]} {old[k].number}"] if k in main else []
         if len(where) == len(related):
-            lost.append(f"\"{short(slide.title, 80)}\" ({', '.join(where)}): "
+            name = slide.title.replace("|", "\\|")
+            lost.append(f"\"{name}\" ({', '.join(where)}): "
                         + (f"backup {deck[at].number} here" if at is not None else "not in this deck"))
     only = [names[deck[i].pages[0] + 1] for i in here[1:] if i not in met]
     if only:
         print(f"NEW       main slides that no accepted talk has: {', '.join(only)}")
-    print(f"ACCEPTED  main slides of {', '.join(r[0].stem for r in related)} that are not in the main part here: "
+    print(f"ACCEPTED  main slides of {', '.join(calls[r[0]] for r in related)} that are not in the main part here: "
           f"{len(lost)}")
     if len(related) < 2 or len(first[3]) > 1.4 * len(here):      # a much shorter talk has to cut
         looks += ["for your message, if they stay out: " + "; ".join(lost)] if lost else []
         return []
     return ["every accepted talk has these slides in its main part. Bring each back, or give it a row | cut | title "
             "| main talk | reason | in the plan. Reasons that count: the paper dropped it, the author moved it, a main "
-            "slide shows the same in a form they accepted. The minutes come from the slides under NEW:"
-            + "".join(f"\n      {x}" for x in lost)] if lost else []
+            "slide shows the same in a form they accepted:" + "".join(f"\n      {x}" for x in lost)
+            + ("\n    The minutes come from the slides that stand under NEW above" if only else "")] if lost else []
 
 
 def style_of(path: Path, deck: list[Slide], doc, names: dict[int, str], plan: Path | None) -> list[str]:
@@ -696,10 +722,10 @@ def style_of(path: Path, deck: list[Slide], doc, names: dict[int, str], plan: Pa
             for what in re.findall(r"(?:^|; )(box or tint|small note|text beside something): ",
                                    extras(s, pages[s.pages[-1]])):
                 found[what].append(s)
-        counts = sorted(sum(bool(re.search(r"[^\W\d_]{2}", w.raw)) for w in s.words()) for s in slides)
+        counts = sorted(word_length(" ".join(w.raw for w in s.words())) for s in slides)
         return found, counts[len(counts) // 2] if counts else 0, slides
-    own_doc, own, _ = read_deck(str(path))
-    settled = [plain(row[1]) for row in plan_rows(plan, "look") if len(row[3]) > 3] if plan else []
+    own_doc, own, _ = talk_pdf(path)
+    settled = [plain(x) for row in plan_rows(plan, "look") if filled(row[3]) for x in row[1].split(",")] if plan else []
     still, told = [], []
     for part, name in ((False, "slides"), (True, "backups")):
         theirs, usual, old = look([s for s in own if s.backup == part], own_doc, 1)
@@ -722,22 +748,30 @@ def style_of(path: Path, deck: list[Slide], doc, names: dict[int, str], plan: Pa
             + "".join(f"\n      {x}" for x in still)] if still else []
 
 
+def by_name(source: str) -> str:
+    """A script with its Greek letters as words, so that $\\beta$ counts as "beta"."""
+    source = re.sub(r"\$[^$]*\$|\\\(.*?\\\)", lambda m: f" {' '.join(GREEK.findall(m[0]))} ", source)
+    return re.sub("[\u03b1-\u03c9]", lambda m: f" {unicodedata.name(m[0]).split()[-1].lower()} ", source)
+
+
 def symbols(source: str, macros: dict, said: dict[str, str]) -> list[str]:
     """Greek letters, from the source, because many PDFs lose them: those that stand on one
-    slide of the talk only, and those that the script never names where they come first."""
+    slide of the talk only, and those that the script never names where they come first. Not
+    those of a regression equation, one with an error term."""
     talk = [f | {"title": cs.clean_title(expand_macros(f["title"], macros))}
             for f in frames(cs.typeset_source(source)) if not f["appendix"]]
-    on = [set(GREEK.findall(expand_macros(f["body"], macros))) for f in talk]
+    texts = [expand_macros(f["body"], macros) for f in talk]
+    on = [set() if re.search(r"\+\s*(?:\\(?:var)?epsilon|[ue])\s*_", text) else set(GREEK.findall(text)) for text in texts]
     count, seen, looks, single = Counter(t for here in on for t in here), set(), [], []
     for frame, here in zip(talk, on):
         once = sorted(t for t in here if count[t] == 1)
         single += [f"{', '.join(once)} on \"{short(frame['title'], 50)}\""] if once else []
         speech = said.get(cs.title_key(frame["title"]), "")
-        silent = sorted(t for t in here - seen if speech and not re.search(rf"(?i)\b{t}", speech))
+        silent = sorted(t for t in here - seen if speech and not re.search(rf"(?i)(?<![a-z]){t}", speech))
         looks += [f"{', '.join(silent)} on \"{short(frame['title'], 50)}\""] if silent else []
         seen |= here
-    looks = [f"script: the speech never names {'; '.join(looks)}, where the room first sees it. Say what it stands "
-             "for, if the room has to read the formula"] if looks else []
+    looks = [f"script: the speech never names {'; '.join(looks)}, where the room first sees it. Does it say in words "
+             "what each stands for?"] if looks else []
     return looks + ([f"symbols that stand on one slide of the talk only: {'; '.join(single)}. What does the room do "
                      "with each? Nothing: take it out"] if single else [])
 
@@ -768,9 +802,11 @@ def one_round(o: argparse.Namespace) -> int:
     for path in filter(None, (tex, before, o.script, plan, o.style_of, *(o.accepted or []))):
         if not path.is_file():
             raise Stop(f"{path} not found")
-    if tex.suffix.lower() not in (".tex", ".ltx") or before == pdf:
-        raise Stop(f"--before {o.before}: this round writes that file; name a copy of the earlier PDF and its .nav"
-                   if before == pdf else f"{tex.name}: name the .tex file of the deck")
+    for flag, path in (("--before", o.before), ("--style-of", o.style_of), *(("--accepted", p) for p in o.accepted or [])):
+        if path and path.resolve() == pdf:
+            raise Stop(f"{flag} {path}: this round writes that file; name a copy of the earlier PDF and its .nav")
+    if tex.suffix.lower() not in (".tex", ".ltx"):
+        raise Stop(f"{tex.name}: name the .tex file of the deck")
     if o.find is not None and not pattern(o.find):
         raise Stop("--find needs a word or a number")
     made = compiled(tex, build, o.engine, before)
@@ -811,17 +847,22 @@ def one_round(o: argparse.Namespace) -> int:
                                             Path.home() / ".config" / "econ-slides" / "talk-preferences.md"))):
         if path == plan or path.is_file() and decisions(path):
             still += decided_words(path, macros, [(names[p], text) for p, text in words.items()], speech, looks)
-    still += plan_open(plan, macros, words, bool(o.accepted)) if plan else []
-    still += accepted_talks(o.accepted, deck, names, plan, looks) if o.accepted else []
+    still += plan_open(plan, macros, [text for page, text in words.items() if not slides[page].backup],
+                       bool(o.accepted)) if plan else []
+    still += accepted_talks(o.accepted, deck, names, plan, macros, looks) if o.accepted else []
     still += style_of(o.style_of, deck, doc, names, plan) if o.style_of else []
     still += checked_script(o, tex, pdf, looks) if o.script else []
     said = {}
     if o.script and o.script.suffix.lower() in (".tex", ".ltx"):
-        said = {cs.title_key(b["title"]): b["body"] for b in cs.script_blocks(
-            read_source(o.script).text, [s.title for s in deck], o.ignore_macro, macros)[1]
-            if b["kind"] == "main"}
-        last = [s for s in deck if not s.backup][-1]
-        looks += closing_read_aloud(last, names[last.pages[0] + 1], said.get(cs.title_key(last.title), ""))
+        text, titles, named = read_source(o.script).text, [s.title for s in deck], {}
+        blocks, spelled = (cs.script_blocks(t, titles, o.ignore_macro, macros)[1] for t in (text, by_name(text)))
+        for block, other in zip(blocks, spelled if len(spelled) == len(blocks) else blocks):
+            if block["kind"] == "main":                        # two slides may share a title
+                key = cs.title_key(block["title"])
+                said[key], named[key] = (f"{d.get(key, '')} {b['body']}" for d, b in ((said, block), (named, other)))
+        last = next((s for s in reversed(deck) if not s.backup), None)
+        looks += closing_read_aloud(last, names[last.pages[0] + 1], said.get(cs.title_key(last.title), "")) if last else []
+        said = named
     looks += symbols(source, macros, said) if said or o.accepted or not before else []
     asked = [re.findall(r"\d+", item) for item in (o.slides or "").split(",") if item.strip()]
     small = o.slides is not None and sum(int(n[-1]) - int(n[0]) + 1 for n in asked if n) <= 2
