@@ -627,8 +627,13 @@ class CompareTest(Rounds):
         deck = DECK.replace("\\titlepage", "\\titlepage\nSpring workshop, 4 May 2026")
         self.round(deck, status=1)
         old = self.keep_as("may.pdf")
-        said = self.round(deck.replace("Spring workshop, 4 May 2026", "Autumn meeting, 9 October 2026"),
-                          "--before", old, "--slides", "2", status=0)
+        packet, new = self.dir / "changes.pdf", deck.replace("Spring workshop, 4 May 2026", "Autumn meeting, 9 October 2026")
+        for scope in (["--slides", "2"], ["--slides", ""], ["--allow", "numbers"]):
+            self.round(new, "--before", old, *scope, "--packet", packet, status=0)
+            with pymupdf.open(packet) as doc:
+                self.assertEqual(len(doc), 1)
+                self.assertNotIn("NOT ASKED FOR", doc[0].get_text())
+        said = self.round(new, "--before", old, "--slides", "2", status=0)
         self.assertRegex(said, "LOOK      1: date and venue may change; did anything else change\\? .*Autumn")
         self.assertRegex(said, "date or venue: 1\\n")
 

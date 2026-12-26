@@ -525,6 +525,10 @@ def compared(before: Path, pdf: Path, slides: dict, names: dict, options: list[s
                          " anything else change? " + "; ".join(
                              f"\"{c.get('before', '')}\" -> \"{c.get('after', '')}\"" for c in row["changes"]
                              if "before" in c or "after" in c))
+            asked = dict(zip(options[::2], options[1::2]))
+            if row["outside_request"] and "--packet" in asked:           # there too it is no fault
+                asked["--slides"] = ",".join(filter(None, (asked.get("--slides"), row["before"]["slide"])))
+                differences(before, pdf, slides, *(x for pair in asked.items() for x in pair))
             changed = row["outside_request"] = []
             kinds["date or venue"].append(names[page])
         name = names[page] if page else row["before"]["slide"]
