@@ -141,9 +141,8 @@ is now measured, with one example of the raw object; why the measure can be
 trusted; the main fact with its size; what the fact changes. Validation takes
 the place of identification and is never the first cut. No causal verbs.
 
-**Theory.** Get to the model fast: within about 3 minutes of a 20-minute talk,
-7 of 45, 10 of 75, with no literature before it
-([Li](https://sangmino.github.io/Documents/r45.pdf)).
+**Theory.** Get to the model fast: within about 3 minutes of a 20-minute talk, 7 of 45, 10 of 75,
+with no literature before it ([Li](https://sangmino.github.io/Documents/r45.pdf)).
 
 - Give a simple example before the general result, taken from the paper or marked for the
   author to confirm: one that a listener with the wrong idea of the result would get wrong.
@@ -180,10 +179,10 @@ give depth to the part that carries it and one slide to the other.
 
 ## Formats
 
-- **Under 15 minutes.** One message and one main exhibit: question and answer, why it
-  matters, design or model on one slide, exhibit, one support, takeaway. No roadmap,
-  literature or data detail. The [AEA lightning
-  rounds](https://www.aeaweb.org/news/assa-2027-lightning-rounds) give 7 minutes.
+- **Under 15 minutes.** One message and one main exhibit: question and answer, why it matters,
+  design or model on one slide, exhibit, one support, takeaway. No roadmap, literature or data
+  detail. The [AEA lightning rounds](https://www.aeaweb.org/news/assa-2027-lightning-rounds) give
+  7 minutes.
 - **Conference, 15–45 minutes.** The headline should land by minute 3 in a short slot and
   minute 5 in a longer one.
 - **Seminar, 60–90 minutes.** Question, answer and contribution on screen by
@@ -205,7 +204,8 @@ give depth to the part that carries it and one slide to the other.
 ## Changing the length
 
 1. Work out the target number of main slides from the new clock. Show the
-   author a keep, merge, backup or cut table that reaches it.
+   author a keep, merge, backup or cut table that reaches it. A new order
+   without cuts is not a plan for a shorter slot.
 2. **Shorten by moving whole slides below `\appendix`, unchanged,** in a copy or in the
    author's master deck. Thinning every slide keeps the topics and loses the reasons.
    Name every slide that goes. A moved slide works better without clicks; propose that.

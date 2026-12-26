@@ -128,12 +128,13 @@ note in a few lines:
 - builds: the commands used and what happens to earlier content;
 - buttons, Back targets, appendix numbering; macros and label names.
 
-Then copy the closest existing slide and replace its content, label and source comments. Keep
-list, table and font settings inside the frame. Keep the author's devices even where
-`slide-rules.md` prefers another: in one slide with a different manner the room looks for a
-meaning. Change a shared macro only when every use should change, and then look at every page.
-`style-guide.md` §How Beamer reacts to an edit explains why one added word can move everything
-below it.
+Then copy the closest existing slide and replace its content, label and source comments, using
+the deck's own macros, colors and spacing. A figure from the paper gets the colors, fonts and
+names that this deck gives the same objects. Keep list, table and font settings inside the frame.
+Keep the author's devices even where `slide-rules.md` prefers another: in one slide with a
+different manner the room looks for a meaning. Change a shared macro only when every use should
+change, and then look at every page. `style-guide.md` §How Beamer reacts to an edit explains why
+one added word can move everything below it.
 
 ## 5. Procedures
 
@@ -149,15 +150,15 @@ below it.
 3. In the slide table of `structure-plan.md`, note for each slide where it comes from
    and what happened to it: kept, numbers updated, edited, merged, moved to backup,
    cut, or new. The last five need a reason from the request, the clock or the paper.
-   Before you draw a new slide or layout, look for an accepted one with the same job, also
-   in the author's other talks.
+   Before you draw a new slide or layout, look for an accepted one with the same job,
+   in this deck, a coauthor's, or the author's other talks, and start from it.
 4. **Then go the other way,** because a draft does not show what it lost. Run `round.py
    talk.tex --plan structure-plan.md --accepted SHORT.pdf LONG.pdf --style-of OWN.pdf`, first on
    the draft as it came. What every accepted talk kept in its main part, the short one too, is
-   what a room needs: it comes back in its accepted form, with current numbers, also if
-   another slide says it in words. The minutes come from slides that no
-   accepted talk has: of these keep the new results that carry the claim. With only one
-   accepted talk see `talk-structures.md` §Changing the length.
+   what a room needs: it comes back in its accepted form, with current numbers, also if another
+   slide says it in words. What the paper has dropped stays out; what the author cut or moved,
+   you only offer. The minutes come from slides that no accepted talk has: of these keep the new
+   results that carry the claim. With only one accepted talk see `talk-structures.md` §Changing the length.
 5. **Lay it out as the speaker does.** If their own last talk is plain, so are new slides
    and an unreviewed draft: bullets in one column, the exhibit alone. Accepted slides
    stay.
@@ -175,11 +176,10 @@ examples if they are true: steps 4 and 7 are for a similar room. Propose the res
 
 ### The same slides
 
-When the user says "use the same slides", copy the
-frames with the macros, figures, builds and link targets they need. Compare
-the source blocks with the originals and report "n of n frames identical" plus
-each edit that compiling required. Report stale numbers; do not change them
-silently.
+When the user says "use the same slides", copy the frames with the macros, figures, builds and
+link targets they need. Compare the source blocks with the originals and report "n of n frames
+identical" plus each edit that compiling required. Report stale numbers; do not change them
+silently, and do not improve anything.
 
 ### New results or a replaced exhibit
 
@@ -277,7 +277,8 @@ the author's phrases, say so.
 
 **Comments from a practice talk, coauthors, or reviewers are proposals too.** Sort them:
 first what is false, then what several people did not follow, last what one person would do
-differently. Name the slide and add the finished change; settle the slide before the words
+differently. Name the slide, say whether the cause lies in the slide, the script or the
+paper, and add the finished change; settle the slide before the words
 over it. A caveat the author declined stays out if the claim is
 true without it; if it is not, propose a weaker claim, once, with the evidence.
 
@@ -313,15 +314,15 @@ python3 <skill-dir>/scripts/compare_decks.py old/2026-05-04/talk.pdf \
   build/talk.pdf --slides 8,17-22,A14 --packet build/changes.pdf
 ```
 
-`--slides` takes the slides you were asked to change, by the number printed in the
-reference; `--allow numbers` accepts one kind of change everywhere. For a shorter version
-use `--allow removed,backup,navigation`, for slides you were asked to add `--allow added`.
-Exit 1 lists every other change: restore or propose it, never widen the options to
-silence it. Read the notes too: "open both" means that a figure file differs but looks the
-same. Then look at each changed slide with all its builds, and at every page after a change to a
-shared macro, font or theme. If the request named
-particular slides, report faults on the others and do not fix them.
+`--slides` takes the slides you were asked to change, by the number printed in the reference;
+`--allow numbers` accepts one kind of change everywhere. For a shorter version use `--allow
+removed,backup,navigation`, for slides you were asked to add `--allow added`. Exit 1 lists every
+other change: restore or propose it, never widen the options to silence it. Read the notes too:
+"open both" means that a figure file differs but looks the same. Then look at each changed slide
+with all its builds and neighbors, and at every page after a change to a shared macro, font or
+theme, or before delivery. If the request named particular slides, report faults on the others
+and do not fix them.
 
-The report (`SKILL.md`, step 6) also says where the live files and the saved copies are, and
-for each new result, in plain words: what is compared, what is held fixed, the number with its
-unit, and why it goes that way.
+The report (`SKILL.md`, step 6) also says that the other slides are unchanged, where the live
+files and the saved copies are, and for each new result, in plain words: what is compared, what
+is held fixed, the number with its unit, and why it goes that way.

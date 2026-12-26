@@ -119,7 +119,7 @@ finished in the copy.
 Search the project folder and what you were given for the author's and coauthors' decks,
 scripts, and recordings on this paper; the author's other recent talks; a plan, decisions, or
 handoff file; and `talk-preferences.md` (beside the deck, then in `~/.config/econ-slides/`).
-Open them, and record in `templates/structure-plan.md`, or in the project's decisions file:
+Open them, say in one line what you found, and record in `templates/structure-plan.md`, or in the project's decisions file:
 
 - **decisions in force:** wording they approved, words and layouts they refused, and why;
 - **for each slide, the accepted slide it comes from.** A new one where an accepted one exists
