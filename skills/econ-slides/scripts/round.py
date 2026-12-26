@@ -74,7 +74,10 @@ WHOLE = {"look": """what the author would circle on this page: an exhibit squeez
          "true": """yes, and the table, panel or slide you judged it against; or: no, and what is
        false. Sentence by sentence, each on a line that starts with yes or no"""}
 CHANGES = {"look": """what your change did to the page: tiny labels, uneven gaps, something squeezed or
-       off center, a note nobody needs; or: none. What was so before you only propose""",
+       off center, a note nobody needs. What it left there: a result that only repeats an
+       assumption; a title that the exhibit does not show at one look. Or: none; after a
+       changed exhibit "none; " and, in four words or more, what on it shows the title.
+       What was so before you only propose""",
            "true": "yes; or: no and why, judged against the figure or table as it is now"}
 ALL = "all of this slide"
 GREEK = re.compile(r"\\(?:var)?(alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho"
@@ -408,6 +411,7 @@ def reading_sheet(sheet: Path, pdf: Path, slides: dict[int, Slide], names: dict[
     elsewhere, gone, exact = any(r["exhibit"] for r in rows), replaced(rows), replaced(rows, False)
     usual = Counter(sum(s.shapes.values()) for s in slides.values()).most_common(1)[0][0]
     altered = {r["page"] for r in rows if not set(r["kinds"]) <= SAME_SLIDE}
+    drawn = {r["page"] for r in rows if r["exhibit"]}
     still, blank, bare, against, unsaid, text = [], [], [], [], [], SHEET.format(**WHOLE if near is None else CHANGES)
     for page, s in ((page, s) for page, s in slides.items() if page != title_page):
         name, (point, stop, look) = names[page], points.get(page, ("", "", ""))
@@ -424,7 +428,8 @@ def reading_sheet(sheet: Path, pdf: Path, slides: dict[int, Slide], names: dict[
         if not main and not judged:
             continue
         seen = main and (near is None or page in altered)            # nothing to look for on a neighbour
-        more = extras(s, doc[s.pages[-1]]) if main and near is None else ""
+        more = "" if not main else extras(s, doc[s.pages[-1]]) if near is None else \
+            "a changed exhibit" if page in drawn else ""
         unsaid += [name] if more and look and NONE.match(plain(look)) and word_length(look) < 5 else []
         text += f"## {s.number} (PDF p. {page}): {s.name}\n" + (
             f"first seen here: {', '.join(terms[page]) or '-'}\nPOINT: {point}\nSTOP: {stop}\n" if main else "") \
@@ -457,8 +462,9 @@ def reading_sheet(sheet: Path, pdf: Path, slides: dict[int, Slide], names: dict[
         if pdf.with_suffix(suffix).is_file():
             shutil.copyfile(pdf.with_suffix(suffix), read.with_suffix(suffix))
     if unsaid:
-        still.append(f"{show(sheet)}: write \"none; \" under LOOK and, in four words or more, what each "
-                     f"thing \"on this page\" tells the room, or make it plain text: {', '.join(unsaid)}")
+        still.append(f"{show(sheet)}: write \"none; \" under LOOK and, in four words or more, what " + (
+                         "each thing \"on this page\" tells the room, or make it plain text" if near is None else
+                         "on the changed exhibit shows the title") + f": {', '.join(unsaid)}")
     if against:
         still.append(f"{show(sheet)}: name the table, panel or slide that TRUE? was judged against: "
                      f"{', '.join(against)}")
@@ -549,6 +555,14 @@ def visible_faults(pdf: Path, tex: Path, before: Path | None, same: set[int], lo
             looks.append(f"{text} ({short(group[0]['detail'], 90)})")
         else:
             print(f"STYLE     {text}")
+    # No single page shows a jump, so one that is older than the edit is named too.
+    new = [(f["page"], f["detail"]) for f in deck["new_prompts"] or []]
+    old_jumps = [f for f in deck["findings"] if before and f["check"] == "click-jump"
+                 and (f["page"], f["detail"]) not in new]
+    if old_jumps:
+        looks.append(f"{', '.join(dict.fromkeys(map(short_place, old_jumps)))}: text that stays moves at a click, as it "
+                     f"did before your edit ({short(old_jumps[0]['detail'], 90)}). If the move has no purpose, offer a "
+                     "steady page; in a small edit only say where; in an unreviewed draft correct it")
     for note in deck["notes"]:
         print(f"NOTE      {short(note, 300)}")
     return [f"{', '.join(dict.fromkeys(map(short_place, group)))}: {group[0]['check']}: "

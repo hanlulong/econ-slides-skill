@@ -1254,6 +1254,37 @@ class VerdictTest(unittest.TestCase):
                    [title, foot, (30, 100, 11, "The map of the stops is here")])
         self.assertIn("[placeholder-text]", report(doc))
 
+    def test_text_that_jumps_at_a_click(self):
+        """Pages of one slide share title and number. Only a whole line that both views show can jump."""
+        first = [(30, 25, 14, "Hours and visits"), (30, 90, 11, "Libraries open late in twelve towns"),
+                 (30, 120, 11, "Parents come after work"), (430, 250, 6, "4")]
+
+        def seen(*views):
+            doc = deck(*views)
+            slides = cd.pdf_frames(doc)
+            self.assertEqual(len(slides), 1)
+            return [(f["page"], f["detail"]) for f in cd.check_clicks(doc, slides)]
+
+        def at(y, *more):
+            return [first[0], (30, y, 11, first[1][3]), *first[2:], *more]
+
+        self.assertEqual(seen(first, [*first, (30, 150, 11, "Students come before exams")]), [])
+        self.assertEqual(seen(first, at(82)), [(2, "view 1 to 2, by 8pt, e.g. 'Libraries open late in twelve towns'")])
+        self.assertEqual(seen(first, at(89)), [])                                    # nobody sees one point
+        self.assertEqual(seen(first, at(87), at(75)),                                 # the longest move speaks
+                         [(3, "view 2 to 3, by 12pt, e.g. 'Libraries open late in twelve towns'")])
+        # A word set in bold pushes the rest of its line, and a new picture may keep a word of its caption.
+        self.assertEqual(seen([*first, (30, 150, 11, "They stay for an hour")], [
+            *first, (30, 150, 11, "They stay"), (84, 150, 11, "for an hour")]), [])
+        doc = deck([(30, 90, 11, "Gains in small towns"), (30, 110, 9, "north south east west coast")],
+                   [(30, 140, 11, "Gains in small towns"), (30, 60, 9, "red green blue")])
+        self.assertIsNone(cd.moved_by_click(doc[0], doc[1]))
+        # An old jump stays old when a word changes, unless it gets longer.
+        old, near, far = ({"check": "click-jump", "title": "Hours", "page": 3, "detail": f"view 1 to 2, by {pt}pt, "
+                           f"e.g. '{words} open late'"} for pt, words in ((8, "Libraries"), (9, "Many"), (20, "Many")))
+        for now, count in ((near, 0), (far, 1), ({**old, "detail": old["detail"].replace("8pt", "20pt")}, 1)):
+            self.assertEqual(len(cd.split_by_baseline([now], [old], lambda a, b: True)[1]), count)
+
     def test_every_check_is_documented_once(self):
         names = set(cd.DEDUCT)
         self.assertFalse(cd.HARD_BLOCKERS & {*cd.LOOK, *cd.STYLE})

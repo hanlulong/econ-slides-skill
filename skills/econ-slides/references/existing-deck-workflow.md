@@ -185,14 +185,17 @@ silently, and do not improve anything.
 
 ### New results or a replaced exhibit
 
-1. List each figure and number the update touches: old value, new value, and
-   the run or paper version it comes from.
+1. List each figure, number, assumption, sample and definition the update touches: old,
+   new, and the run or paper version it comes from.
 2. Mark every change in sign, ranking, largest item, named exception, number
    of groups, or unit.
 3. Find every title, bullet, label, conclusion and script line that the new values make
    false. On each slide with a changed exhibit, go through **every** sentence, the ones you
    did not touch too, clause by clause, and mark it true or false against the rows it names.
    What gets missed is an exception, a rank, or a word such as "only", "most" or "twice".
+   Where an assumption, sample or definition changed, ask of each result that rests on it:
+   does it still hold, for whom, and does it say more than the assumption? A line that only
+   repeats it is no result: propose to cut it.
    The answer slide, the conclusion and the backups state the result without the exhibit:
    record each old number, name or largest item as `replaced` in the plan, and `round.py`
    shows where it still stands. A false count or list of names gets the new one, not a

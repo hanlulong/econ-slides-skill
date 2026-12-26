@@ -38,10 +38,15 @@ doc = pymupdf.open()
 talk, _, backups = source.partition("\\appendix")
 for part, prefix in ((talk, ""), (backups, "A")):
     found = re.findall(r"\\begin\{frame\}(?:\{(.*?)\})?(.*?)\\end\{frame\}", part, re.S)
-    for k, (title, body) in enumerate(found, 1):
+    views = []
+    for k, (title, body) in enumerate(found, 1):         # \click{8}: what stands above it moves up by 8pt
+        first, *later = re.split(r"\\click\{(\d+)\}", body)
+        views.append((k, title, first, 0))
+        views += [(k, title, first + rest, int(up)) for up, rest in zip(later[::2], later[1::2])]
+    for k, title, body, up in views:
         page = doc.new_page(width=454, height=255)
         page.insert_text((22, 24), title, fontsize=14)
-        y = 60
+        y = 60 - up
         for line in body.strip().splitlines():
             figure = re.fullmatch(r"\\figure\{(.*)\}", line)
             if figure:
@@ -521,6 +526,38 @@ class CompareTest(Rounds):
         self.round(DECK, status=1)
         shutil.copyfile(self.dir / "build" / "my talk.log", old.with_suffix(".log"))
         self.assertIn("  - log: missing-glyph", self.round(deck, "--before", old, status=1))
+
+    def test_text_that_jumps_at_a_click(self):
+        jump = DECK.replace("\\item Parents come", "\\click{8}\n\\item Parents come")
+        still, line = jump.replace("click{8}", "click{0}"), "text that stays (?:on the slide )?moves at a click"
+        self.assertRegex(self.round(jump, status=1), f"LOOK      2: {line}")
+        old = self.keep_as("jump.pdf")
+        # Nobody touched the slide, or only a word on it: the jump is named once, as older than the edit.
+        for new in (DECK.replace("A visit costs", "One visit costs"), DECK.replace("Enrolment rises", "Enrolment grows")):
+            said = self.round(new.replace("\\item Parents come", "\\click{8}\n\\item Parents come"),
+                              "--before", old, status=1)
+            self.assertEqual(len(re.findall(line, said)), 1, said)
+            self.assertRegex(said, f"LOOK      2: {line}, as it did before your edit \\(view 1 to 2, by 8pt")
+            self.assertNotRegex(said.partition("OPEN")[2], line)
+        self.assertNotRegex(self.round(still, "--before", old, status=1), line)
+        # The edit made it, or made it longer: it is the edit's own.
+        for before, new in ((still, jump), (jump, jump.replace("click{8}", "click{20}"))):
+            self.round(before, status=1)
+            said = self.round(new, "--before", self.keep_as("before.pdf"), status=1)
+            self.assertEqual(len(re.findall(line, said)), 1, said)
+            self.assertNotIn("before your edit", said)
+
+    def test_a_changed_exhibit_has_to_show_its_title(self):
+        self.round(DECK, status=1)
+        old, new = self.keep_as("may.pdf"), DECK.replace("60,90,120", "90,60,120").replace("People weigh", "Many weigh")
+        self.round(new, "--before", old, status=1)
+        self.assertEqual(self.sheet.read_text(encoding="utf-8").count("on this page: a changed exhibit\nLOOK: \n"), 1)
+        self.fill()
+        said = self.round(None, "--before", old, status=1)
+        self.assertIn("in four words or more, what on the changed exhibit shows the title: 3\n", said)
+        self.sheet.write_text(self.sheet.read_text(encoding="utf-8").replace(
+            "exhibit\nLOOK: none", "exhibit\nLOOK: none; the bar of small towns is the highest"), encoding="utf-8")
+        self.round(None, "--before", old, status=0)
 
     def test_the_date_of_the_day(self):
         deck = DECK.replace("\\titlepage", "\\titlepage\nWorkshop on public places, \\today")
