@@ -4,7 +4,7 @@ All notable changes to econ-slides. Versions follow semantic versioning.
 From 0.2.0, release tags use the OpenEcon.ai catalog form
 `econ-slides--vX.Y.Z`; the earlier `v0.1.0` and `v0.1.1` tags stay as they are.
 
-## 0.4.1 (unreleased)
+## 0.4.1 — 2026-12-25
 
 Fewer things to type, install, and read. Decks look the same.
 
