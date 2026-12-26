@@ -152,13 +152,13 @@ one added word can move everything below it.
    cut, or new. The last five need a reason from the request, the clock or the paper.
    Before you draw a new slide or layout, look for an accepted one with the same job,
    in this deck, a coauthor's, or the author's other talks, and start from it.
-4. **Then go the other way,** because a draft does not show what it lost. Run `round.py
-   talk.tex --plan structure-plan.md --accepted SHORT.pdf LONG.pdf --style-of OWN.pdf`, first on
-   the draft as it came. What every accepted talk kept in its main part, the short one too, is
-   what a room needs: it comes back in its accepted form, with current numbers, also if another
-   slide says it in words. What the paper has dropped stays out; what the author cut or moved,
-   you only offer. The minutes come from slides that no accepted talk has: of these keep the new
-   results that carry the claim. With only one accepted talk see `talk-structures.md` §Changing the length.
+4. **Then go the other way,** because a draft does not show what it lost. Run `round.py talk.tex
+   --plan structure-plan.md --accepted SHORT.pdf LONG.pdf --style-of OWN.pdf`, first on the draft
+   as it came. What every accepted talk kept in its main part, the short one too, is what a room
+   needs: it comes back in its accepted form, with current numbers, also if another slide says it
+   in words. The minutes come from slides that no accepted talk has: of these keep the new
+   results that carry the claim. With only one accepted talk see `talk-structures.md` §Changing
+   the length.
 5. **Lay it out as the speaker does.** If their own last talk is plain, so are new slides
    and an unreviewed draft: bullets in one column, the exhibit alone. Accepted slides
    stay.
