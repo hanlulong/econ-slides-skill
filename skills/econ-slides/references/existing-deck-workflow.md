@@ -205,9 +205,10 @@ silently, and do not improve anything.
    (section 2) and leave the live deck on the old results; if nobody can answer, finish it in
    the deck and save the old one. Open your message with the list, the cause (change one input
    at a time), one sentence of economics the speaker could say aloud, because the room asks
-   why a number moved, and the choice of staying with the old results. If you cannot find the
-   cause, the author decides which result stands; a likely cause from the new paper is named
-   as likely. Rewrite only what became false, in its place, and move bold and color with the
+   why a number moved, and the choice of staying with the old results. Test a cause before
+   you name it: where that input is switched off, the result must not move. If none passes,
+   say so: the author decides which result stands. One that only the new paper gives is
+   "likely". Rewrite only what became false, in its place, and move bold and color with the
    story. If the new evidence is weaker, reduce the title to what still holds and say what
    was lost.
 5. Use one generation of results in figures, numbers, text, backups and script. If the

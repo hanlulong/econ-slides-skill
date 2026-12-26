@@ -24,6 +24,7 @@ Better updates of a talk you have already given.
   result that rests on it again. One that only repeats the assumption is a proposal to cut.
 - After an update the agent judges every reworded title and sentence, and the conclusion
   whenever an exhibit changed.
+- The agent tests a cause against your files before it tells you why a result moved.
 - A changed exhibit has to show what its title claims. Two comparisons in one legend are two
   panels.
 - When nobody can answer, new results go into the deck and the old one is saved; the workflow
