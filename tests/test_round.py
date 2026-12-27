@@ -639,6 +639,11 @@ class CompareTest(Rounds):
             for was, now in (("Bo Sample", "Cy Sample"), (" \\and Bo Sample", ""), ("Libraries at", "Museums at")):
                 said = self.round(deck.replace(was, now), "--before", old, "--slides", "2", status=1)
                 self.assertRegex(said, "OPEN[\\s\\S]* 1: .*changed outside the request")
+        daily = deck.replace("{Libraries at night}", "{Libraries at night, \\today}")
+        self.env["TODAY"] = "4 May 2026"
+        self.round(daily, status=1)
+        new, self.env["TODAY"] = self.keep_as("daily.pdf"), "5 June 2027"
+        self.round(daily, "--before", new, "--slides", "2", status=0)
         packet = self.dir / "changes.pdf"                                # a line it cannot judge stays marked
         self.round(deck.replace("\\titlepage", "\\titlepage\nVersion three"), "--before", old, "--slides", "2",
                    "--packet", packet, status=0)
@@ -670,7 +675,8 @@ class CompareTest(Rounds):
         for cover, edits in (
                 (COVER, ([gone], [gone, venue], [("at night", "by night")], [line], [lower])),
                 (COVER.replace("{Spring", "{Example School\\\\ Spring"),
-                 ([("Example School\\\\ ", ""), venue],)),             # a line went with the old date
+                 ([("Example School\\\\ ", ""), venue],               # a line went with the old date
+                  [("Example School\\\\ ", ""), (venue[0], "Autumn meeting\\\\ 9 October 2026")])),
                 (macros, ([("Libraries at", "Museums at")], [("Bo Sample", "Bob Sample")], [gone, venue]))):
             deck = cover + CLAIM + CHART
             self.round(deck, status=1)

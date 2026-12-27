@@ -504,32 +504,39 @@ def compiled(tex: Path, build: Path, engine: str | None, before: Path | None) ->
     return made
 
 
-def named_on(path: Path, page: int) -> tuple[list[str], set[str], int]:
+def named_on(path: Path, page: int) -> tuple[list[str], set[str], list[set[str]]]:
     """The title and the authors that a PDF names, which of these words stand on the page, and
-    how many lines of text it has."""
+    the words of each line of text there."""
     with pymupdf.open(path) as doc:
-        said, text = [plain((doc.metadata or {}).get(key) or "") for key in ("title", "author")], doc[page - 1].get_text()
-    return said, {w for name in said for w in re.findall(r"\w+", name)} & set(re.findall(r"\w+", plain(text))), \
-        sum(bool(line.strip()) for line in text.splitlines())
+        said = [plain((doc.metadata or {}).get(key) or "") for key in ("title", "author")]
+        lines = [set(re.findall(r"\w+", plain(line))) for line in doc[page - 1].get_text().splitlines()]
+    return said, {w for name in said for w in re.findall(r"\w+", name)} & set().union(*lines), lines
 
 
 def title_page_news(row: dict, before: Path, pdf: Path, source: str, macros: dict) -> str:
     r"""What is new on the title page: "date" if both PDFs name the same title and authors, these
-    stand there as before, each new word comes from \date, and no line is gone; "today" if it
-    prints the date of the day, whose words no source tells; otherwise nothing."""
+    stand there as before, each new word comes from \date, and one line made room for it;
+    "today" if it prints the date of the day, whose words no source tells; otherwise nothing."""
     (said, there, lines), (now_said, now_there, now_lines) = (
         named_on(path, row[side]["pages"][-1]) for path, side in ((before, "before"), (pdf, "after")))
-    if (said, there) != (now_said, now_there):
+    given = {name: " ".join(expand_macros(call["args"][0], macros) for call in command_calls(source, name))
+             for name in ("title", "subtitle", "author", "date")}
+    daily = r"\today" in given["title"] + given["subtitle"] + given["author"]
+    if (said, there) != (now_said, now_there) and not daily:
         return ""
     if r"\today" in source:
         return "today"
-    date = plain(" ".join(plain_title(call["args"][0], macros) for call in command_calls(source, "date")))
+    date = plain(plain_title(given["date"]))
     texts = [[re.findall(r"\w+", plain(c.get(side) or "")) for side in ("before", "after")]
              for c in row["changes"] if {"wording", "numbers"} & set(c["kinds"])]
-    if {"with", "joint"} & {w for was, _ in texts for w in [*was, *re.findall(r"\w+", date)]}:
+    gone = {w for was, _ in texts for w in was}
+    if {"with", "joint"} & (gone | set(re.findall(r"\w+", date))):
         return ""                                        # a coauthor may stand there
+    lost = [line for line in lines if line & gone and line not in now_lines]
+    lost = [line for k, line in enumerate(lost)          # the short date of a footer is no second line
+            if not any(line < other or line == other and k > n for n, other in enumerate(lost))]
     date = re.sub(r"\W", "", date)
-    return "date" if texts and all(said) and now_lines >= lines and all(
+    return "date" if texts and all(said) and len(lost) < 2 and all(
         now and all(w in date for w in now) for _, now in texts) else ""
 
 

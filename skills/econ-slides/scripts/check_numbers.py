@@ -85,10 +85,11 @@ LENGTH = re.compile(r"[\d.]+(?:pt|em|ex|cm|mm|in|\\(?:text|line|column|paper)"
                     r"(?:width|height))\b")        # no space: "0.24 in small markets"
 POINTER = re.compile(r"(?:Sections?|Sec\.|Tables?|Figures?|Fig\.|Equations?|Eq\.|Appendix|"
                      r"Chapter|Propositions?|§)\s*[~(]?$", re.I)
-# The day of 16 April, April 16 or 16th April.
+# The day of 16 April, April 16, 16th April and 12-14 May.
 MONTH = (r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?"
          r"|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b")
-DAY = re.compile(rf"\b{MONTH}\.?\s*[1-3]\d$")
+DAY = re.compile(rf"\b{MONTH}\.?\s*(?:\d\d?\s*[-\u2013]\s*)?[1-3]\d$")
+DAY_FIRST = re.compile(rf"[1-3]\d(?:st|nd|rd|th)?(?:\s*[-\u2013]\s*[1-3]?\d(?:st|nd|rd|th)?)?\s+{MONTH}")
 # Some math fonts give out the decimal point as ":" and the comma as ";".
 MATH_SIGNS = str.maketrans(":;", ".,")
 TEXT_FILES = {".tex", ".ltx", ".txt", ".md", ".csv", ".tsv"}
@@ -123,15 +124,16 @@ def counts(text: str) -> list[str]:
             and len(m[1]) > 1 and not 1900 <= int(m[1]) <= 2100
             and not re.fullmatch("6{3,}4|7{3,}5", m[1])
             and not POINTER.search(text[max(0, m.start() - 20):m.start()])
-            and not DAY.search(text[max(0, m.start() - 12):m.end(1)])
-            and not re.match(rf"[1-3]\d(?:st|nd|rd|th)?\s+{MONTH}", text[m.start(1):m.end(1) + 14])]
+            and not DAY.search(text[max(0, m.start() - 18):m.end(1)])
+            and not DAY_FIRST.match(text[m.start(1):m.end(1) + 24])]
 
 
 def in_words(text: str) -> set[str]:
-    """Those from 10 to 99 that the paper spells out: twelve, twenty-five."""
+    """Those that the paper spells out: twelve, twenty-five, two hundred."""
     ones, tens = (sorted(names, key=len, reverse=True) for names in (ONES, TENS))
     return {str(TENS.get(m[1].lower(), 0) + ONES.get((m[2] or "").lower(), 0) if m[1] else ONES[m[3].lower()])
-            for m in re.finditer(rf"(?i)\b(?:({'|'.join(tens)})(?:[-\s]({'|'.join(ones)}))?|({'|'.join(ones)}))\b", text)}
+            for m in re.finditer(rf"(?i)\b(?:({'|'.join(tens)})(?:[-\s]({'|'.join(ones)}))?|({'|'.join(ones)}))\b", text)
+            } | {str(100 * ONES[w.lower()]) for w in re.findall(rf"(?i)\b({'|'.join(ones)})[-\s]hundred\b", text)}
 
 
 def context(text: str, at: int) -> str:
