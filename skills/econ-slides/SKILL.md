@@ -3,7 +3,7 @@ name: econ-slides
 description: "Builds and edits economics research talks in LaTeX/Beamer: turns a paper into a conference, seminar, or job-market talk; edits an existing deck, from one title, number, table, or figure to a full update, a shorter cut, or a new venue; builds discussant slides; writes or revises the speaker script; compiles and checks every slide. Use when the user wants a talk, presentation, deck, or slides in Beamer or LaTeX for an economics or social-science paper, or asks about slides that already exist in a .tex deck, including small requests such as 'fix slide 6', 'shorten this title', 'update the numbers', 'move this to the appendix', 'cut this to 20 minutes', or 'check my slides'. Not for PowerPoint, Keynote, or Google Slides decks. For writing or editing the paper itself, use econ-write; for a referee report or paper review, use econ-review."
 license: MIT
 metadata:
-  version: "0.5.0"
+  version: "0.5.1"
 ---
 
 # econ-slides

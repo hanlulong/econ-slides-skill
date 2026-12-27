@@ -4,7 +4,7 @@ All notable changes to econ-slides. Versions follow semantic versioning.
 From 0.2.0, release tags use the OpenEcon.ai catalog form
 `econ-slides--vX.Y.Z`; the earlier `v0.1.0` and `v0.1.1` tags stay as they are.
 
-## Unreleased
+## 0.5.1 — 2026-12-26
 
 Better updates of a talk you have already given.
 
@@ -32,8 +32,8 @@ Better updates of a talk you have already given.
 
 ### Fixed
 
-- A new date or venue on the title page no longer counts as a change outside the request. A
-  changed title or name still does.
+- A new date or venue on the title page no longer counts as a change outside the request, nor
+  does the before/after file mark it as not asked for. A changed title or name still does.
 - The reading sheet no longer drops a short sentence before a longer one, or in a legend, such
   as "Blue: wet days."
 - An answer such as "none; all but two dots lie above zero" counts as "none".

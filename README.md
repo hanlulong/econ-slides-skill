@@ -218,8 +218,10 @@ For a whole talk, the agent works in rounds. `round.py` builds the deck, runs
 `check_deck.py` for faults an audience would see, and writes `build/reading.txt`. There the
 agent answers for each slide, from its page image: what does it teach, where does a
 listener stop, what looks wrong, is it true? The numbers on the slides are checked against
-the paper in a separate pass. After a small edit, it looks at the changed slides and their
-neighbors, and `compare_decks.py` shows whether any other slide changed.
+the paper in a separate pass. Where a slide has clicks, `check_deck.py` also compares each view
+with the next and names what stays on the slide but moves. After a small edit, the agent looks
+at the changed slides and their neighbors, and `compare_decks.py` shows whether any other slide
+changed.
 
 For a new or shorter talk, it also compares the draft with the talks you gave before:
 which slides did all of them have, and how plain do your own slides look? For a script,
