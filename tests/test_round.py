@@ -33,15 +33,26 @@ log = build / (stem + ".log")
 if "\\broken" in source:
     log.write_text(banner + "\n! Undefined control sequence.\nl.7 \\broken\n")
     sys.exit(1)
+for name, value in re.findall(r"\\newcommand\{(\\\w+)\}\{([^{}]*)\}", source):
+    source = source.replace("{" + name + "}", "{" + value + "}")
 source = source.replace("\\today", os.environ.get("TODAY", "4 May 2026"))
+cover = {k: re.sub(r"\\inst\{\d\}|\[1em\]", "", (re.findall(r"\\%s\{((?:[^{}]|\{[^{}]*\})*)\}" % k, source) or [""])[0])
+         for k in ("title", "author", "date")}
+if cover["title"]:
+    source = source.replace("\\titlepage", re.sub(r" *(?:\\and|\\\\) *", "\n", "\n".join(cover.values())))
 doc = pymupdf.open()
 talk, _, backups = source.partition("\\appendix")
 for part, prefix in ((talk, ""), (backups, "A")):
     found = re.findall(r"\\begin\{frame\}(?:\{(.*?)\})?(.*?)\\end\{frame\}", part, re.S)
-    for k, (title, body) in enumerate(found, 1):
+    views = []
+    for k, (title, body) in enumerate(found, 1):         # \click{8}: what stands above it moves up by 8pt
+        first, *later = re.split(r"\\click\{(\d+)\}", body)
+        views.append((k, title, first, 0))
+        views += [(k, title, first + rest, int(up)) for up, rest in zip(later[::2], later[1::2])]
+    for k, title, body, up in views:
         page = doc.new_page(width=454, height=255)
         page.insert_text((22, 24), title, fontsize=14)
-        y = 60
+        y = 60 - up
         for line in body.strip().splitlines():
             figure = re.fullmatch(r"\\figure\{(.*)\}", line)
             if figure:
@@ -60,13 +71,19 @@ for part, prefix in ((talk, ""), (backups, "A")):
             page.insert_text((425, 250), prefix + str(k), fontsize=6)
 if "\\upright" in source:
     doc.new_page(width=595, height=842)
-doc.set_metadata({"producer": {"xelatex": "xdvipdfmx (3.14)", "pdflatex": "pdfTeX-3.14"}[engine]})
+doc.set_metadata({"producer": {"xelatex": "xdvipdfmx (3.14)", "pdflatex": "pdfTeX-3.14"}[engine],
+                  "title": cover["title"], "author": cover["author"].replace(" \\and", ",")})
 doc.save(build / (stem + ".pdf"))
 glyph = "Missing character: There is no \u03b2 (U+03B2) in font [lmsans10]!\n" if "\\glyph" in source else ""
 log.write_text(f"{banner}\n{glyph}Output written on {stem}.pdf ({len(doc)} pages).\n")
 '''
 TITLE = r"""\begin{frame}
 Libraries at night \titlepage
+\end{frame}
+"""
+COVER = r"""\title{Libraries at night}\author{Ann Example\inst{1} \and Bo Sample}\date{Spring workshop, 4 May 2026}
+\begin{frame}
+\titlepage
 \end{frame}
 """
 CLAIM = r"""\begin{frame}{Longer hours fill evening classes}
@@ -298,7 +315,7 @@ class ReadingTest(Rounds):
         said = self.round(None, status=1)
         self.assertIn("OPEN\n  - 2: POINT only repeats the title; say what the slide shows\n  - 3: a listener stops: "
                       "the axis has no name\n  - 4: a listener stops: none, but \"SMC\" comes early "
-                      "(nothing wrong: \"none\" first, and no \"but\")\nNEXT", said)
+                      "(nothing wrong: \"none\" first, and no \"but\", \"except\" or \"though\")\nNEXT", said)
 
     def test_a_new_figure_puts_every_stated_size_in_question(self):
         self.round(DECK, status=1)
@@ -306,7 +323,7 @@ class ReadingTest(Rounds):
         new = DECK.replace("60,90,120", "120,90,60")
         said = self.round(new, "--before", old, status=1)
         self.assertIn("figure: 3", said)
-        self.assertEqual(self.blank(), {"2": 3, "3": 4, "4": 2, "A1": 1})  # 2 and A1 state a size
+        self.assertEqual(self.blank(), {"2": 3, "3": 4, "4": 4, "A1": 1})  # 2 and A1 state a size; 4 closes
         self.assertIn("| Enrolment rises by 12 percent where the library stays open | TRUE? ",
                       self.sheet.read_text(encoding="utf-8"))
         self.assertNotIn("Parents come", self.sheet.read_text(encoding="utf-8"))
@@ -320,7 +337,7 @@ class ReadingTest(Rounds):
         # ... until an exhibit changes once more.
         self.fill()
         self.round(new.replace("120,90,60", "120,90,20"), "--before", old, status=1)
-        self.assertEqual(self.blank(), {"2": 1, "3": 4, "A1": 1})
+        self.assertEqual(self.blank(), {"2": 1, "3": 4, "4": 2, "A1": 1})
 
     def test_an_answer_ends_with_the_slide_that_explained_a_term(self):
         what = MODEL.replace("A visit costs an evening", "The price of a visit").replace(
@@ -365,11 +382,11 @@ STOP: "weigh" is odd
         old = self.keep_as("may.pdf")
         new = deck.replace("6.1 &", "2.1 &").replace("by 6.1", "by 2.1")   # the cell and its sentence
         self.round(new, "--before", old, status=1)
-        self.assertEqual(self.blank(), {"2": 3, "3": 5, "4": 3, "5": 1})
+        self.assertEqual(self.blank(), {"2": 3, "3": 5, "4": 3, "5": 2})
         self.assertNotIn("| Conclusion", self.sheet.read_text(encoding="utf-8"))
         self.fill()
         self.round(new.replace("by 6 percent\n", "by 2 percent\n"), "--before", old, status=1)
-        self.assertEqual(self.blank(), {"5": 5})                    # a corrected line is no new table
+        self.assertEqual(self.blank(), {"5": 4})                    # a corrected line is no new table
 
     def test_a_number_that_was_corrected_in_one_place_only(self):
         deck = TITLE + CLAIM.replace("12", "6") + CHART + END
@@ -454,7 +471,7 @@ class CompareTest(Rounds):
         new = deck.replace("6.1 &", "2.1 &")
         said = self.round(new, "--before", old, "--slides", "3", status=1)
         self.assertIn("reading.txt: 2, 3, 5\n", said)
-        self.assertEqual(self.blank(), {"2": 1, "3": 2, "5": 1})         # only what is still true
+        self.assertEqual(self.blank(), {"2": 1, "3": 2, "5": 2})         # only what is still true
         self.fill()
         self.round(None, "--before", old, "--slides", "3", status=0)
         self.round(None, status=1)                                       # the other answers still stand
@@ -522,16 +539,214 @@ class CompareTest(Rounds):
         shutil.copyfile(self.dir / "build" / "my talk.log", old.with_suffix(".log"))
         self.assertIn("  - log: missing-glyph", self.round(deck, "--before", old, status=1))
 
-    def test_the_date_of_the_day(self):
-        deck = DECK.replace("\\titlepage", "\\titlepage\nWorkshop on public places, \\today")
+    def test_text_that_jumps_at_a_click(self):
+        jump = DECK.replace("\\item Parents come", "\\click{8}\n\\item Parents come")
+        still, line = jump.replace("click{8}", "click{0}"), "what stays (?:on the slide )?moves at a click"
+        self.assertRegex(self.round(jump, status=1), f"LOOK      2: {line}")
+        old = self.keep_as("jump.pdf")
+        # Nobody touched the slide, or only a word on it: the jump is named once, as older than the edit.
+        for new in (DECK.replace("A visit costs", "One visit costs"), DECK.replace("Enrolment rises", "Enrolment grows")):
+            said = self.round(new.replace("\\item Parents come", "\\click{8}\n\\item Parents come"),
+                              "--before", old, status=1)
+            self.assertEqual(len(re.findall(line, said)), 1, said)
+            self.assertRegex(said, f"LOOK      2: {line}, as it did before your edit \\(view 1 to 2, by 8pt")
+            self.assertNotRegex(said.partition("OPEN")[2], line)
+        self.assertNotRegex(self.round(still, "--before", old, status=1), line)
+        # The edit made it, or made it longer: it is the edit's own.
+        for before, new in ((still, jump), (jump, jump.replace("click{8}", "click{20}"))):
+            self.round(before, status=1)
+            said = self.round(new, "--before", self.keep_as("before.pdf"), status=1)
+            self.assertEqual(len(re.findall(line, said)), 1, said)
+            self.assertNotIn("before your edit", said)
+
+    def test_a_changed_exhibit_has_to_show_its_title(self):
+        self.round(DECK, status=1)
+        old, new = self.keep_as("may.pdf"), DECK.replace("60,90,120", "90,60,120").replace("People weigh", "Many weigh")
+        self.round(new, "--before", old, status=1)
+        self.assertEqual(self.sheet.read_text(encoding="utf-8").count("on this page: a changed exhibit\nLOOK: \n"), 1)
+        self.fill()
+        said = self.round(None, "--before", old, status=1)
+        self.assertIn("in four words or more, what on the changed exhibit shows the title: 3\n", said)
+        self.sheet.write_text(self.sheet.read_text(encoding="utf-8").replace(
+            "exhibit\nLOOK: none", "exhibit\nLOOK: none; all but one of the bars rise"), encoding="utf-8")
+        self.round(None, "--before", old, status=0)
+
+        # A number in a bullet is no exhibit, and an edit of one slide is not asked.
+        self.round(DECK.replace("by 12 percent", "by 13 percent"), "--before", old, status=1)
+        self.assertNotIn("on this page: a changed", self.sheet.read_text(encoding="utf-8"))
+        self.sheet.unlink()
+        self.round(DECK.replace("60,90,120", "90,60,120"), "--before", old, "--slides", "3", status=1)
+        self.assertNotIn("on this page: a changed", self.sheet.read_text(encoding="utf-8"))
+
+    def test_a_conclusion_without_a_number_is_asked_after_a_new_exhibit(self):
+        deck = TITLE + CLAIM + CHART + END.replace("Enrolment rises by 6 percent", "Small towns gain more than large ones") + BACKUP
         self.round(deck, status=1)
         old = self.keep_as("may.pdf")
-        self.fill(TRUE="yes")
-        self.env["TODAY"] = "5 June 2027"
-        said = self.round(deck.replace("Parents come", "Parents arrive"), "--before", old, "--slides", "2", status=0)
-        self.assertRegex(said, "LOOK      1: prints the date of the day; .*\"4 May 2026\" -> \"5 June 2027\"")
-        self.assertIn("OPEN      nothing, but judge the LOOK lines above.", said)
-        self.round(deck.replace("Libraries", "Schools"), "--before", old, "--slides", "2", status=0)
+        self.round(deck.replace("60,90,120", "120,90,60"), "--before", old, status=1)
+        closing = self.sheet.read_text(encoding="utf-8").partition("Conclusion\n")[2]
+        for line in ("Small towns gain more than large ones", "Parents come after eight at night"):
+            self.assertRegex(closing, rf"\| \W*{line} \| TRUE\? \n")
+
+    def test_a_sentence_in_new_words_is_asked_too(self):
+        self.round(DECK, status=1)
+        old, new = self.keep_as("may.pdf"), DECK.replace("People weigh the visit", "Some people weigh the visit")
+        self.round(new, "--before", old, status=1)
+        self.assertRegex(self.sheet.read_text(encoding="utf-8"), r"\| \W*Some people weigh .* \| TRUE\? \n")
+        self.fill(TRUE="no, assumed")
+        self.assertRegex(self.round(None, "--before", old, status=1), "Some people weigh .* only says an assumption again; propose")
+        self.sheet.unlink()                                          # an edit of one slide asks less
+        self.round(new, "--before", old, "--slides", "4", status=0)
+
+    def test_a_new_title_is_judged_too(self):
+        self.round(DECK, status=1)
+        old = self.keep_as("may.pdf")
+        self.round(DECK.replace("Small towns gain", "Large towns gain"), "--before", old, status=1)
+        self.assertIn("| Large towns gain most | TRUE?", self.sheet.read_text(encoding="utf-8"))
+
+    def test_the_conclusion_stands_before_the_thanks(self):
+        thanks = "\\begin{frame}{Thank you}\nQuestions are welcome at any time of the day\n\\end{frame}\n"
+        self.round(TITLE + CHART + END + thanks, status=1)
+        old = self.keep_as("may.pdf")
+        self.round(TITLE + CHART.replace("60,90,120", "120,90,60") + END + thanks, "--before", old, status=1)
+        sheet = self.sheet.read_text(encoding="utf-8")
+        self.assertIn("Parents come after eight at night | TRUE?", sheet)
+        self.assertNotIn("Questions are welcome at any time of the day | TRUE?", sheet)
+
+    def test_an_answer_that_opens_with_on_this_page(self):
+        block = "STOP: \"SMC\"\nOn this page nobody says what it means\nLOOK: none\n"
+        self.assertEqual(rd.answer(block, "STOP"), "\"SMC\" On this page nobody says what it means")
+        self.assertEqual(rd.answer("STOP: none\non this page: a changed exhibit\nLOOK: none\n", "STOP"), "none")
+
+    def test_none_with_a_but(self):
+        for text, none in (("none; all but two dots lie above zero", True), ("none; every dot except one is above", False),
+                           ("none; the labels are all but unreadable", False),
+                           ("none, but the label is small", False), ("none except the label", False),
+                           ("none; it fits, though barely", False), ("no axis has a name", False), ("None.", True)):
+            self.assertEqual(rd.says_none(text), none, text)
+
+    def test_the_date_of_the_day(self):
+        for date in ("Workshop on public places, \\today", "\\today"):
+            deck = COVER.replace("Spring workshop, 4 May 2026", date) + CLAIM + CHART
+            self.env["TODAY"] = "4 May 2026"
+            self.round(deck, status=1)
+            old = self.keep_as("may.pdf")
+            self.fill(TRUE="yes")
+            for today in ("5 June 2027", "26th December 2027", "2027 \u5e7412 \u670826 \u65e5"):
+                self.env["TODAY"] = today
+                said = self.round(deck.replace("Parents come", "Parents arrive"), "--before", old, "--slides", "2", status=0)
+                self.assertRegex(said, "LOOK      1: prints the date of the day; .*4 May 2026\" -> \".*2027")
+                self.assertIn("OPEN      nothing, but judge the LOOK lines above.", said)
+            for was, now in (("Bo Sample", "Cy Sample"), (" \\and Bo Sample", ""), ("Libraries at", "Museums at")):
+                said = self.round(deck.replace(was, now), "--before", old, "--slides", "2", status=1)
+                self.assertRegex(said, "OPEN[\\s\\S]* 1: .*changed outside the request")
+        daily = deck.replace("{Libraries at night}", "{Libraries at night, \\today}")
+        self.env["TODAY"] = "4 May 2026"
+        self.round(daily, status=1)
+        new, self.env["TODAY"] = self.keep_as("daily.pdf"), "5 June 2027"
+        self.round(daily, "--before", new, "--slides", "2", status=0)
+        packet = self.dir / "changes.pdf"                                # a line it cannot judge stays marked
+        self.round(deck.replace("\\titlepage", "\\titlepage\nVersion three"), "--before", old, "--slides", "2",
+                   "--packet", packet, status=0)
+        with pymupdf.open(packet) as doc:
+            self.assertIn("NOT ASKED FOR", doc[0].get_text())
+
+    def test_a_new_venue_is_no_change_outside_the_request(self):
+        deck = COVER + CLAIM + CHART
+        self.round(deck, status=1)
+        old, packet = self.keep_as("may.pdf"), self.dir / "changes.pdf"
+        for venue in ("Autumn meeting, 9 October 2026", "Autumn meeting\\\\[1em] 9 October 2026",
+                      "Conference on Libraries, 4 May 2027"):        # a word of the title
+            new = deck.replace("Spring workshop, 4 May 2026", venue)
+            for scope in (["--slides", "2"], ["--slides", ""], ["--allow", "numbers"]):
+                self.round(new, "--before", old, *scope, "--packet", packet, status=0)
+                with pymupdf.open(packet) as doc:
+                    self.assertEqual(len(doc), 1)
+                    self.assertNotIn("NOT ASKED FOR", doc[0].get_text())
+        said = self.round(new, "--before", old, "--slides", "2", status=0)
+        self.assertRegex(said, "LOOK      1: date and venue may change; did anything else change\\? .*Conference")
+        self.assertRegex(said, "date or venue: 1\\n")
+
+    def test_a_date_of_two_lines(self):
+        """The source beside the earlier PDF says what the old date was."""
+        deck = COVER.replace("workshop, 4", "workshop\\\\ 4") + CLAIM + CHART
+        two = ("Spring workshop\\\\ 4 May 2026", "Autumn meeting\\\\ 9 October 2027")
+        school = deck.replace("{Ann Example\\inst{1} \\and Bo Sample}", "{Ann Example \\and Bo Sample}").replace(
+            "\\titlepage", "Example School\n\\titlepage")
+        for was, now, saved, status in (
+                (deck, deck.replace(*two), deck, 0), (deck, deck.replace(*two), None, 1), (deck, deck.replace(*two), deck.replace(*two), 1),
+                (school, school.replace(*two).replace("Example School\n", ""), school, 1),
+                (school, school.replace("Spring", "Autumn").replace("Example School\n", ""), school, 1),      # one line stays
+                (deck, deck.replace("Spring", "Autumn"), deck, 0)):
+            self.round(was, status=1)
+            old = self.keep_as("may.pdf")
+            if saved:
+                old.with_suffix(".tex").write_text(saved, encoding="utf-8")
+            else:
+                old.with_suffix(".tex").unlink()
+            with self.subTest(now=now, saved=saved):
+                self.round(now, "--before", old, "--slides", "2", status=status)
+
+    def test_the_title_and_the_names_are_settled(self):
+        macros = ("\\newcommand{\\PaperTitle}{Libraries at night}\n\\newcommand{\\PaperAuthors}{Ann Example \\and Bo Sample}\n"
+                  + COVER.replace("{Libraries at night}", "{\\PaperTitle}").replace(
+                      "{Ann Example\\inst{1} \\and Bo Sample}", "{\\PaperAuthors}"))
+        packet, gone, line = self.dir / "changes.pdf", (" \\and Bo Sample", ""), ("\\titlepage", "\\titlepage\nA new line")
+        venue, lower = ("Spring workshop, 4 May 2026", "Autumn meeting, 9 October 2026"), ("\\date{", "\\date{\\\\")
+        for cover, edits in (
+                (COVER, ([gone], [gone, venue], [("at night", "by night")], [line], [lower])),
+                (COVER.replace("{Spring", "{Example School\\\\ Spring"),
+                 ([("Example School\\\\ ", ""), venue],               # a line went with the old date
+                  [("Example School\\\\ ", ""), (venue[0], "Autumn meeting\\\\ 9 October 2026")])),
+                (macros, ([("Libraries at", "Museums at")], [("Bo Sample", "Bob Sample")], [gone, venue]))):
+            deck = cover + CLAIM + CHART
+            self.round(deck, status=1)
+            old = self.keep_as("may.pdf")
+            for edit in edits:
+                new = deck
+                for was, now in edit:
+                    self.assertIn(was, new)
+                    new = new.replace(was, now)
+                with self.subTest(cover=cover, edit=edit):
+                    said = self.round(new, "--before", old, "--slides", "2", "--packet", packet, status=1)
+                    self.assertRegex(said, "OPEN[\\s\\S]* 1: .*changed outside the request")
+                    with pymupdf.open(packet) as doc:
+                        self.assertIn("NOT ASKED FOR", doc[0].get_text())
+
+    def test_the_packet_marks_only_what_nobody_asked_for(self):
+        self.round(COVER + CLAIM + CHART, status=1)
+        old, packet = self.keep_as("may.pdf"), self.dir / "changes.pdf"
+        self.round((COVER + CLAIM + CHART).replace("Spring", "Autumn").replace("Parents come", "Mothers come"),
+                   "--before", old, "--slides", "3", "--packet", packet, status=1)
+        with pymupdf.open(packet) as doc:
+            self.assertEqual(["NOT ASKED FOR" in page.get_text() for page in doc], [False, True])
+
+    def test_a_coauthor_in_the_line_of_the_date(self):
+        deck = COVER.replace(" \\and Bo Sample", "").replace("{Spring", "{joint with Bo Sample, Spring") + CLAIM + CHART
+        self.round(deck, status=1)
+        old = self.keep_as("may.pdf")
+        for was, now in (("Bo Sample", "Cy Other"), ("joint with Bo Sample, Spring", "Autumn")):
+            self.round(deck.replace(was, now), "--before", old, "--slides", "2", status=1)
+
+    def test_a_deck_that_names_no_title_and_authors(self):
+        deck = DECK.replace("\\titlepage", "\\titlepage\nBo Sample\nSpring workshop, 4 May 2026")
+        self.round(deck, status=1)
+        old = self.keep_as("may.pdf")
+        for was, now in (("Spring", "Autumn"), ("Bo Sample", "Cy Sample")):
+            self.round(deck.replace(was, now), "--before", old, "--slides", "2", status=1)
+
+    def test_a_short_sentence_before_another_is_asked_too(self):
+        deck = DECK.replace("\\figure{60,90,120}\n", "Blue: wet days. Orange: dry days. All towns together.\n\\figure{60,90,120}\n")
+        self.round(deck, status=1)
+        old = self.keep_as("may.pdf")
+        self.round(deck.replace("60,90,120", "120,90,60"), "--before", old, status=1)
+        self.assertIn("| Blue: wet days. Orange: dry days.", self.sheet.read_text(encoding="utf-8"))
+
+    def test_a_short_sentence_with_a_letter_for_a_word(self):
+        deck = DECK.replace("\\figure{60,90,120}\n", "A visit costs an evening. New tenants pay for most of the whole increase.\n\\figure{60,90,120}\n")
+        self.round(deck, status=1)
+        old = self.keep_as("may.pdf")
+        self.round(deck.replace("60,90,120", "120,90,60"), "--before", old, status=1)
+        self.assertIn("| A visit costs an evening. New tenants pay", self.sheet.read_text(encoding="utf-8"))
 
     def test_slides_that_came_or_went(self):
         self.round(DECK, status=1)
@@ -965,13 +1180,54 @@ class TexTest(Rounds):
         slides.insert(1, self.SLIDE % ("new", "new", 6))
         said = self.round(self.PAGE + "".join(slides) + end, "--before", old, status=1)
         self.assertRegex(said, r"may\.pdf:\n +added: p4\n(?! )")
-        self.assertEqual(self.blank(), {"p4": 3})
+        self.assertEqual(self.blank(), {"p4": 6})                    # a new slide, and its sentences
         for _ in range(2):
             self.fill()
             self.round(None, status=1 - _)                               # now the whole talk
         slides.insert(2, "\\begin{frame}\\[ w = p - q \\]\\end{frame}\n")              # no title, but no divider
         self.round(self.PAGE + "".join(slides) + end, status=1)
         self.assertEqual(self.blank(), {"p6": 4})
+
+    def test_the_cover_of_the_starter(self):
+        """Title, names and date stand in macros of results.tex."""
+        self.env["PATH"] = os.environ["PATH"]
+        skill = SCRIPTS.parent
+        shutil.copyfile(skill / "themes" / "econ-slides-house.sty", self.dir / "econ-slides-house.sty")
+        deck = (skill / "templates" / "paper-talk.tex").read_text(encoding="utf-8")
+        deck = "\\end{frame}".join(deck.split("\\end{frame}")[:2]) + "\\end{frame}\n\\end{document}\n"
+        words = (skill / "templates" / "results.tex").read_text(encoding="utf-8")
+        for was, now in (("[Exact paper title]", "Who Comes to the Library at Night?"), ("[Venue, Month Year]", "Spring Workshop, May 2026"),
+                         ("[Authors]", "Ann Example \\and Jos\\'e P\\'erez")):
+            self.assertIn(was, words)
+            words = words.replace(was, now)
+        self.write("results.tex", words)
+        self.round(deck, status=1)
+        old = self.keep_as("may.pdf")
+        venue = ("Spring Workshop, May 2026", "Autumn Meeting\\\\[0.4em] 9~October 2026")
+        for edits, settled in (([venue], True), ([("at Night", "by Night")], False), ([("P\\'erez", "P\\'eres")], False),
+                               ([(" \\and Jos\\'e P\\'erez", ""), venue], False)):
+            new = words
+            for was, now in edits:
+                self.assertIn(was, new)
+                new = new.replace(was, now)
+            self.write("results.tex", new)
+            with self.subTest(edits=edits):
+                said = self.round(None, "--before", old, "--slides", "", status=1 - settled)
+                self.assertEqual("date or venue: p1" in said, settled, said)
+                self.assertEqual("p1: " in said.partition("OPEN")[2], not settled, said)
+
+    def test_a_cover_with_the_number_of_the_next_slide(self):
+        self.env["PATH"] = os.environ["PATH"]
+        self.write("beamerthemeReading.sty", "\\setbeamertemplate{footline}[frame number]\n")
+        deck = self.PAGE + "\\addtocounter{framenumber}{-1}\n" + "".join(
+            self.SLIDE % (name, name, k) for k, name in enumerate(("north", "east", "south", "west"), 1)) + "\\end{document}\n"
+        self.round(deck, status=1)
+        old, packet = self.keep_as("may.pdf"), self.dir / "changes.pdf"
+        said = self.round(deck.replace("4 May 2026", "9 October 2026").replace("north quarter closes at ten", "north quarter closes at nine"),
+                          "--before", old, "--slides", "", "--packet", packet, status=1)
+        self.assertIn("date or venue: 1 (PDF p. 1)", said)
+        with pymupdf.open(packet) as doc:
+            self.assertIn("NOT ASKED FOR", doc[-1].get_text())
 
 
 if __name__ == "__main__":

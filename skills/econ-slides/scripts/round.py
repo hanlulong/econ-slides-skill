@@ -53,7 +53,7 @@ from compare_decks import (  # noqa: E402
     SAME_SLIDE, Slide, decimal_points, match_slides, middle_in, read_deck, states_size, word_length)
 from compile_deck import engine_from_directive, engine_from_evidence, pdf_engine  # noqa: E402
 from tex_source import (  # noqa: E402
-    expand_macros, frames, plain_title, read_source, run_script, zero_arg_macros)
+    command_calls, expand_macros, frames, plain_title, read_source, run_script, zero_arg_macros)
 
 SHEET = """\
 For the assistant, not the author: answer from the page images, not from memory, and run
@@ -74,8 +74,12 @@ WHOLE = {"look": """what the author would circle on this page: an exhibit squeez
          "true": """yes, and the table, panel or slide you judged it against; or: no, and what is
        false. Sentence by sentence, each on a line that starts with yes or no"""}
 CHANGES = {"look": """what your change did to the page: tiny labels, uneven gaps, something squeezed or
-       off center, a note nobody needs; or: none. What was so before you only propose""",
-           "true": "yes; or: no and why, judged against the figure or table as it is now"}
+       off center, a note nobody needs. What it left there: a title that the exhibit does
+       not show at one look; two comparisons mixed in one legend. Or: none; after a changed
+       exhibit "none; " and, in four words or more, what on it shows the title.
+       What was so before you: name it, and offer the repair; the line may stay open""",
+           "true": """yes; or: no and why, judged against the figure or table as it is now; or, for
+       a result that only says again what the slide or the paper assumes: "no, assumed\""""}
 ALL = "all of this slide"
 GREEK = re.compile(r"\\(?:var)?(alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho"
                    r"|sigma|tau|upsilon|phi|chi|psi|omega)(?![A-Za-z])")
@@ -122,6 +126,11 @@ def plain(text: str) -> str:
     text = "".join(c for c in decimal_points(text) if not unicodedata.combining(c))
     text = re.sub(r"(?<![\w.])\.(?=\d)", "0.", text.casefold().replace("\u0131", "i").replace("\u2206", "\u03b4"))
     return re.sub(r"\bper ?cent\b", "%", re.sub(r"\s+", " ", text)).strip()
+
+
+def says_none(text: str) -> bool:
+    """"None, but ..." is no such answer; "none; all but two dots lie above zero" is one."""
+    return bool(NONE.match(re.sub(r"\ball but (?=(?:one|two|three|four|five|\d+)\b)", "all ", plain(text))))
 
 
 def numbers(text: str) -> set[str]:
@@ -290,7 +299,7 @@ def replaced(rows: list[dict], rounded: bool = True) -> set[str]:
 def answer(block: str, key: str) -> str:
     """However it was typed: "POINT: ...", "- **Point:** ...", on one or more lines."""
     key, stop = (rf"^[-*> \t]*{k}[* \t]*:" for k in (key, "(?:POINT|STOP|LOOK)"))
-    found = re.findall(rf"(?ims){key}(.*?)(?={stop}|^(?:\W*\||on this page:[^\n]*\n\W*LOOK\b"
+    found = re.findall(rf"(?ims){key}(.*?)(?={stop}|^(?:\W*\||\W*on this page\W*:[^\n]*\n\W*LOOK\b"
                        r"|Not asked, because)|\Z)", block)
     return re.sub(r"^(?:[-*>\u2022]\s+)+", "", " ".join(" ".join(found).split())).strip("* ")
 
@@ -404,10 +413,16 @@ def reading_sheet(sheet: Path, pdf: Path, slides: dict[int, Slide], names: dict[
     points, true, since = kept_answers(sheet, read, pdf, slides, title_page, terms)
     asked = set() if rows else set(true)
     rows = [r for r in rows or since if r["page"] not in (None, title_page)]
-    touched = {r["page"] for r in rows if r["exhibit"] or "numbers" in r["kinds"] or replaced([r])}
+    touched = {r["page"] for r in rows if r["exhibit"] or "numbers" in r["kinds"] or replaced([r])
+               or rows and near is not None and not small and {"title", "wording", "added"} & set(r["kinds"])}
     elsewhere, gone, exact = any(r["exhibit"] for r in rows), replaced(rows), replaced(rows, False)
     usual = Counter(sum(s.shapes.values()) for s in slides.values()).most_common(1)[0][0]
     altered = {r["page"] for r in rows if not set(r["kinds"]) <= SAME_SLIDE}
+    drawn = {r["page"] for r in rows if r["exhibit"] and (     # a number in a bullet or a formula is no exhibit
+        (s := slides[r["page"]]).figures or s.data or len(s.loose_numbers()) > 3)}
+    # The conclusion states results without their exhibit, often without a number.
+    closing = max((page for page, s in slides.items() if elsewhere and page != title_page and not s.backup
+                   and not NO_CONTENT.match(s.title) and any(x != s.title for x in statements(s))), default=0)
     still, blank, bare, against, unsaid, text = [], [], [], [], [], SHEET.format(**WHOLE if near is None else CHANGES)
     for page, s in ((page, s) for page, s in slides.items() if page != title_page):
         name, (point, stop, look) = names[page], points.get(page, ("", "", ""))
@@ -416,7 +431,7 @@ def reading_sheet(sheet: Path, pdf: Path, slides: dict[int, Slide], names: dict[
             and not any(w.kind == "math" for w in s.words())      # no number and only a title
         bare += [name] if divider and not s.backup else []
         main = not (s.backup or divider) and (page in points or not small and (near is None or page in near))
-        judged = {x: true.get((page, x), "") for x in statements(s) if page in touched or (page, x) in asked
+        judged = {x: true.get((page, x), "") for x in statements(s) if page in touched or page == closing or (page, x) in asked
                   or states_size(x) and (elsewhere or gone & numbers(x))
                   or any(len(n) > 1 for n in exact & numbers(x))}
         if near is None and (main or judged or (page, ALL) in asked):
@@ -424,8 +439,9 @@ def reading_sheet(sheet: Path, pdf: Path, slides: dict[int, Slide], names: dict[
         if not main and not judged:
             continue
         seen = main and (near is None or page in altered)            # nothing to look for on a neighbour
-        more = extras(s, doc[s.pages[-1]]) if main and near is None else ""
-        unsaid += [name] if more and look and NONE.match(plain(look)) and word_length(look) < 5 else []
+        more = "" if not main else extras(s, doc[s.pages[-1]]) if near is None else \
+            "a changed exhibit" if page in drawn else ""
+        unsaid += [name] if more and look and not small and says_none(look) and word_length(look) < 5 else []
         text += f"## {s.number} (PDF p. {page}): {s.name}\n" + (
             f"first seen here: {', '.join(terms[page]) or '-'}\nPOINT: {point}\nSTOP: {stop}\n" if main else "") \
             + (f"on this page: {more}\n" if more else "") \
@@ -437,11 +453,13 @@ def reading_sheet(sheet: Path, pdf: Path, slides: dict[int, Slide], names: dict[
         against += [name] if re.fullmatch(r"(?i)(?:still )?(?:yes|true|correct|ok)\W*", judged.get(ALL, "")) else []
         if main and point and difflib.SequenceMatcher(None, plain(point), plain(s.title)).ratio() > .85:
             still.append(f"{name}: POINT only repeats the title; say what the slide shows")
-        still += [f"{name}: {what}: {short(said)}" + (" (nothing wrong: \"none\" first, and no \"but\")" if re.match(
+        still += [f"{name}: {what}: {short(said)}" + (" (nothing wrong: \"none\" first, and no \"but\", \"except\" or \"though\")" if re.match(
                       r"(?i)no|ok|fine|nothing|only|same", said) else "")
                   for what, said in (("a listener stops", stop), ("the page", look))
-                  if main and said and not NONE.match(plain(said))]
+                  if main and said and not says_none(said)]
         still += [f"{name}: not true: {short(a)}" if x == ALL else
+                  f"{name}: \"{short(x, 110)}\" only says an assumption again; propose to cut it"
+                  if re.match(r"no\W+(?:only )?assumed", a.lower()) else
                   f"{name}: \"{short(x, 110)}\" is not true any more: {short(a, 110)}" for x, a in judged.items()
                   if a and not re.match(r"(?:still )?(?:yes|true|correct|ok)\b", a.lower())]
     if small and "| TRUE? " not in text:
@@ -457,8 +475,9 @@ def reading_sheet(sheet: Path, pdf: Path, slides: dict[int, Slide], names: dict[
         if pdf.with_suffix(suffix).is_file():
             shutil.copyfile(pdf.with_suffix(suffix), read.with_suffix(suffix))
     if unsaid:
-        still.append(f"{show(sheet)}: write \"none; \" under LOOK and, in four words or more, what each "
-                     f"thing \"on this page\" tells the room, or make it plain text: {', '.join(unsaid)}")
+        still.append(f"{show(sheet)}: write \"none; \" under LOOK and, in four words or more, what " + (
+                         "each thing \"on this page\" tells the room, or make it plain text" if near is None else
+                         "on the changed exhibit shows the title") + f": {', '.join(unsaid)}")
     if against:
         still.append(f"{show(sheet)}: name the table, panel or slide that TRUE? was judged against: "
                      f"{', '.join(against)}")
@@ -485,18 +504,76 @@ def compiled(tex: Path, build: Path, engine: str | None, before: Path | None) ->
     return made
 
 
-def compared(before: Path, pdf: Path, slides: dict, names: dict, options: list[str], dated: int,
-             looks: list[str]) -> tuple[list, set, set, list]:
+def named_on(path: Path, page: int) -> tuple[list[str], set[str], list[set[str]]]:
+    """The title and the authors that a PDF names, which of these words stand on the page, and
+    the words of each line of text there."""
+    with pymupdf.open(path) as doc:
+        said = [plain((doc.metadata or {}).get(key) or "") for key in ("title", "author")]
+        lines = [set(re.findall(r"\w+", plain(line))) for line in doc[page - 1].get_text().splitlines()]
+    return said, {w for name in said for w in re.findall(r"\w+", name)} & set().union(*lines), lines
+
+
+def title_page_news(row: dict, before: Path, pdf: Path, source: str, macros: dict) -> str:
+    r"""What is new on the title page: "date" if both PDFs name the same title and authors, these
+    stand there as before, each new word comes from \date, and only the old date made room for it
+    (one line, or what the source beside the earlier PDF says); "today" if it prints the date of
+    the day, whose words no source tells; otherwise nothing."""
+    (said, there, lines), (now_said, now_there, now_lines) = (
+        named_on(path, row[side]["pages"][-1]) for path, side in ((before, "before"), (pdf, "after")))
+    given = {name: " ".join(expand_macros(call["args"][0], macros) for call in command_calls(source, name))
+             for name in ("title", "subtitle", "author", "date")}
+    daily = r"\today" in given["title"] + given["subtitle"] + given["author"]
+    if (said, there) != (now_said, now_there) and not daily:
+        return ""
+    if r"\today" in source:
+        return "today"
+    date = plain(plain_title(given["date"]))
+    texts = [[re.findall(r"\w+", plain(c.get(side) or "")) for side in ("before", "after")]
+             for c in row["changes"] if {"wording", "numbers"} & set(c["kinds"])]
+    gone, dated = {w for was, _ in texts for w in was}, set(re.findall(r"\w+", date))
+    if {"with", "joint", "coauthor", "coauthors"} & (gone | dated):
+        return ""                                        # a coauthor may stand there
+    lost = [line for line in lines if line & gone and line not in now_lines]
+    lost = [line for k, line in enumerate(lost)          # the short date of a footer is no second line
+            if not any(line < other or line == other and k > n for n, other in enumerate(lost))]
+    if len(lost) + any(line and line <= dated and line in now_lines for line in lines) > 1:
+        tex = before.with_suffix(".tex")
+        old = read_source(tex).text if tex.is_file() else ""
+        known = zero_arg_macros(cs.local_packages(old, tex.parent) + "\n" + old)
+        was = plain(" ".join(plain_title(c["args"][0], known) for c in command_calls(old, "date")))
+        whole, was = set(re.findall(r"\w+", was)), re.sub(r"\W", "", was)
+        if not all(w in whole or w[0].isdigit() and w in was for line in lost for w in line):       # 4th is "4 th" there
+            return ""
+    date = re.sub(r"\W", "", date)
+    return "date" if texts and all(said) and all(
+        now and all(w in date for w in now) for _, now in texts) else ""
+
+
+def compared(before: Path, pdf: Path, slides: dict, names: dict, options: list[str], title_page: int,
+             source: str, macros: dict, looks: list[str]) -> tuple[list, set, set, list]:
     """The rows of compare_decks.py, the pages of changed slides and their neighbours,
-    the pages that look the same, and what is open. ``dated``: the page that prints \\today."""
+    the pages that look the same, and what is open."""
     diff = differences(before, pdf, slides, *options)
     rows, near, same, kinds, still = diff["slides"], set(), set(), defaultdict(list), []
     for at, row in enumerate(rows):
         page, changed = row["page"], [k for k in row["kinds"] if k != "navigation"]
-        if changed and page == dated and set(changed) <= {"wording", "numbers", "layout"}:
-            looks.append(f"{names[page]}: prints the date of the day; did anything else change? " + "; ".join(
-                f"\"{c['before']}\" -> \"{c['after']}\"" for c in row["changes"] if "before" in c))
+        # A new date or venue belongs to every new talk; the title and the names do not change.
+        venue = title_page_news(row, before, pdf, source, macros) if changed and page == title_page and set(
+            changed) <= {"wording", "numbers", "layout"} else ""
+        if venue:
+            looks.append(f"{names[page]}: "
+                         + ("prints the date of the day; did" if venue == "today" else "date and venue may change; did") +
+                         " anything else change? " + "; ".join(
+                             f"\"{c.get('before', '')}\" -> \"{c.get('after', '')}\"" for c in row["changes"]
+                             if "before" in c or "after" in c))
+            asked, number = dict(zip(options[::2], options[1::2])), row["before"]["slide"]
+            if venue == "date" and row["outside_request"] and "--packet" in asked and not any(
+                    r["outside_request"] and r["before"] and r["before"]["slide"] == number
+                    for r in rows if r is not row):      # there too it is no fault
+                asked["--slides"] = ",".join(filter(None, (asked.get("--slides"), number)))
+                differences(before, pdf, slides, *(x for pair in asked.items() for x in pair))
             changed = row["outside_request"] = []
+            kinds["date or venue"].append(names[page])
         name = names[page] if page else row["before"]["slide"]
         if row["outside_request"] in (["added"], ["removed"]):
             still.append(f"slide {name}{'' if page else ' of the earlier deck'} was {changed[0]}; undo it, propose "
@@ -507,7 +584,7 @@ def compared(before: Path, pdf: Path, slides: dict, names: dict, options: list[s
         if changed:
             kinds[", ".join(changed)].append(name)
             near |= {r["page"] for r in rows[max(at - 1, 0):at + 2] if r["page"]}
-        elif page:
+        elif page and not venue:
             same |= set(row["after"]["pages"])
     print(f"CHANGED   against {show(before)}:{'' if kinds else ' nothing'}")
     for kind, where in kinds.items():
@@ -541,7 +618,8 @@ def visible_faults(pdf: Path, tex: Path, before: Path | None, same: set[int], lo
             looks.append(f"{short_place(f)}: {f['check']}: {short(f['detail'], 160)}. This may be older than "
                          "the edit; if it is, report it and leave it")
     for f in deck["new_prompts"] if before else [f for f in deck["findings"] if f["check"] in ADVICE]:
-        if not before or f["page"] and f["page"] not in same:
+        # A button that moved to another slide changes where a backup should lead back to.
+        if not before or f["page"] and (f["page"] not in same or f["check"] == "back-mismatch"):
             prompts[f["check"]].append(f)
     for check, group in sorted(prompts.items(), key=lambda item: list(ADVICE).index(item[0])):
         text = f"{short(', '.join(dict.fromkeys(map(short_place, group))), 60)}: {ADVICE[check]}"
@@ -549,6 +627,16 @@ def visible_faults(pdf: Path, tex: Path, before: Path | None, same: set[int], lo
             looks.append(f"{text} ({short(group[0]['detail'], 90)})")
         else:
             print(f"STYLE     {text}")
+    # What no single page shows is named too when it is older than the edit.
+    for check, what, better in (
+            ("click-jump", "what stays moves at a click", "If the move has no purpose, offer a steady page"),
+            ("back-mismatch", "the way back from this backup leads elsewhere", "Offer the repair")):
+        named = [(f["page"], f["detail"]) for f in prompts[check]]
+        older = [f for f in deck["findings"] if before and f["check"] == check and (f["page"], f["detail"]) not in named]
+        if older:
+            looks.append(f"{', '.join(dict.fromkeys(map(short_place, older)))}: {what}, as it did before your edit "
+                         f"({short(older[0]['detail'], 90)}). {better}; in a small edit only say where; in an "
+                         "unreviewed draft correct it")
     for note in deck["notes"]:
         print(f"NOTE      {short(note, 300)}")
     return [f"{', '.join(dict.fromkeys(map(short_place, group)))}: {group[0]['check']}: "
@@ -844,7 +932,7 @@ def one_round(o: argparse.Namespace) -> int:
     first = sum(f["end"] <= title.start() for f in frames(source)) if title else len(deck)
     title_page, looks = ([*slides, 0])[min(first, len(deck))], []
     rows, near, same, still = compared(before, pdf, slides, names, [x for k in ("slides", "allow", "packet") if (
-        v := getattr(o, k)) is not None for x in (f"--{k}", v)], title_page if r"\today" in source else 0,
+        v := getattr(o, k)) is not None for x in (f"--{k}", v)], title_page, source, macros,
         looks) if before else ([], None, set(), [])
     looks += look_elsewhere(before, slides, names, title_page, rows) if before else []
     looks += says_it_again(slides, names, title_page, same)

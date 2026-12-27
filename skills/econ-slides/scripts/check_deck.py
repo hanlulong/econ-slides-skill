@@ -34,7 +34,8 @@ BLOCKING: a viewer would see it, or the build is broken
 LOOK (often a fault; look at the slide)
   overfull-minor, text-overlap, small-text, shrunk-text,
   low-contrast, title-rule-gap, off-centre, doubled-word, skip-in-paragraph,
-  back-mismatch, link-area, pointer-text, todo-placeholder, lost-char
+  back-mismatch, link-area, pointer-text, todo-placeholder, lost-char,
+  click-jump
   Text over text is found by the letters and digits that meet. Not seen: rows
   of a formula pulled into each other, or a sign or bracket over other text.
 STYLE (house defaults; an author's own choice wins)
@@ -127,13 +128,14 @@ BODY_SIZE_PT = 0.75        # a slide this much below the deck's usual body size
 MIN_CONTRAST = 3.0         # WCAG ratio for large text
 OVERLAP_SHARE = 0.20       # of the height of the letters: text over text
 OFF_CENTRE_SHARE = 0.15    # left minus right margin, as a share of the width
+MOVED_PT = 2.0             # a line this far from its place on the view before
 NEAR_EDGE_PT = 5.0         # text this close to the side edge: overfull-minor
 
 DEDUCT = {"compile-error": 15, "missing-glyph": 10, "undefined-ref": 10,
           "dead-link": 10, "lost-frame": 15, "edge-overflow": 15,
           "overfull": 5, "nav-footer-overlap": 5, "placeholder-text": 10}
 HARD_BLOCKERS = set(DEDUCT)
-LOOK = ("text-overlap", "pointer-text", "shrunk-text", "back-mismatch", "link-area",
+LOOK = ("text-overlap", "click-jump", "pointer-text", "shrunk-text", "back-mismatch", "link-area",
         "small-text",
         "doubled-word", "skip-in-paragraph", "title-rule-gap", "off-centre",
         "low-contrast", "overfull-minor", "todo-placeholder", "lost-char")
@@ -157,6 +159,9 @@ LOG_ONLY_CHECKS = ("compile-error", "missing-glyph", "overfull",
 # What to do, printed once per check.
 ADVICE = {
     "text-overlap": "text overlaps other text, or a picture hides part of it",
+    "click-jump": "what stays on the slide moves at a click, so the room "
+                  "loses its place; keep it where it stands on every view, "
+                  "unless the move is the point",
     "shrunk-text": "set smaller than its neighbours; cut words instead of "
                    "shrinking a line",
     "back-mismatch": "the way back from a backup does not lead to where the "
@@ -1609,6 +1614,70 @@ def check_deck_level(doc: fitz.Document, slides: list[dict]) -> list[dict]:
     return findings
 
 
+def moved_by_click(before: fitz.Page, after: fitz.Page) -> tuple[float, str] | None:
+    """How far a click moves text that both views show, and the text that moves
+    farthest. None if every line keeps its place, or if the click changes most
+    of the slide: a new picture under the old caption is no jump."""
+    limit, scale = before.rect.height * FOOTER_ZONE, PAGE_HEIGHT_PT / before.rect.height
+    pictures = [[(x, box) for x, box in figure_boxes(page) if not fills_page(page, box)] for page in (before, after)]
+    swapped = {x for x, _ in pictures[0]} ^ {x for x, _ in pictures[1]}
+    # The labels of a picture that only one view shows are its own.
+    old, new = ([w for w in page.get_text("words") if w[3] < limit and not any(
+        x in swapped and box.contains(fitz.Point((w[0] + w[2]) / 2, (w[1] + w[3]) / 2)) for x, box in some)]
+        for page, some in zip((before, after), pictures))
+    # A word that still stands at its place has not moved, also if the click shows
+    # the same word again before it: "Yes" in the next column of a table.
+    there, places = defaultdict(list), {}
+    for j, w in enumerate(new):
+        there[w[4]].append(j)
+    for i, w in enumerate(old):
+        j = next((j for j in there[w[4]] if max(abs(new[j][n] - w[n]) for n in (0, 3)) * scale < 1), None)
+        if j is not None:
+            there[w[4]].remove(j)
+            places[i] = (0, 0)
+    rest = [i for i in range(len(old)) if i not in places]
+    free = sorted(j for some in there.values() for j in some)
+    for i, j, size in SequenceMatcher(None, [old[i][4] for i in rest], [new[j][4] for j in free],
+                                      autojunk=False).get_matching_blocks():
+        places.update({rest[i + k]: tuple((new[free[j + k]][n] - old[rest[i + k]][n]) * scale
+                                          for n in (0, 3)) for k in range(size)})
+    if 2 * len(places) < len(old):
+        return None
+    lines = defaultdict(list)
+    for i, word in enumerate(old):
+        lines[word[5:7]].append(i)
+    # A picture that both views show once, by its box; the small ones are bullets.
+    one, two = ({x: box for x, box in some if box.width > 40 and [y for y, _ in some].count(x) == 1} for some in pictures)
+    moved = [(far, 3, "a picture") for x in one.keys() & two.keys()
+             if (far := scale * max(abs(one[x][n] - two[x][n]) for n in range(4))) >= MOVED_PT]
+    for line in lines.values():
+        by = [places.get(i) for i in line]
+        # The whole line, in one piece: a word set in bold pushes only the rest of its line.
+        if None not in by and all(max(abs(a - b) for a, b in zip(one, by[0])) < 1 for one in by):
+            far = max(map(abs, by[0]))
+            text = " ".join(old[i][4] for i in line)
+            if far >= MOVED_PT and re.search(r"[^\W\d_]", text):       # a value over a bar is no text
+                # Chinese has no spaces: two characters count as a word.
+                moved.append((far, len(line) + len(re.findall("[\u3040-\u30ff\u4e00-\u9fff]", text)) // 2, text))
+    if sum(count for _, count, _ in moved) < 2:
+        return None
+    far, _, text = max(moved, key=lambda m: (m[1] > 2, m[0]))
+    return far, text
+
+
+def check_clicks(doc: fitz.Document, slides: list[dict]) -> list[dict]:
+    """One finding for each click that moves text."""
+    found = []
+    for slide in slides:
+        for page in range(slide["first"], slide["last"]):
+            if jump := moved_by_click(doc[page - 1], doc[page]):
+                far, text = jump
+                view = page - slide["first"] + 1
+                found.append(finding("click-jump", page + 1, f"view {view} to {view + 1}, by "
+                                     f"{far:.0f}pt, e.g. '{text[:50]}'"))
+    return found
+
+
 def utf8_name(name: str) -> str:
     """The name of a link target as typed, as in the list of targets.
 
@@ -2332,7 +2401,7 @@ def box_size(finding: dict) -> float:
 
 
 # These speak of a whole slide, so the words they quote are only an example.
-SLIDE_PROMPTS = {"small-text", "body-size", "off-centre", "title-rule-gap", "density",
+SLIDE_PROMPTS = {"click-jump", "small-text", "body-size", "off-centre", "title-rule-gap", "density",
                  "layout-balance", "exhibit-reading",
                  "pause-chain", "emphasis-overuse", "prose-columns", "arrow-bullet"}
 
@@ -2360,12 +2429,15 @@ def slide_pairs(old: list[dict], new: list[dict]) -> dict[int, int]:
     return pairs
 
 
-def type_shrank(old: dict, new: dict) -> bool:
-    """Type that was small and is smaller now is a new prompt."""
-    if new["check"] not in ("small-text", "body-size", "shrunk-text"):
+def got_worse(old: dict, new: dict) -> bool:
+    """Small type that is smaller now, or a jump that is longer, is a new prompt."""
+    if new["check"] not in ("small-text", "body-size", "shrunk-text", "click-jump"):
         return False
     before, now = (re.search(r"([\d.]+)pt", str(f.get("detail"))) for f in (old, new))
-    return bool(before and now) and float(now[1]) < float(before[1]) - 0.3
+    if not before or not now:
+        return False
+    change = float(now[1]) - float(before[1])
+    return change > 3 if new["check"] == "click-jump" else change < -0.3
 
 
 def same_prompt(old: dict, new: dict) -> bool:
@@ -2400,7 +2472,7 @@ def split_by_baseline(findings: list[dict], baseline: list[dict], same_slide=Non
             fits = [o for o in queue if box_size(o) + 2 >= box_size(item)]
             match = min(fits, key=box_size) if fits else None
         else:
-            match = next((o for o in queue if not type_shrank(o, item)), None)
+            match = next((o for o in queue if not got_worse(o, item)), None)
         if match is not None:
             queue.remove(match)
         (inherited if match is not None else new).append(
@@ -2409,7 +2481,7 @@ def split_by_baseline(findings: list[dict], baseline: list[dict], same_slide=Non
     for item in list(new) if same_slide else ():
         match = next((old for old in gone if old["check"] == item["check"]
                       and same_slide(old, item) and same_prompt(old, item)
-                      and not type_shrank(old, item)), None)
+                      and not got_worse(old, item)), None)
         if match is not None:
             gone.remove(match)
             new.remove(item)
@@ -2678,6 +2750,7 @@ def main() -> int:
     if len(slides) >= 10 and len(early) > 0.3 * len(slides):  # the deck's habit
         findings = [f for f in findings if f not in early]
     findings += check_deck_level(doc, slides)
+    findings += check_clicks(doc, slides)
     findings += check_links(doc, slides, log_text)
     if log_text is not None:
         findings += check_log(log_text, doc, slides)

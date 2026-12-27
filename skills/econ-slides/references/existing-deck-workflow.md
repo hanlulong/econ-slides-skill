@@ -40,8 +40,8 @@ even then.
 6. Report in a few lines: slide, old text, new text, what you checked. If the same
    wording stands elsewhere, or another slide has a fault, say where and leave it.
 
-Stop here unless the edit touches an exhibit, a main finding, the order, a shared
-macro, or more than two slides.
+Stop here unless the edit touches an exhibit, a main finding, an assumption, the sample, a
+definition, the order, a shared macro, or more than two slides.
 
 ## 2. What you may change without asking
 
@@ -185,27 +185,32 @@ silently, and do not improve anything.
 
 ### New results or a replaced exhibit
 
-1. List each figure and number the update touches: old value, new value, and
-   the run or paper version it comes from.
+1. List each figure, number, assumption, sample and definition the update touches: old,
+   new, and the run or paper version it comes from.
 2. Mark every change in sign, ranking, largest item, named exception, number
    of groups, or unit.
 3. Find every title, bullet, label, conclusion and script line that the new values make
    false. On each slide with a changed exhibit, go through **every** sentence, the ones you
    did not touch too, clause by clause, and mark it true or false against the rows it names.
    What gets missed is an exception, a rank, or a word such as "only", "most" or "twice".
+   Where an assumption, sample or definition changed, ask of each result that rests on it:
+   does it still hold, for whom, and does it say more than the assumption? A line that only
+   repeats it is no result: propose to cut it.
    The answer slide, the conclusion and the backups state the result without the exhibit:
    record each old number, name or largest item as `replaced` in the plan, and `round.py`
    shows where it still stands. A false count or list of names gets the new one, not a
    vaguer word: the listener counts the bars. If the method changed, search the whole deck
    for each mention of it.
-4. If steps 2 and 3 find nothing, update and report. If they do, and the author can answer,
-   finish the update in the copy (section 2), leave the live deck on the old
-   results, and open your message with the list, the cause (change one input at a time), one
-   sentence of economics the speaker could say aloud, because the room asks why a number
-   moved, and the choice of staying with the old results. If you cannot find the cause, the
-   author decides which result stands; a likely cause from the new paper is named as likely.
-   Rewrite only what became false, in its place, and move bold and color with the story. If
-   the new evidence is weaker, reduce the title to what still holds and say what was lost.
+4. If steps 2 and 3 find nothing, update and report. If they do, finish the update in the copy
+   (section 2) and leave the live deck on the old results; if nobody can answer, finish it in
+   the deck and save the old one. Open your message with the list, the cause (change one input
+   at a time), one sentence of economics the speaker could say aloud, because the room asks
+   why a number moved, and the choice of staying with the old results. Test a cause before
+   you name it: where that input is switched off, the result must not move. If none passes,
+   say so: the author decides which result stands. Call a cause "likely" if only the new
+   paper gives it. Rewrite only what became false, in its place, and move bold and color with the
+   story. If the new evidence is weaker, reduce the title to what still holds and say what
+   was lost.
 5. Use one generation of results in figures, numbers, text, backups and script. If the
    author stays on older ones, tell them which numbers differ from the paper.
 6. Put the new number inside the author's sentence, with its rounding and unit: the room
@@ -299,17 +304,16 @@ the speaker has walked through it and said yes. Your own rounds now look for err
 
 ## 8. Verify and report
 
-`round.py talk.tex --before old/2026-05-04/talk.pdf` does all of this in one command;
-`--engine`, `--slides`, `--allow` and `--packet` are passed on, and `--build-dir` keeps its
-files out of a synced or shared folder. With an unreviewed draft as `--before`, leave out
-`--slides` and `--allow`, so that no change counts as outside the request, and add `--full`.
-The reading sheet holds what the changes touch, and every sentence that a new number or
-exhibit may have made false; on slides you were not asked to change, propose the correction.
+`round.py talk.tex --before old/2026-05-04/talk.pdf` does all this in one command;
+`--engine`, `--slides`, `--allow`, `--packet` are passed on; `--build-dir` keeps its files out
+of a synced or shared folder. With an unreviewed draft as `--before`, leave out `--slides` and
+`--allow`, so no change is outside the request, and add `--full`. The reading sheet holds what
+the changes touch, and every sentence a new number or exhibit may have made false; on slides
+you were not asked to change, propose the correction, or make it if nobody can answer.
 `--full` puts every main slide on it. Keep the `.nav` and `.log` beside the earlier PDF. By
 hand, `check_deck.py --baseline-json` compares with the saved `--json` result of the
-reference; only new blockers fail. `--all` prints every finding and `--waive NAME` hides one
-for one run; waive in the source only when the author asks. Then compare the
-slides:
+reference; only new blockers fail. `--all` prints every finding, `--waive NAME` hides one for
+one run; waive in the source only when the author asks. Then compare slides:
 
 ```bash
 python3 <skill-dir>/scripts/compare_decks.py old/2026-05-04/talk.pdf \
@@ -319,11 +323,11 @@ python3 <skill-dir>/scripts/compare_decks.py old/2026-05-04/talk.pdf \
 `--slides` takes the slides you were asked to change, by the number printed in the reference;
 `--allow numbers` accepts one kind of change everywhere. For a shorter version use `--allow
 removed,backup,navigation`, for slides you were asked to add `--allow added`. Exit 1 lists every
-other change: restore or propose it, never widen the options to silence it. Read the notes too:
+other change: restore, propose or explain it, never widen the options to silence it. Read the notes too:
 "open both" means that a figure file differs but looks the same. Then look at each changed slide
 with all its builds and neighbors, and at every page after a change to a shared macro, font or
-theme, or before delivery. If the request named particular slides, report faults on the others
-and do not fix them.
+theme, or before delivery. If the request named particular slides, only report other faults on
+the rest.
 
 The report (`SKILL.md`, step 6) also says that the other slides are unchanged, where the live
 files and the saved copies are, and for each new result, in plain words: what is compared, what

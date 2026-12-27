@@ -153,3 +153,7 @@ scenarios, which also says what the slide must show.
    covered parts. The deck uses or explains every name in it.
 3. The slide at full size, every click: text size, centering, aligned panels, and
    whether the title's direction and any "largest" match what is plotted.
+4. **If the title claims something, cover it: does the exhibit alone say it?** What it
+   compares stands side by side; two comparisons in one legend (two groups under two
+   policies) are two panels. If the author's design fails, keep it, updated, and propose the
+   better page; in an edit of one or two slides only say so.

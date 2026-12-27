@@ -4,6 +4,41 @@ All notable changes to econ-slides. Versions follow semantic versioning.
 From 0.2.0, release tags use the OpenEcon.ai catalog form
 `econ-slides--vX.Y.Z`; the earlier `v0.1.0` and `v0.1.1` tags stay as they are.
 
+## 0.5.1 — 2026-12-26
+
+Better updates of a talk you have already given.
+
+### Added
+
+- **Text that jumps at a click.** `check_deck.py` compares each view of a slide with the next
+  and names what stays but moves, with the distance (`click-jump`).
+- After an update the agent also tells you about two faults that no single page shows, even if
+  they were there before the edit: such jumps, and Back buttons that lead to the wrong place.
+  Your slide stays as it is; the agent offers the repair.
+- `check_numbers.py` names whole numbers without a unit, from 10 up and years aside, that the
+  paper never prints. After a new sample, those are the ones that go stale.
+
+### Changed
+
+- When the paper changes an assumption, the sample, or a definition, the agent reads every
+  result that rests on it again. One that only repeats the assumption is a proposal to cut.
+- After an update the agent judges every reworded title and sentence, and the conclusion
+  whenever an exhibit changed.
+- The agent tests a cause against your files before it tells you why a result moved.
+- A changed exhibit has to show what its title claims. Two comparisons in one legend are two
+  panels.
+- When nobody can answer, new results go into the deck and the old one is saved; the workflow
+  guide now says so where it treats new results.
+
+### Fixed
+
+- A new date or venue in `\date` no longer counts as a change outside the request, nor does the
+  before/after file mark it as not asked for. Anything else that is new on the title page still
+  does. Where the page prints the date of the day, a changed title or name now does too.
+- The reading sheet no longer drops a short sentence before a longer one, or in a legend, such
+  as "Blue: wet days."
+- An answer such as "none; all but two dots lie above zero" counts as "none".
+
 ## 0.5.0 — 2026-12-26
 
 Better first drafts of shorter talks and of speaker scripts. Decks look the same.
