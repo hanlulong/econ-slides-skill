@@ -203,6 +203,10 @@ class Slide:
         and the labels of a chart, whose words stand apart, nor an equation. ``estimates``:
         also a line that ends in a number with its interval or standard error, and a short
         one that ends in a bare number; both may be the row of a table."""
+        def full(part: list[Word]) -> bool:
+            text = _raw(part)
+            return word_length(_raw([w for w in part if w.kind != "math"])) >= (
+                2 if states_size(text) and (estimates or not re.search(r"\d[^\w%]*$", text)) else 5)
         parts: list[list[Word]] = [[]]
         for view in reversed(self.views):
             last, left = None, 0.0
@@ -214,13 +218,12 @@ class Slide:
                     else not 0 < down < 1.9 * w.size or w.box.x1 < left)           # the next row
                 left = w.box.x0 if apart else min(left, w.box.x0)
                 # "Blue: wet days. Orange: dry days." is one line of a legend, not two short sentences.
-                if apart or len(parts[-1]) > 4 and re.search(r"[^\W_][.;!?]$", last.raw) and w.raw[:1].isupper():
+                if apart or len(parts[-1]) > 4 and re.search(r"[^\W_][.;!?]$", last.raw) and w.raw[:1].isupper() \
+                        and full(parts[-1]):
                     parts.append([])
                 parts[-1] += [] if marker else [w]
                 last = w
-        return [part for part in parts if part and not _is_row(part, estimates) and word_length(
-            _raw([w for w in part if w.kind != "math"])) >= (2 if states_size(text := _raw(part)) and (
-                estimates or not re.search(r"\d[^\w%]*$", text)) else 5)]
+        return [part for part in parts if part and not _is_row(part, estimates) and full(part)]
 
     def loose_numbers(self) -> list[str]:
         """The numbers outside title and sentences, of a table, a chart or a formula; also

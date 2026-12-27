@@ -942,12 +942,17 @@ class CheckNumbers(unittest.TestCase):
         deck(self.deck, [slide("1 / 1", "Data", "We study 49 towns, 171 markets and 18204 visits.", "Rents rise by 0.42.")])
         for paper, missing in (
                 ("52 towns, 180 markets, 18{,}204 visits; 0.42 (0.171), mean 2.49", {"49", "171"}),
+                ("52 towns, 180 markets, 18,204 visits and 3,171 or 49{,}300 homes; 0.42", {"49", "171"}),
                 ("49 towns, 171 markets, 18\\,204 visits; 0.42", set()),
                 ("49 towns. All 171 markets had 18,204 visits; 0.42", set()),
                 ("49.0 towns, 171 markets, \\num{18204} visits; 0.42", set())):
             with self.subTest(paper=paper):
                 _, data = self.check("\\begin{document}" + paper + "\\end{document}")
                 self.assertEqual({n["number"] if isinstance(n, dict) else n for n in data["counts_not_in_paper"]}, missing)
+        self.assertEqual(self.check("49,171,18204\n0.42,1,2\n", name="t.csv")[1]["counts_not_in_paper"], {})
+        self.check("52 towns; 0.42")
+        said = run("check_numbers.py", self.deck, self.dir / "paper.tex")[1]
+        self.assertRegex(said, r"never prints 49 \(slide 1\).*Those below 10 and from 1900 to 2100 were not compared\.")
 
     def test_rounding_percent_and_thousands(self):
         missing, _ = self.check(

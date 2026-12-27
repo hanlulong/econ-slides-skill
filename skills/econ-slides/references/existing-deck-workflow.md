@@ -207,8 +207,8 @@ silently, and do not improve anything.
    at a time), one sentence of economics the speaker could say aloud, because the room asks
    why a number moved, and the choice of staying with the old results. Test a cause before
    you name it: where that input is switched off, the result must not move. If none passes,
-   say so: the author decides which result stands. One that only the new paper gives is
-   "likely". Rewrite only what became false, in its place, and move bold and color with the
+   say so: the author decides which result stands. Call a cause "likely" if only the new
+   paper gives it. Rewrite only what became false, in its place, and move bold and color with the
    story. If the new evidence is weaker, reduce the title to what still holds and say what
    was lost.
 5. Use one generation of results in figures, numbers, text, backups and script. If the
@@ -304,17 +304,16 @@ the speaker has walked through it and said yes. Your own rounds now look for err
 
 ## 8. Verify and report
 
-`round.py talk.tex --before old/2026-05-04/talk.pdf` does all of this in one command;
-`--engine`, `--slides`, `--allow` and `--packet` are passed on, and `--build-dir` keeps its
-files out of a synced or shared folder. With an unreviewed draft as `--before`, leave out
-`--slides` and `--allow`, so that no change counts as outside the request, and add `--full`.
-The reading sheet holds what the changes touch, and every sentence that a new number or
-exhibit may have made false; on slides you were not asked to change, propose the correction.
+`round.py talk.tex --before old/2026-05-04/talk.pdf` does all this in one command;
+`--engine`, `--slides`, `--allow`, `--packet` are passed on; `--build-dir` keeps its files out
+of a synced or shared folder. With an unreviewed draft as `--before`, leave out `--slides` and
+`--allow`, so no change is outside the request, and add `--full`. The reading sheet holds what
+the changes touch, and every sentence a new number or exhibit may have made false; on slides
+you were not asked to change, propose the correction, or make it if nobody can answer.
 `--full` puts every main slide on it. Keep the `.nav` and `.log` beside the earlier PDF. By
 hand, `check_deck.py --baseline-json` compares with the saved `--json` result of the
-reference; only new blockers fail. `--all` prints every finding and `--waive NAME` hides one
-for one run; waive in the source only when the author asks. Then compare the
-slides:
+reference; only new blockers fail. `--all` prints every finding, `--waive NAME` hides one for
+one run; waive in the source only when the author asks. Then compare slides:
 
 ```bash
 python3 <skill-dir>/scripts/compare_decks.py old/2026-05-04/talk.pdf \

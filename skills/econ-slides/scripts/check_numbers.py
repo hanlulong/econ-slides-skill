@@ -56,6 +56,7 @@ from tex_source import run_script, typeset_source  # noqa: E402
 POINT, DOT, SPACE = "\u066b\u066c\u066d"
 SHOWN = str.maketrans({POINT: ",", DOT: ".", SPACE: " "})
 GROUPS = f",'\u2019{DOT}{SPACE}"             # what may stand between thousands
+GROUPED = re.compile("(?<!\\d)\\d{1,3}(?:[,'\u2019]\\d{3})+(?!\\d)")
 # A slash joins two numbers (0.42/0.24), but 3/18 and 12/05/2026 are no whole
 # numbers to check, and a number after "x/" is part of an address.
 NUMBER = re.compile(rf"(?<![\w.,])(?<![^\d%]/)(\d{{1,3}}(?:[{GROUPS}]\d{{3}})+(?:[.{POINT}]\d+)?|"
@@ -237,9 +238,11 @@ def check(deck: str, papers: list[str]) -> dict:
     comma = next((s for s in (style, *own) if s is not None), False)
     notes = [f"this deck writes decimals with a comma: {commas[0].translate(SHOWN)} is "
              "read as one number"] if comma and commas else []
-    # Whole numbers the paper prints, also as 18,204 or 18 204, but not the digits of 2.49.
-    printed = {n for lines, theirs in zip(sources, own) for _, text in lines
-               for form in (text, re.sub(rf"(?<=\d)[{GROUPS}](?=\d{{3}})", "",
+    # Whole numbers the paper prints, also as 18,204 or 18 204, but not the digits of 2.49, nor
+    # the 204 of 18,204; in a .csv file a comma stands between two numbers.
+    printed = {n for paper, lines, theirs in zip(papers, sources, own) for _, text in lines
+               for form in (text if paper.lower().endswith(".csv") else GROUPED.sub(" ", text.replace("{,}", ",")),
+                            re.sub(rf"(?<=\d)[{GROUPS}](?=\d{{3}})", "",
                                          plain(text, comma if theirs is None else theirs)))
                for n in re.findall(rf"(?<![\d.{POINT}])\d+(?!\d|[.{POINT}]\d*[1-9])", form)}
     bare = defaultdict(list)
@@ -314,7 +317,8 @@ def report(result: dict, show_all: bool) -> None:
           f"({result['paper_numbers']} numbers read from the paper).")
     print("Not among them: whole numbers without a unit, such as the size of a sample. "
           + ("The paper never prints " + ", ".join(
-              f"{n} (slide {', '.join(where)})" for n, where in result["counts_not_in_paper"].items()) + "."
+              f"{n} (slide {', '.join(where)})" for n, where in result["counts_not_in_paper"].items())
+             + ". Those below 10 and from 1900 to 2100 were not compared."
              if result["counts_not_in_paper"] else "Compare them by eye."))
     if not result["all_read"]:
         print("The numbers in the note above may be read wrongly: compare them by eye.")

@@ -12,11 +12,11 @@ Better updates of a talk you have already given.
 
 - **Text that jumps at a click.** `check_deck.py` compares each view of a slide with the next
   and names what stays but moves, with the distance (`click-jump`).
-- An update also names what you never see on a single page and what was there before the edit:
-  such jumps, and Back buttons that lead to the wrong place. Your slide stays as it is; the
-  agent offers the repair.
-- `check_numbers.py` names whole numbers without a unit that the paper never prints. After a
-  new sample, those are the ones that go stale.
+- After an update the agent also tells you about two faults that no single page shows, even if
+  they were there before the edit: such jumps, and Back buttons that lead to the wrong place.
+  Your slide stays as it is; the agent offers the repair.
+- `check_numbers.py` names whole numbers without a unit, from 10 up and years aside, that the
+  paper never prints. After a new sample, those are the ones that go stale.
 
 ### Changed
 
@@ -32,8 +32,9 @@ Better updates of a talk you have already given.
 
 ### Fixed
 
-- A new date or venue on the title page no longer counts as a change outside the request, nor
-  does the before/after file mark it as not asked for. A changed title or name still does.
+- A new date or venue in `\date` no longer counts as a change outside the request, nor does the
+  before/after file mark it as not asked for. Anything else that is new on the title page still
+  does, now also when the page prints the date of the day.
 - The reading sheet no longer drops a short sentence before a longer one, or in a legend, such
   as "Blue: wet days."
 - An answer such as "none; all but two dots lie above zero" counts as "none".

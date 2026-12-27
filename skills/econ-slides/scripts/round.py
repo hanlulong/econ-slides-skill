@@ -88,7 +88,6 @@ NO_CONTENT = re.compile(r"(?i)(?:(?:selected |main )?references|bibliography|out
                         r"talk|thank(?:s| you)\b.*|questions\??|appendix|backup(?: slides)?|\u63d0\u7eb2|\u76ee\u5f55|\u8c22\u8c22.*"
                         r"|\u53c2\u8003\u6587\u732e|\u9644\u5f55)\W*$")
 NONE = re.compile(r"(?!.*\b(?:but|except|though)\b)(?:(?:none|nothing|n/?a)\b|no\s*(?:[.,;:(-]|$)|-+$)")
-LINKING = set("an and are as at by do does for from how in is it of on or the to we what when why with".split())
 SIGN = cs.CJK + "\u0370-\u03ff"                    # each is a word: \u03bb in \u03bbt
 TOKEN = re.compile(rf"[{SIGN}]|\d+(?:[.,]\d+)*|[^\W\d_{SIGN}]+|%")
 START = rf"(?:(?<![^\W{SIGN}])(?<!\d[.,])|(?=[%{SIGN}]))"          # 3.4 is not in 13.45
@@ -505,29 +504,57 @@ def compiled(tex: Path, build: Path, engine: str | None, before: Path | None) ->
     return made
 
 
+def named_on(path: Path, page: int) -> tuple[list[str], set[str]]:
+    """The title and the authors that a PDF names, and which of these words stand on the page."""
+    with pymupdf.open(path) as doc:
+        said = [plain((doc.metadata or {}).get(key) or "") for key in ("title", "author")]
+        return said, {w for text in said for w in re.findall(r"\w+", text)} & set(
+            re.findall(r"\w+", plain(doc[page - 1].get_text())))
+
+
+def only_a_date(row: dict, before: Path, pdf: Path, source: str, macros: dict) -> bool:
+    r"""The title page has a new date or venue and nothing else that is new: both PDFs name the
+    same title and authors, these stand there as before, and each new word comes from \date."""
+    old, new = (named_on(path, row[side]["pages"][-1]) for path, side in ((before, "before"), (pdf, "after")))
+    if old != new or not all(old[0]):
+        return False
+    date = plain(" ".join(plain_title(call["args"][0], macros) for call in command_calls(source, "date")))
+    texts = [[re.findall(r"\w+", plain(c.get(side) or "")) for side in ("before", "after")]
+             for c in row["changes"] if {"wording", "numbers"} & set(c["kinds"])]
+    if {"with", "joint"} & {w for was, _ in texts for w in [*was, *re.findall(r"\w+", date)]}:
+        return False                                     # a coauthor may stand there
+    date = re.sub(r"\W", "", date)
+    for was, now in texts:
+        other = [w for w in now if w not in date]
+        if r"\today" in source and (len(was) == 1 or any(w[0].isdigit() for w in now)):
+            other = [w for w in other if len(w) > 3 and not w.isdigit()][1:]      # a month in any language
+        if other or not now:
+            return False
+    return bool(texts)
+
+
 def compared(before: Path, pdf: Path, slides: dict, names: dict, options: list[str], title_page: int,
-             source: str, looks: list[str]) -> tuple[list, set, set, list]:
+             source: str, macros: dict, looks: list[str]) -> tuple[list, set, set, list]:
     """The rows of compare_decks.py, the pages of changed slides and their neighbours,
     the pages that look the same, and what is open."""
-    # A new date or venue belongs to every new talk; the title and the names do not change.
-    settled = {w for name in ("title", "subtitle", "author") for call in command_calls(source, name)
-               for w in re.findall(r"\w{2,}", plain(re.sub(r"\\[A-Za-z]+", " ", call["args"][0])))} - LINKING
     diff = differences(before, pdf, slides, *options)
     rows, near, same, kinds, still = diff["slides"], set(), set(), defaultdict(list), []
     for at, row in enumerate(rows):
         page, changed = row["page"], [k for k in row["kinds"] if k != "navigation"]
-        venue = changed and page == title_page and set(changed) <= {"wording", "numbers", "layout"} and all(
-            c.get("after") and not settled & set(re.findall(r"\w+", plain(c["after"])))
-            for c in row["changes"] if {"wording", "numbers"} & set(c["kinds"]))
+        # A new date or venue belongs to every new talk; the title and the names do not change.
+        venue = changed and page == title_page and set(changed) <= {"wording", "numbers", "layout"} \
+            and only_a_date(row, before, pdf, source, macros)
         if venue:
             looks.append(f"{names[page]}: "
                          + ("prints the date of the day; did" if r"\today" in source else "date and venue may change; did") +
                          " anything else change? " + "; ".join(
                              f"\"{c.get('before', '')}\" -> \"{c.get('after', '')}\"" for c in row["changes"]
                              if "before" in c or "after" in c))
-            asked = dict(zip(options[::2], options[1::2]))
-            if row["outside_request"] and "--packet" in asked:           # there too it is no fault
-                asked["--slides"] = ",".join(filter(None, (asked.get("--slides"), row["before"]["slide"])))
+            asked, number = dict(zip(options[::2], options[1::2])), row["before"]["slide"]
+            if row["outside_request"] and "--packet" in asked and not any(
+                    r["outside_request"] and r["before"] and r["before"]["slide"] == number
+                    for r in rows if r is not row):      # there too it is no fault
+                asked["--slides"] = ",".join(filter(None, (asked.get("--slides"), number)))
                 differences(before, pdf, slides, *(x for pair in asked.items() for x in pair))
             changed = row["outside_request"] = []
             kinds["date or venue"].append(names[page])
@@ -889,7 +916,8 @@ def one_round(o: argparse.Namespace) -> int:
     first = sum(f["end"] <= title.start() for f in frames(source)) if title else len(deck)
     title_page, looks = ([*slides, 0])[min(first, len(deck))], []
     rows, near, same, still = compared(before, pdf, slides, names, [x for k in ("slides", "allow", "packet") if (
-        v := getattr(o, k)) is not None for x in (f"--{k}", v)], title_page, source, looks) if before else ([], None, set(), [])
+        v := getattr(o, k)) is not None for x in (f"--{k}", v)], title_page, source, macros,
+        looks) if before else ([], None, set(), [])
     looks += look_elsewhere(before, slides, names, title_page, rows) if before else []
     looks += says_it_again(slides, names, title_page, same)
     if o.packet and any(r["outside_request"] or not set(r["kinds"]) <= SAME_SLIDE for r in rows):
