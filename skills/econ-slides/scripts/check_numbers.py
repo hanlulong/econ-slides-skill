@@ -48,6 +48,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_deck import MATH_FONT_RE, fitz, open_pdf  # noqa: E402
+from check_script import ONES, TENS  # noqa: E402
 from compare_decks import read_deck  # noqa: E402
 from tex_source import run_script, typeset_source  # noqa: E402
 
@@ -56,7 +57,8 @@ from tex_source import run_script, typeset_source  # noqa: E402
 POINT, DOT, SPACE = "\u066b\u066c\u066d"
 SHOWN = str.maketrans({POINT: ",", DOT: ".", SPACE: " "})
 GROUPS = f",'\u2019{DOT}{SPACE}"             # what may stand between thousands
-GROUPED = re.compile("(?<!\\d)\\d{1,3}(?:[,'\u2019]\\d{3})+(?!\\d)")
+# One number for sure: not $[120,180]$ or {100,200,500}.
+GROUPED = re.compile("(?<![^\\s~$])\\d{1,3}[,'\u2019]\\d{3}(?!\\d|[,'\u2019]\\d)")
 # A slash joins two numbers (0.42/0.24), but 3/18 and 12/05/2026 are no whole
 # numbers to check, and a number after "x/" is part of an address.
 NUMBER = re.compile(rf"(?<![\w.,])(?<![^\d%]/)(\d{{1,3}}(?:[{GROUPS}]\d{{3}})+(?:[.{POINT}]\d+)?|"
@@ -83,6 +85,10 @@ LENGTH = re.compile(r"[\d.]+(?:pt|em|ex|cm|mm|in|\\(?:text|line|column|paper)"
                     r"(?:width|height))\b")        # no space: "0.24 in small markets"
 POINTER = re.compile(r"(?:Sections?|Sec\.|Tables?|Figures?|Fig\.|Equations?|Eq\.|Appendix|"
                      r"Chapter|Propositions?|§)\s*[~(]?$", re.I)
+# The day of 16 April, April 16 or 16th April.
+MONTH = (r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?"
+         r"|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b")
+DAY = re.compile(rf"\b{MONTH}\.?\s*[1-3]\d$")
 # Some math fonts give out the decimal point as ":" and the comma as ";".
 MATH_SIGNS = str.maketrans(":;", ".,")
 TEXT_FILES = {".tex", ".ltx", ".txt", ".md", ".csv", ".tsv"}
@@ -111,9 +117,21 @@ def numbers(text: str) -> list[tuple[str, float, float, str, int]]:
 
 
 def counts(text: str) -> list[str]:
-    """Whole numbers from 10 up without a unit, no years: 171 markets, 49 towns."""
+    """Whole numbers from 10 up without a unit, such as 171 markets: no years, no 16 April, no
+    Table 12, and not the sides of a tall bracket, which some fonts give out as 66664 and 77775."""
     return [m[1] for m in NUMBER.finditer(text) if m[1].isdigit() and not m[2]
-            and len(m[1]) > 1 and not 1900 <= int(m[1]) <= 2100]
+            and len(m[1]) > 1 and not 1900 <= int(m[1]) <= 2100
+            and not re.fullmatch("6{3,}4|7{3,}5", m[1])
+            and not POINTER.search(text[max(0, m.start() - 20):m.start()])
+            and not DAY.search(text[max(0, m.start() - 12):m.end(1)])
+            and not re.match(rf"[1-3]\d(?:st|nd|rd|th)?\s+{MONTH}", text[m.start(1):m.end(1) + 14])]
+
+
+def in_words(text: str) -> set[str]:
+    """Those from 10 to 99 that the paper spells out: twelve, twenty-five."""
+    ones, tens = (sorted(names, key=len, reverse=True) for names in (ONES, TENS))
+    return {str(TENS.get(m[1].lower(), 0) + ONES.get((m[2] or "").lower(), 0) if m[1] else ONES[m[3].lower()])
+            for m in re.finditer(rf"(?i)\b(?:({'|'.join(tens)})(?:[-\s]({'|'.join(ones)}))?|({'|'.join(ones)}))\b", text)}
 
 
 def context(text: str, at: int) -> str:
@@ -245,6 +263,7 @@ def check(deck: str, papers: list[str]) -> dict:
                             re.sub(rf"(?<=\d)[{GROUPS}](?=\d{{3}})", "",
                                          plain(text, comma if theirs is None else theirs)))
                for n in re.findall(rf"(?<![\d.{POINT}])\d+(?!\d|[.{POINT}]\d*[1-9])", form)}
+    printed |= {n for lines in sources for _, text in lines for n in in_words(text)}
     bare = defaultdict(list)
     for slide in slides:
         for n in dict.fromkeys(n for view in slide.views for n in counts(plain(view_text(view), comma))):

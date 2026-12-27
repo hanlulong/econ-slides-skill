@@ -34,7 +34,7 @@ Better updates of a talk you have already given.
 
 - A new date or venue in `\date` no longer counts as a change outside the request, nor does the
   before/after file mark it as not asked for. Anything else that is new on the title page still
-  does, now also when the page prints the date of the day.
+  does. Where the page prints the date of the day, a changed title or name now does too.
 - The reading sheet no longer drops a short sentence before a longer one, or in a legend, such
   as "Blue: wet days."
 - An answer such as "none; all but two dots lie above zero" counts as "none".

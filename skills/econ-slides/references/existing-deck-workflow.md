@@ -323,11 +323,11 @@ python3 <skill-dir>/scripts/compare_decks.py old/2026-05-04/talk.pdf \
 `--slides` takes the slides you were asked to change, by the number printed in the reference;
 `--allow numbers` accepts one kind of change everywhere. For a shorter version use `--allow
 removed,backup,navigation`, for slides you were asked to add `--allow added`. Exit 1 lists every
-other change: restore or propose it, never widen the options to silence it. Read the notes too:
+other change: restore, propose or explain it, never widen the options to silence it. Read the notes too:
 "open both" means that a figure file differs but looks the same. Then look at each changed slide
 with all its builds and neighbors, and at every page after a change to a shared macro, font or
-theme, or before delivery. If the request named particular slides, report faults on the others
-and do not fix them.
+theme, or before delivery. If the request named particular slides, only report other faults on
+the rest.
 
 The report (`SKILL.md`, step 6) also says that the other slides are unchanged, where the live
 files and the saved copies are, and for each new result, in plain words: what is compared, what

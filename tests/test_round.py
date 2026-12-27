@@ -631,13 +631,19 @@ class CompareTest(Rounds):
             self.round(deck, status=1)
             old = self.keep_as("may.pdf")
             self.fill(TRUE="yes")
-            for today in ("5 June 2027", "2027\u5e746\u67085\u65e5"):
+            for today in ("5 June 2027", "26th December 2027", "2027 \u5e7412 \u670826 \u65e5"):
                 self.env["TODAY"] = today
                 said = self.round(deck.replace("Parents come", "Parents arrive"), "--before", old, "--slides", "2", status=0)
                 self.assertRegex(said, "LOOK      1: prints the date of the day; .*4 May 2026\" -> \".*2027")
                 self.assertIn("OPEN      nothing, but judge the LOOK lines above.", said)
-            said = self.round(deck.replace("Bo Sample", "Cy Sample"), "--before", old, "--slides", "2", status=1)
-            self.assertRegex(said, "OPEN[\\s\\S]* 1: .*changed outside the request")
+            for was, now in (("Bo Sample", "Cy Sample"), (" \\and Bo Sample", ""), ("Libraries at", "Museums at")):
+                said = self.round(deck.replace(was, now), "--before", old, "--slides", "2", status=1)
+                self.assertRegex(said, "OPEN[\\s\\S]* 1: .*changed outside the request")
+        packet = self.dir / "changes.pdf"                                # a line it cannot judge stays marked
+        self.round(deck.replace("\\titlepage", "\\titlepage\nVersion three"), "--before", old, "--slides", "2",
+                   "--packet", packet, status=0)
+        with pymupdf.open(packet) as doc:
+            self.assertIn("NOT ASKED FOR", doc[0].get_text())
 
     def test_a_new_venue_is_no_change_outside_the_request(self):
         deck = COVER + CLAIM + CHART
@@ -663,8 +669,9 @@ class CompareTest(Rounds):
         venue, lower = ("Spring workshop, 4 May 2026", "Autumn meeting, 9 October 2026"), ("\\date{", "\\date{\\\\")
         for cover, edits in (
                 (COVER, ([gone], [gone, venue], [("at night", "by night")], [line], [lower])),
-                (macros, ([("Libraries at", "Museums at")], [("Bo Sample", "Bob Sample")], [gone, venue])),
-                (COVER.replace(venue[0], "\\today"), ([gone], [("Libraries at", "Museums at")], [line]))):
+                (COVER.replace("{Spring", "{Example School\\\\ Spring"),
+                 ([("Example School\\\\ ", ""), venue],)),             # a line went with the old date
+                (macros, ([("Libraries at", "Museums at")], [("Bo Sample", "Bob Sample")], [gone, venue]))):
             deck = cover + CLAIM + CHART
             self.round(deck, status=1)
             old = self.keep_as("may.pdf")

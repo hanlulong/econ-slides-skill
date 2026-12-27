@@ -504,33 +504,33 @@ def compiled(tex: Path, build: Path, engine: str | None, before: Path | None) ->
     return made
 
 
-def named_on(path: Path, page: int) -> tuple[list[str], set[str]]:
-    """The title and the authors that a PDF names, and which of these words stand on the page."""
+def named_on(path: Path, page: int) -> tuple[list[str], set[str], int]:
+    """The title and the authors that a PDF names, which of these words stand on the page, and
+    how many lines of text it has."""
     with pymupdf.open(path) as doc:
-        said = [plain((doc.metadata or {}).get(key) or "") for key in ("title", "author")]
-        return said, {w for text in said for w in re.findall(r"\w+", text)} & set(
-            re.findall(r"\w+", plain(doc[page - 1].get_text())))
+        said, text = [plain((doc.metadata or {}).get(key) or "") for key in ("title", "author")], doc[page - 1].get_text()
+    return said, {w for name in said for w in re.findall(r"\w+", name)} & set(re.findall(r"\w+", plain(text))), \
+        sum(bool(line.strip()) for line in text.splitlines())
 
 
-def only_a_date(row: dict, before: Path, pdf: Path, source: str, macros: dict) -> bool:
-    r"""The title page has a new date or venue and nothing else that is new: both PDFs name the
-    same title and authors, these stand there as before, and each new word comes from \date."""
-    old, new = (named_on(path, row[side]["pages"][-1]) for path, side in ((before, "before"), (pdf, "after")))
-    if old != new or not all(old[0]):
-        return False
+def title_page_news(row: dict, before: Path, pdf: Path, source: str, macros: dict) -> str:
+    r"""What is new on the title page: "date" if both PDFs name the same title and authors, these
+    stand there as before, each new word comes from \date, and no line is gone; "today" if it
+    prints the date of the day, whose words no source tells; otherwise nothing."""
+    (said, there, lines), (now_said, now_there, now_lines) = (
+        named_on(path, row[side]["pages"][-1]) for path, side in ((before, "before"), (pdf, "after")))
+    if (said, there) != (now_said, now_there):
+        return ""
+    if r"\today" in source:
+        return "today"
     date = plain(" ".join(plain_title(call["args"][0], macros) for call in command_calls(source, "date")))
     texts = [[re.findall(r"\w+", plain(c.get(side) or "")) for side in ("before", "after")]
              for c in row["changes"] if {"wording", "numbers"} & set(c["kinds"])]
     if {"with", "joint"} & {w for was, _ in texts for w in [*was, *re.findall(r"\w+", date)]}:
-        return False                                     # a coauthor may stand there
+        return ""                                        # a coauthor may stand there
     date = re.sub(r"\W", "", date)
-    for was, now in texts:
-        other = [w for w in now if w not in date]
-        if r"\today" in source and (len(was) == 1 or any(w[0].isdigit() for w in now)):
-            other = [w for w in other if len(w) > 3 and not w.isdigit()][1:]      # a month in any language
-        if other or not now:
-            return False
-    return bool(texts)
+    return "date" if texts and all(said) and now_lines >= lines and all(
+        now and all(w in date for w in now) for _, now in texts) else ""
 
 
 def compared(before: Path, pdf: Path, slides: dict, names: dict, options: list[str], title_page: int,
@@ -542,16 +542,16 @@ def compared(before: Path, pdf: Path, slides: dict, names: dict, options: list[s
     for at, row in enumerate(rows):
         page, changed = row["page"], [k for k in row["kinds"] if k != "navigation"]
         # A new date or venue belongs to every new talk; the title and the names do not change.
-        venue = changed and page == title_page and set(changed) <= {"wording", "numbers", "layout"} \
-            and only_a_date(row, before, pdf, source, macros)
+        venue = title_page_news(row, before, pdf, source, macros) if changed and page == title_page and set(
+            changed) <= {"wording", "numbers", "layout"} else ""
         if venue:
             looks.append(f"{names[page]}: "
-                         + ("prints the date of the day; did" if r"\today" in source else "date and venue may change; did") +
+                         + ("prints the date of the day; did" if venue == "today" else "date and venue may change; did") +
                          " anything else change? " + "; ".join(
                              f"\"{c.get('before', '')}\" -> \"{c.get('after', '')}\"" for c in row["changes"]
                              if "before" in c or "after" in c))
             asked, number = dict(zip(options[::2], options[1::2])), row["before"]["slide"]
-            if row["outside_request"] and "--packet" in asked and not any(
+            if venue == "date" and row["outside_request"] and "--packet" in asked and not any(
                     r["outside_request"] and r["before"] and r["before"]["slide"] == number
                     for r in rows if r is not row):      # there too it is no fault
                 asked["--slides"] = ",".join(filter(None, (asked.get("--slides"), number)))

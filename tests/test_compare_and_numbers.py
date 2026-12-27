@@ -939,11 +939,13 @@ class CheckNumbers(unittest.TestCase):
                 for s in data["slides"]}, data
 
     def test_whole_numbers_the_paper_never_prints(self):
-        deck(self.deck, [slide("1 / 1", "Data", "We study 49 towns, 171 markets and 18204 visits.", "Rents rise by 0.42.")])
+        deck(self.deck, [slide("1 / 1", "Data", "We study 49 towns, 171 markets and 18204 visits.", "Table 12: rents rise by 0.42.", "Oslo, 16 April, and Rome, May 28.", "666664 777775")])
         for paper, missing in (
                 ("52 towns, 180 markets, 18{,}204 visits; 0.42 (0.171), mean 2.49", {"49", "171"}),
                 ("52 towns, 180 markets, 18,204 visits and 3,171 or 49{,}300 homes; 0.42", {"49", "171"}),
                 ("49 towns, 171 markets, 18\\,204 visits; 0.42", set()),
+                ("Forty-nine towns, $T \\in \\{100,171,200\\}$, 18204 visits; 0.42", set()),
+                ("$[49,171]$ and 18204 visits; 0.42", set()),
                 ("49 towns. All 171 markets had 18,204 visits; 0.42", set()),
                 ("49.0 towns, 171 markets, \\num{18204} visits; 0.42", set())):
             with self.subTest(paper=paper):
