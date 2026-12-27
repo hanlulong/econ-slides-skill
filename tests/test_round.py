@@ -666,6 +666,24 @@ class CompareTest(Rounds):
         self.assertRegex(said, "LOOK      1: date and venue may change; did anything else change\\? .*Conference")
         self.assertRegex(said, "date or venue: 1\\n")
 
+    def test_a_date_of_two_lines(self):
+        """The source beside the earlier PDF says what the old date was."""
+        deck = COVER.replace("workshop, 4", "workshop\\\\ 4") + CLAIM + CHART
+        two = ("Spring workshop\\\\ 4 May 2026", "Autumn meeting\\\\ 9 October 2027")
+        school = deck.replace("{Ann Example\\inst{1} \\and Bo Sample}", "{Ann Example \\and Bo Sample}").replace(
+            "\\titlepage", "Example School\n\\titlepage")
+        for was, now, saved, status in (
+                (deck, deck.replace(*two), deck, 0), (deck, deck.replace(*two), None, 1), (deck, deck.replace(*two), deck.replace(*two), 1),
+                (school, school.replace(*two).replace("Example School\n", ""), school, 1)):
+            self.round(was, status=1)
+            old = self.keep_as("may.pdf")
+            if saved:
+                old.with_suffix(".tex").write_text(saved, encoding="utf-8")
+            else:
+                old.with_suffix(".tex").unlink()
+            with self.subTest(now=now, saved=saved):
+                self.round(now, "--before", old, "--slides", "2", status=status)
+
     def test_the_title_and_the_names_are_settled(self):
         macros = ("\\newcommand{\\PaperTitle}{Libraries at night}\n\\newcommand{\\PaperAuthors}{Ann Example \\and Bo Sample}\n"
                   + COVER.replace("{Libraries at night}", "{\\PaperTitle}").replace(

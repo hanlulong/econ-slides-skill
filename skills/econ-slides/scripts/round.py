@@ -515,8 +515,9 @@ def named_on(path: Path, page: int) -> tuple[list[str], set[str], list[set[str]]
 
 def title_page_news(row: dict, before: Path, pdf: Path, source: str, macros: dict) -> str:
     r"""What is new on the title page: "date" if both PDFs name the same title and authors, these
-    stand there as before, each new word comes from \date, and one line made room for it;
-    "today" if it prints the date of the day, whose words no source tells; otherwise nothing."""
+    stand there as before, each new word comes from \date, and only the old date made room for it
+    (one line, or what the source beside the earlier PDF says); "today" if it prints the date of
+    the day, whose words no source tells; otherwise nothing."""
     (said, there, lines), (now_said, now_there, now_lines) = (
         named_on(path, row[side]["pages"][-1]) for path, side in ((before, "before"), (pdf, "after")))
     given = {name: " ".join(expand_macros(call["args"][0], macros) for call in command_calls(source, name))
@@ -535,8 +536,15 @@ def title_page_news(row: dict, before: Path, pdf: Path, source: str, macros: dic
     lost = [line for line in lines if line & gone and line not in now_lines]
     lost = [line for k, line in enumerate(lost)          # the short date of a footer is no second line
             if not any(line < other or line == other and k > n for n, other in enumerate(lost))]
+    if len(lost) > 1:
+        tex = before.with_suffix(".tex")
+        old = read_source(tex).text if tex.is_file() else ""
+        known = zero_arg_macros(cs.local_packages(old, tex.parent) + "\n" + old)
+        was = re.sub(r"\W", "", plain(" ".join(plain_title(c["args"][0], known) for c in command_calls(old, "date"))))
+        if not all(w in was for line in lost for w in line):
+            return ""
     date = re.sub(r"\W", "", date)
-    return "date" if texts and all(said) and len(lost) < 2 and all(
+    return "date" if texts and all(said) and all(
         now and all(w in date for w in now) for _, now in texts) else ""
 
 
