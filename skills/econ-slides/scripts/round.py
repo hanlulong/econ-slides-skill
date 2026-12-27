@@ -530,18 +530,19 @@ def title_page_news(row: dict, before: Path, pdf: Path, source: str, macros: dic
     date = plain(plain_title(given["date"]))
     texts = [[re.findall(r"\w+", plain(c.get(side) or "")) for side in ("before", "after")]
              for c in row["changes"] if {"wording", "numbers"} & set(c["kinds"])]
-    gone = {w for was, _ in texts for w in was}
-    if {"with", "joint"} & (gone | set(re.findall(r"\w+", date))):
+    gone, dated = {w for was, _ in texts for w in was}, set(re.findall(r"\w+", date))
+    if {"with", "joint", "coauthor", "coauthors"} & (gone | dated):
         return ""                                        # a coauthor may stand there
     lost = [line for line in lines if line & gone and line not in now_lines]
     lost = [line for k, line in enumerate(lost)          # the short date of a footer is no second line
             if not any(line < other or line == other and k > n for n, other in enumerate(lost))]
-    if len(lost) > 1:
+    if len(lost) + any(line and line <= dated and line in now_lines for line in lines) > 1:
         tex = before.with_suffix(".tex")
         old = read_source(tex).text if tex.is_file() else ""
         known = zero_arg_macros(cs.local_packages(old, tex.parent) + "\n" + old)
-        was = re.sub(r"\W", "", plain(" ".join(plain_title(c["args"][0], known) for c in command_calls(old, "date"))))
-        if not all(w in was for line in lost for w in line):
+        was = plain(" ".join(plain_title(c["args"][0], known) for c in command_calls(old, "date")))
+        whole, was = set(re.findall(r"\w+", was)), re.sub(r"\W", "", was)
+        if not all(w in whole or w[0].isdigit() and w in was for line in lost for w in line):       # 4th is "4 th" there
             return ""
     date = re.sub(r"\W", "", date)
     return "date" if texts and all(said) and all(

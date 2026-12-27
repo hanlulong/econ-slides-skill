@@ -674,7 +674,9 @@ class CompareTest(Rounds):
             "\\titlepage", "Example School\n\\titlepage")
         for was, now, saved, status in (
                 (deck, deck.replace(*two), deck, 0), (deck, deck.replace(*two), None, 1), (deck, deck.replace(*two), deck.replace(*two), 1),
-                (school, school.replace(*two).replace("Example School\n", ""), school, 1)):
+                (school, school.replace(*two).replace("Example School\n", ""), school, 1),
+                (school, school.replace("Spring", "Autumn").replace("Example School\n", ""), school, 1),      # one line stays
+                (deck, deck.replace("Spring", "Autumn"), deck, 0)):
             self.round(was, status=1)
             old = self.keep_as("may.pdf")
             if saved:
